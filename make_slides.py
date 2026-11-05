@@ -1,12 +1,15 @@
+import pathlib
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
+from PIL import Image
 
 DARK_BG   = RGBColor(0x1E, 0x1E, 0x2E)
+CARD_BG   = RGBColor(0x2A, 0x2A, 0x3E)
 ACCENT    = RGBColor(0x89, 0xB4, 0xFA)
 WHITE     = RGBColor(0xFF, 0xFF, 0xFF)
-LIGHT_GRY = RGBColor(0xCC, 0xCC, 0xDD)
+GREY      = RGBColor(0xCC, 0xCC, 0xDD)
 GREEN     = RGBColor(0xA6, 0xE3, 0xA1)
 YELLOW    = RGBColor(0xF9, 0xE2, 0xAF)
 ORANGE    = RGBColor(0xFA, 0xB3, 0x87)
@@ -17,442 +20,432 @@ prs.slide_width  = Inches(13.33)
 prs.slide_height = Inches(7.5)
 BLANK = prs.slide_layouts[6]
 
-def bg(slide):
-    s = slide.shapes.add_shape(1, 0, 0, prs.slide_width, prs.slide_height)
-    s.fill.solid(); s.fill.fore_color.rgb = DARK_BG; s.line.fill.background()
 
-def txt(slide, text, l, t, w, h, size=18, bold=False, colour=WHITE, align=PP_ALIGN.LEFT):
-    tb = slide.shapes.add_textbox(Inches(l), Inches(t), Inches(w), Inches(h))
+def bg(s):
+    sh = s.shapes.add_shape(1, 0, 0, prs.slide_width, prs.slide_height)
+    sh.fill.solid(); sh.fill.fore_color.rgb = DARK_BG; sh.line.fill.background()
+
+
+def txt(s, text, l, t, w, h, size=18, bold=False, colour=WHITE, align=PP_ALIGN.LEFT):
+    tb = s.shapes.add_textbox(Inches(l), Inches(t), Inches(w), Inches(h))
     tf = tb.text_frame; tf.word_wrap = True
-    p  = tf.paragraphs[0]; p.alignment = align
-    run = p.add_run(); run.text = text
-    run.font.size = Pt(size); run.font.bold = bold; run.font.color.rgb = colour
+    p = tf.paragraphs[0]; p.alignment = align
+    r = p.add_run(); r.text = text
+    r.font.size = Pt(size); r.font.bold = bold; r.font.color.rgb = colour
 
-def bar(slide, t=1.05):
-    b = slide.shapes.add_shape(1, Inches(0.5), Inches(t), Inches(12.33), Inches(0.06))
+
+def card(s, lx, ty, w, h, fill=CARD_BG):
+    sh = s.shapes.add_shape(1, Inches(lx), Inches(ty), Inches(w), Inches(h))
+    sh.fill.solid(); sh.fill.fore_color.rgb = fill; sh.line.fill.background()
+    return sh
+
+
+def head(s, title):
+    """Standard slide header."""
+    txt(s, title, 0.7, 0.45, 12, 0.8, size=30, bold=True, colour=ACCENT)
+    b = s.shapes.add_shape(1, Inches(0.7), Inches(1.3), Inches(11.9), Inches(0.05))
     b.fill.solid(); b.fill.fore_color.rgb = ACCENT; b.line.fill.background()
 
-def bullets(slide, items, l, t, size=16, colour=WHITE, gap=0.40):
-    for i, item in enumerate(items):
-        txt(slide, f"\u2022  {item}", l, t + i*gap, 12.3, 0.5, size=size, colour=colour)
 
-def pill(slide, label, l, t, w=2.4, colour=ACCENT):
-    box = slide.shapes.add_shape(1, Inches(l), Inches(t), Inches(w), Inches(0.52))
-    box.fill.solid(); box.fill.fore_color.rgb = colour; box.line.fill.background()
-    tb = box.text_frame; p = tb.paragraphs[0]; p.alignment = PP_ALIGN.CENTER
-    run = p.add_run(); run.text = label
-    run.font.size = Pt(13); run.font.bold = True; run.font.color.rgb = DARK_BG
+def points(s, items, top=1.9, size=18, gap=0.75, colour=WHITE, lx=0.9):
+    for i, it in enumerate(items):
+        txt(s, "•", lx, top + i*gap, 0.4, 0.5, size=size, colour=ACCENT)
+        txt(s, it, lx + 0.45, top + i*gap, 11.3, 0.7, size=size, colour=colour)
 
-def card(slide, lx, ty, w, h, fill=RGBColor(0x2A, 0x2A, 0x3E)):
-    box = slide.shapes.add_shape(1, Inches(lx), Inches(ty), Inches(w), Inches(h))
-    box.fill.solid(); box.fill.fore_color.rgb = fill; box.line.fill.background()
-    return box
 
-# ── SLIDE 1 — Title ────────────────────────────────────────────────────────────
+def picture(s, path, bx, by, bw, bh):
+    """Insert an image centred inside the box, preserving aspect ratio."""
+    p = pathlib.Path(path)
+    if not p.exists():
+        txt(s, f"[missing figure: {p.name}]", bx, by + bh/2, bw, 0.5,
+            size=14, colour=ORANGE, align=PP_ALIGN.CENTER)
+        return
+    with Image.open(p) as im:
+        iw, ih = im.size
+    ar = iw / ih
+    w, h = bw, bw / ar
+    if h > bh:
+        h, w = bh, bh * ar
+    s.shapes.add_picture(str(p), Inches(bx + (bw - w)/2), Inches(by + (bh - h)/2),
+                         Inches(w), Inches(h))
+
+
+def figure_slide(s, title, path, takeaway, takeaway_colour=GREEN, sub=None):
+    """Header + one large figure + a single takeaway line."""
+    head(s, title)
+    if sub:
+        txt(s, sub, 0.9, 1.5, 11.5, 0.4, size=15, colour=GREY)
+    picture(s, path, 0.9, 1.95, 11.5, 4.35)
+    card(s, 0.9, 6.45, 11.5, 0.75)
+    txt(s, takeaway, 1.2, 6.62, 11.0, 0.5, size=17, bold=True, colour=takeaway_colour)
+
+
+# ── 1 Title ──────────────────────────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "Explainable Failure Analysis in Time-Series Data",
-    0.5, 1.3, 12.3, 1.1, size=34, bold=True, align=PP_ALIGN.CENTER)
-txt(s, "Using SHAP — Master's Thesis Progress Update",
-    0.5, 2.6, 12.3, 0.7, size=22, colour=ACCENT, align=PP_ALIGN.CENTER)
-bar(s, t=3.55)
-txt(s, "Abdul Karim Nasir Siddiqui  \u00b7  Friedrich-Alexander-Universit\u00e4t Erlangen-N\u00fcrnberg (FAU)",
-    0.5, 3.85, 12.3, 0.5, size=15, colour=LIGHT_GRY, align=PP_ALIGN.CENTER)
-txt(s, "Supervisor: Prof. Dr.-Ing. habil. Philipp Beckerle  \u00b7  September 2026",
-    0.5, 4.35, 12.3, 0.5, size=15, colour=LIGHT_GRY, align=PP_ALIGN.CENTER)
+txt(s, "Explainable Failure Analysis\nin Time-Series Data",
+    0.7, 1.5, 11.9, 1.8, size=40, bold=True, align=PP_ALIGN.CENTER)
+txt(s, "KernelSHAP  ·  TimeSHAP  ·  WinIT   on real robot fault data",
+    0.7, 3.4, 11.9, 0.6, size=20, colour=ACCENT, align=PP_ALIGN.CENTER)
+txt(s, "Abdul Karim Nasir Siddiqui   ·   FAU   ·   October 2026",
+    0.7, 5.6, 11.9, 0.5, size=16, colour=GREY, align=PP_ALIGN.CENTER)
 
-# ── SLIDE 2 — Thesis Overview ──────────────────────────────────────────────────
+# ── 2 The question ───────────────────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "Thesis Overview", 0.5, 0.3, 10, 0.7, size=28, bold=True, colour=ACCENT)
-bar(s)
-txt(s, "Research Question", 0.5, 1.2, 12, 0.4, size=18, bold=True, colour=YELLOW)
-txt(s, "Which sensor, at which exact timestep, caused the model to predict a robot failure — and does the method choice change the answer?",
-    0.5, 1.65, 12.3, 0.55, size=16, colour=WHITE)
+head(s, "The Question")
+txt(s, "When a model flags a failure,\nwhich sensor caused it?",
+    0.9, 2.1, 11.5, 1.4, size=32, bold=True)
+txt(s, "And does the explanation method change the answer?",
+    0.9, 3.9, 11.5, 0.7, size=22, colour=YELLOW)
 
-txt(s, "Three SHAP Methods Compared", 0.5, 2.45, 12, 0.4, size=18, bold=True, colour=YELLOW)
-methods = [
-    ("KernelSHAP", "Baseline — flattens sequence\ninto independent features.\nLundberg & Lee, NeurIPS 2017"),
-    ("TimeSHAP",   "Keeps sequence structure.\nPrunes irrelevant timesteps.\nBento et al., KDD 2021"),
-    ("WinIT",      "Masks windows of timesteps.\nMeasures prediction change directly.\nLeung et al., ICLR 2023"),
-]
-for i, (name, desc) in enumerate(methods):
-    lx = 0.4 + i * 4.3
-    card(s, lx, 3.0, 4.0, 2.2)
-    txt(s, name, lx+0.15, 3.07, 3.7, 0.48, size=16, bold=True, colour=ACCENT)
-    txt(s, desc, lx+0.15, 3.58, 3.7, 1.5,  size=13, colour=WHITE)
-
-txt(s, "Two Stages", 0.5, 5.45, 12, 0.4, size=18, bold=True, colour=YELLOW)
-card(s, 0.4, 5.9, 5.9, 0.95)
-txt(s, "Stage 1 — NASA CMAPSS (benchmark)", 0.6, 5.95, 5.5, 0.35, size=14, bold=True, colour=ORANGE)
-txt(s, "1 failure mode, binary label, 15 sensors  \u2192  validate methods on known data", 0.6, 6.3, 5.5, 0.35, size=13, colour=WHITE)
-card(s, 6.95, 5.9, 5.9, 0.95)
-txt(s, "Stage 2 — Real Robot Data (ASM lab)", 7.15, 5.95, 5.5, 0.35, size=14, bold=True, colour=GREEN)
-txt(s, "3 failure modes, 4-class label, 62 sensors  \u2192  validate failure mode design", 7.15, 6.3, 5.5, 0.35, size=13, colour=WHITE)
-
-# ── SLIDE 3 — Progress Since Last Meeting ─────────────────────────────────────
+# ── 3 Three methods ──────────────────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "Progress Since Last Meeting", 0.5, 0.3, 12, 0.7, size=28, bold=True, colour=ACCENT)
-bar(s)
+head(s, "Three Methods, One Difference")
+for i, (name, line, col) in enumerate([
+        ("KernelSHAP", "Flattens the sequence", ORANGE),
+        ("TimeSHAP",   "Keeps the sequence",    GREEN),
+        ("WinIT",      "Keeps the sequence",    GREEN)]):
+    lx = 0.8 + i * 4.0
+    card(s, lx, 2.3, 3.6, 2.0)
+    txt(s, name, lx, 2.6, 3.6, 0.5, size=22, bold=True, colour=col, align=PP_ALIGN.CENTER)
+    txt(s, line, lx+0.2, 3.3, 3.2, 0.7, size=16, colour=WHITE, align=PP_ALIGN.CENTER)
 
-done = [
-    "CMAPSS pipeline complete: load, clean, window, MLP + LSTM + KernelSHAP + TimeSHAP",
-    "Robot data loaded: 81,450 rows \u00d7 62 active sensors, 4-class labels (diagnostic model.xlsx)",
-    "Solved class imbalance: Normal 39 k vs Failure-2 only 4.8 k \u2192 inverse-frequency class weights in CrossEntropyLoss",
-    "LSTM trained on robot data: 128 hidden, 2 layers, 40 epochs, temporal 80/20 split",
-    "KernelSHAP run on robot data: flatten (30,62)\u21921860, l1_reg=0 (OLS), 4 classes explained",
-    "WinIT implemented from scratch (no pip package): suffix-masking + finite-difference attribution",
-    "Notebook 08 ready to run: WinIT temporal + feature importance + heatmap per failure class",
-]
-in_prog = [
-    "Re-run LSTM on robot data with class weights (kernel was restarted after code update)",
-    "Run WinIT on robot data and compare top sensors vs KernelSHAP per failure class",
-    "Identify failure mode semantics (Class 1 meaning unclear \u2014 to confirm with supervisor)",
-]
+txt(s, "That is the only variable that matters in this thesis.",
+    0.9, 5.3, 11.5, 0.6, size=20, bold=True, colour=YELLOW)
 
-txt(s, "Completed", 0.5, 1.18, 5, 0.38, size=16, bold=True, colour=GREEN)
-for i, item in enumerate(done):
-    txt(s, f"\u2713  {item}", 0.5, 1.58 + i*0.36, 12.3, 0.35, size=12, colour=WHITE)
-
-txt(s, "In Progress", 0.5, 4.2, 5, 0.38, size=16, bold=True, colour=YELLOW)
-for i, item in enumerate(in_prog):
-    txt(s, f"\u25cb  {item}", 0.5, 4.6 + i*0.38, 12.3, 0.35, size=13, colour=YELLOW)
-
-# ── SLIDE 4 — CMAPSS Stage Done ───────────────────────────────────────────────
+# ── 4 Two stages ─────────────────────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "Stage 1 Complete — CMAPSS Benchmark", 0.5, 0.3, 12.3, 0.7, size=28, bold=True, colour=ACCENT)
-bar(s)
+head(s, "Two Stages")
 
-card(s, 0.4, 1.15, 5.9, 2.45)
-txt(s, "Dataset", 0.6, 1.22, 5.5, 0.38, size=15, bold=True, colour=YELLOW)
-bullets(s, [
-    "NASA FD001: 100 jet engines, 21 sensors \u2192 15 active",
-    "Window: 30 cycles, step 1 \u2192 17,731 train / 10,196 test",
-    "Label: RUL \u2264 30 = failure (binary)",
-    "Single failure mode: HPC degradation",
-], 0.6, 1.62, size=13, gap=0.36)
+card(s, 0.9, 2.1, 5.4, 2.8, fill=RGBColor(0x1A, 0x3A, 0x1A))
+txt(s, "Stage 1", 1.2, 2.35, 5.0, 0.5, size=20, bold=True, colour=GREEN)
+txt(s, "Jet engines  (NASA)", 1.2, 2.9, 5.0, 0.5, size=22, bold=True, colour=WHITE)
+txt(s, "Does the pipeline work\non data we understand?", 1.2, 3.5, 5.0, 0.9, size=16, colour=GREY)
+txt(s, "✓  Done", 1.2, 4.4, 5.0, 0.4, size=18, bold=True, colour=GREEN)
 
-card(s, 6.95, 1.15, 5.9, 2.45)
-txt(s, "Models + SHAP", 7.15, 1.22, 5.5, 0.38, size=15, bold=True, colour=YELLOW)
-bullets(s, [
-    "MLP (450\u2192128\u219264\u21922): 99% acc, 75%+ failure recall",
-    "LSTM (30,15): sequence-aware predictions",
-    "KernelSHAP: top sensors Ps30, NRf, phi",
-    "TimeSHAP: W31 + Nf surface as temporal trends visible",
-], 7.15, 1.62, size=13, gap=0.36)
+card(s, 7.0, 2.1, 5.4, 2.8, fill=RGBColor(0x2A, 0x2A, 0x3E))
+txt(s, "Stage 2", 7.3, 2.35, 5.0, 0.5, size=20, bold=True, colour=ACCENT)
+txt(s, "The robot", 7.3, 2.9, 5.0, 0.5, size=22, bold=True, colour=WHITE)
+txt(s, "Which sensor causes\neach real failure?", 7.3, 3.5, 5.0, 0.9, size=16, colour=GREY)
+txt(s, "▶  Now", 7.3, 4.4, 5.0, 0.4, size=18, bold=True, colour=ACCENT)
 
-txt(s, "Key Finding — Method Comparison", 0.5, 3.8, 12, 0.4, size=17, bold=True, colour=YELLOW)
-card(s, 0.4, 4.25, 5.9, 1.65, fill=RGBColor(0x1A, 0x3A, 0x1A))
-txt(s, "KernelSHAP vs TimeSHAP — 3/5 sensors agree:", 0.6, 4.32, 5.5, 0.38, size=14, bold=True, colour=GREEN)
-bullets(s, [
-    "NRf (sensor_13), Ps30 (sensor_11), phi (sensor_12)",
-    "Consistent signal \u2192 physically real HPC degradation",
-], 0.6, 4.72, size=12, colour=WHITE, gap=0.36)
+txt(s, "Stage 1 proved the methods work. Stage 2 is the actual research question.",
+    0.9, 5.5, 11.5, 0.7, size=19, colour=WHITE)
 
-card(s, 6.95, 4.25, 5.9, 1.65, fill=RGBColor(0x3A, 0x2A, 0x1A))
-txt(s, "TimeSHAP sees additionally:", 7.15, 4.32, 5.5, 0.38, size=14, bold=True, colour=ORANGE)
-bullets(s, [
-    "W31 (HPT coolant bleed) + Nf (fan speed)",
-    "Only visible as trends over 30 cycles \u2192 temporal context matters",
-], 7.15, 4.72, size=12, colour=WHITE, gap=0.36)
-
-txt(s, "Conclusion: method choice changes 2/5 top sensors even on the same data \u2192 WinIT on robot data will be the decisive comparison.",
-    0.5, 6.1, 12.3, 0.5, size=13, colour=ORANGE)
-
-# ── SLIDE 5 — Robot Data Overview ─────────────────────────────────────────────
+# ── 5 What I built ───────────────────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "Stage 2 — Robot Data Overview", 0.5, 0.3, 12.3, 0.7, size=28, bold=True, colour=ACCENT)
-bar(s)
+head(s, "What I Built This Period")
+for i, (item, detail) in enumerate([
+        ("Three explainers",   "KernelSHAP, TimeSHAP, WinIT — all on one identical model"),
+        ("WinIT from scratch", "no package exists for it"),
+        ("Two bugs found",     "preprocessing faults that had silently broken earlier results"),
+        ("A scoring method",   "checks explanations against what the fault physically does"),
+        ("Automatic tables",   "detection and localization results regenerate on new data")]):
+    ty = 2.0 + i * 0.88
+    txt(s, "✓", 1.0, ty, 0.5, 0.5, size=19, colour=GREEN)
+    txt(s, item, 1.6, ty, 3.6, 0.5, size=18, bold=True, colour=WHITE)
+    txt(s, detail, 5.3, ty+0.05, 7.2, 0.5, size=15, colour=GREY)
 
-stats = [
-    ("81,450", "total rows"),
-    ("62",     "active sensors"),
-    ("30",     "window size"),
-    ("4",      "classes (1 normal + 3 failure)"),
-    ("39,240", "Normal rows (48%)"),
-    ("33,597", "Failure-1 rows (41%)"),
-    ("4,783",  "Failure-2 rows (6%)"),
-    ("3,830",  "Failure-3 rows (5%)"),
-]
-for i, (val, label) in enumerate(stats):
-    col_ = i % 4
-    row_ = i // 4
-    lx = 0.4 + col_ * 3.2
-    ty = 1.25 + row_ * 2.05
-    card(s, lx, ty, 3.0, 1.75)
-    c = ORANGE if i >= 4 and i < 6 else (RED if i >= 6 else ACCENT)
-    txt(s, val,   lx+0.15, ty+0.12, 2.7, 0.75, size=26, bold=True, colour=c, align=PP_ALIGN.CENTER)
-    txt(s, label, lx+0.1,  ty+0.85, 2.8, 0.6,  size=12, colour=LIGHT_GRY, align=PP_ALIGN.CENTER)
+card(s, 0.9, 6.3, 11.5, 0.8, fill=RGBColor(0x3A, 0x2A, 0x1A))
+txt(s, "All of it runs on the pilot recording. The main data collection is still ahead.",
+    1.2, 6.5, 11.0, 0.5, size=16, bold=True, colour=ORANGE)
 
-txt(s, "Source: diagnostic model.xlsx (single file with sensor readings + Outcome labels, no missing values)",
-    0.5, 5.55, 12.3, 0.4, size=13, colour=LIGHT_GRY)
-txt(s, "Challenge: severe class imbalance \u2014 Normal + Failure-1 dominate (89%), Failure-2 and Failure-3 rare (11%)",
-    0.5, 5.95, 12.3, 0.4, size=14, colour=ORANGE)
-txt(s, "Fix: inverse-frequency class weights in CrossEntropyLoss \u2014 model forced to learn all 4 classes equally",
-    0.5, 6.4, 12.3, 0.4, size=14, colour=GREEN)
-
-# ── SLIDE 6 — Failure Mode Identification ─────────────────────────────────────
+# ── 5 The preprocessing problem ──────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "Failure Mode Identification from Sensor Data", 0.5, 0.3, 12.3, 0.7, size=28, bold=True, colour=ACCENT)
-bar(s)
-txt(s, "No documentation in data file \u2014 failure mode semantics inferred from per-class sensor means",
-    0.5, 1.15, 12.3, 0.38, size=14, colour=LIGHT_GRY)
+head(s, "A Model Can Look Fine and Be Meaningless")
 
-classes = [
-    ("Class 0 — Normal", "V=15.2V  Cap=90%+  Temp=30\u00b0C\nvel_L=2.1  vel_R=2.1  (balanced, normal speed)", "Healthy operation baseline", ACCENT, False),
-    ("Class 1 — Failure-1", "V=15.1V  Cap=64%  Temp=32\u00b0C\nvel_L=2.0  vel_R=2.1  (still normal speed)", "Battery partially discharged?\nMeaning unclear \u2014 to confirm with supervisor", YELLOW, True),
-    ("Class 2 — Failure-2", "V=14.8V  Cap=52%  Temp=35\u00b0C\nvel_L=4.1  vel_R=4.2  (2\u00d7 higher speed!)", "Motor / wheel anomaly\nHigh wheel speed distinguishes this class", ORANGE, False),
-    ("Class 3 — Failure-3", "V=13.8V  Cap=7%   Temp=40\u00b0C\nvel_L=1.9  vel_R=1.9  (slow, battery dying)", "Battery failure\nVoltage below 14V, near-zero capacity", RED, False),
-]
-for i, (title, sensors, meaning, col, question) in enumerate(classes):
-    lx = 0.4 + (i % 2) * 6.45
-    ty = 1.65 + (i // 2) * 2.55
-    card(s, lx, ty, 6.1, 2.35)
-    txt(s, title,   lx+0.15, ty+0.1,  5.8, 0.42, size=14, bold=True, colour=col)
-    txt(s, sensors, lx+0.15, ty+0.58, 5.8, 0.65, size=12, colour=WHITE)
-    c_m = ORANGE if question else GREEN
-    txt(s, meaning, lx+0.15, ty+1.28, 5.8, 0.85, size=12, colour=c_m, bold=True)
+card(s, 0.9, 2.0, 5.4, 2.3, fill=RGBColor(0x3A, 0x1A, 0x1A))
+txt(s, "Before", 1.1, 2.2, 5.0, 0.5, size=20, bold=True, colour=RED)
+txt(s, "91%", 1.1, 2.75, 2.3, 0.8, size=38, bold=True, colour=RED)
+txt(s, "on training data", 1.1, 3.5, 2.3, 0.4, size=13, colour=GREY)
+txt(s, "23%", 3.7, 2.75, 2.3, 0.8, size=38, bold=True, colour=RED)
+txt(s, "on test data", 3.7, 3.5, 2.3, 0.4, size=13, colour=GREY)
 
-txt(s, "Battery threshold (from supervisor's instruction): normal = V \u2265 14V, Cap \u2265 90%, Temp \u2264 36\u00b0C",
-    0.5, 6.95, 12.3, 0.35, size=12, colour=LIGHT_GRY)
+card(s, 7.0, 2.0, 5.4, 2.3, fill=RGBColor(0x1A, 0x3A, 0x1A))
+txt(s, "After", 7.2, 2.2, 5.0, 0.5, size=20, bold=True, colour=GREEN)
+txt(s, "96%", 7.2, 2.75, 3.0, 0.8, size=38, bold=True, colour=GREEN)
+txt(s, "on test data", 7.2, 3.5, 3.0, 0.4, size=13, colour=GREY)
 
-# ── SLIDE 7 — LSTM + Class Weights ────────────────────────────────────────────
+txt(s, "Two causes:  odometry counters leaking time,  and a split that hid one fault entirely.",
+    0.9, 4.7, 11.5, 0.6, size=17, colour=WHITE)
+txt(s, "Neither was visible from any training metric.",
+    0.9, 5.5, 11.5, 0.6, size=20, bold=True, colour=YELLOW)
+
+# ── 6 The data ───────────────────────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "LSTM Training on Robot Data — Solving Class Imbalance", 0.5, 0.3, 12.3, 0.7, size=26, bold=True, colour=ACCENT)
-bar(s)
+head(s, "The Robot Data")
+for i, (v, l) in enumerate([("81,450", "rows"), ("50", "sensors"),
+                            ("2,715", "windows"), ("4", "classes")]):
+    lx = 0.8 + i * 3.0
+    card(s, lx, 1.9, 2.7, 1.5)
+    txt(s, v, lx, 2.1, 2.7, 0.7, size=28, bold=True, colour=ACCENT, align=PP_ALIGN.CENTER)
+    txt(s, l, lx, 2.85, 2.7, 0.4, size=14, colour=GREY, align=PP_ALIGN.CENTER)
 
-card(s, 0.4, 1.15, 5.9, 3.05)
-txt(s, "Model Architecture", 0.6, 1.22, 5.5, 0.4, size=15, bold=True, colour=YELLOW)
-bullets(s, [
-    "Input: (n, 30, 62)  \u2014  30 timesteps, 62 sensors",
-    "LSTM: hidden=128, layers=2, dropout=0.3",
-    "Output: 4-class softmax",
-    "Epochs: 40  \u00b7  Batch: 256  \u00b7  lr=0.001",
-    "Temporal split: first 80% train, last 20% test",
-], 0.6, 1.65, size=13, gap=0.36)
+txt(s, "What each fault turned out to be", 0.9, 3.8, 11.5, 0.5, size=20, bold=True, colour=YELLOW)
+for i, (name, desc, col) in enumerate([
+        ("Failure-1", "floor / cliff sensing   (weak signal)", YELLOW),
+        ("Failure-2", "motor fault   (strong signal)",         ORANGE),
+        ("Failure-3", "battery failure   (strong signal)",     RED)]):
+    ty = 4.45 + i * 0.72
+    txt(s, name, 1.1, ty, 2.5, 0.5, size=18, bold=True, colour=col)
+    txt(s, desc, 3.8, ty, 8.5, 0.5, size=18, colour=WHITE)
 
-card(s, 6.95, 1.15, 5.9, 3.05)
-txt(s, "Class Weights (inverse frequency)", 7.15, 1.22, 5.5, 0.4, size=15, bold=True, colour=YELLOW)
-wt_data = [
-    ("Normal (39,240 rows)",   "0.52\u00d7",  ACCENT),
-    ("Failure-1 (33,597 rows)","0.61\u00d7",  ACCENT),
-    ("Failure-2 (4,783 rows)", "4.26\u00d7",  ORANGE),
-    ("Failure-3 (3,830 rows)", "5.32\u00d7",  RED),
-]
-for i, (lbl, wt, col) in enumerate(wt_data):
-    ty = 1.65 + i*0.54
-    txt(s, lbl, 7.15, ty, 3.8, 0.4, size=13, colour=WHITE)
-    txt(s, wt,  10.5, ty, 1.2, 0.4, size=14, bold=True, colour=col, align=PP_ALIGN.RIGHT)
-txt(s, "Rare failure classes up-weighted \u2192 loss penalises misclassifying Failure-2/3 more heavily",
-    7.15, 3.7, 5.5, 0.42, size=11, colour=LIGHT_GRY)
-
-txt(s, "Design Decisions", 0.5, 4.4, 12, 0.4, size=17, bold=True, colour=YELLOW)
-bullets(s, [
-    "Temporal split (not random shuffle): test window is chronologically later \u2014 realistic deployment scenario",
-    "Test set has no Failure-2 (last 20% of recording has none) \u2192 KernelSHAP uses training samples for that class",
-    "l1_reg=0 for KernelSHAP: 1860 features > 50 samples \u2192 Lasso fails; switch to OLS",
-], 0.5, 4.85, size=14, gap=0.42)
-
-# ── SLIDE 8 — KernelSHAP on Robot Data ────────────────────────────────────────
+# ── 7 Detection ──────────────────────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "KernelSHAP on Robot Data \u2014 4-Class Attribution", 0.5, 0.3, 12.3, 0.7, size=28, bold=True, colour=ACCENT)
-bar(s)
+head(s, "The Model Works")
+txt(s, "96%", 1.6, 2.2, 3.2, 1.3, size=54, bold=True, colour=GREEN, align=PP_ALIGN.CENTER)
+txt(s, "accuracy", 1.6, 3.5, 3.2, 0.5, size=17, colour=GREY, align=PP_ALIGN.CENTER)
+txt(s, "0.92", 5.1, 2.2, 3.2, 1.3, size=54, bold=True, colour=GREEN, align=PP_ALIGN.CENTER)
+txt(s, "macro F1", 5.1, 3.5, 3.2, 0.5, size=17, colour=GREY, align=PP_ALIGN.CENTER)
+txt(s, "0.999", 8.6, 2.2, 3.2, 1.3, size=54, bold=True, colour=GREEN, align=PP_ALIGN.CENTER)
+txt(s, "macro AUROC", 8.6, 3.5, 3.2, 0.5, size=17, colour=GREY, align=PP_ALIGN.CENTER)
 
-txt(s, "How KernelSHAP Works on (30, 62) Robot Sequences", 0.5, 1.18, 12, 0.4, size=17, bold=True, colour=YELLOW)
-bullets(s, [
-    "Flatten each sample: (30, 62) \u2192 1860 independent features",
-    "KernelSHAP fits a weighted linear model on perturbed predictions",
-    "Output: (4 classes, 40 samples, 1860) SHAP values",
-    "Reshape back: per sensor + per timestep \u2014 which (sensor, time) cell drove each failure class?",
-], 0.5, 1.58, size=14, gap=0.38)
+txt(s, "All four classes detected.  So any failure to explain is the method's fault, not the model's.",
+    0.9, 5.1, 11.5, 0.8, size=19, colour=WHITE)
 
-txt(s, "Early Results (biased model \u2014 to be re-run with class weights)", 0.5, 3.35, 12, 0.4, size=17, bold=True, colour=ORANGE)
-
-cls_data = [
-    ("Normal",    ["velocity_right (negative)", "integrated_x (negative)", "Current (A)"]),
-    ("Failure-1", ["Current (A)", "velocity_right", "integrated_x"]),
-    ("Failure-2", ["Poss Y (unique)", "Current (A)", "velocity_right"]),
-    ("Failure-3", ["Current (A)", "velocity_right", "integrated_x"]),
-]
-for i, (cls, feats) in enumerate(cls_data):
-    lx = 0.4 + (i % 2) * 6.45
-    ty = 3.85 + (i // 2) * 1.5
-    col = [ACCENT, YELLOW, ORANGE, RED][i]
-    card(s, lx, ty, 6.1, 1.35)
-    txt(s, cls, lx+0.15, ty+0.1, 5.8, 0.38, size=14, bold=True, colour=col)
-    txt(s, "Top sensors: " + "  \u00b7  ".join(feats), lx+0.15, ty+0.55, 5.8, 0.6, size=13, colour=WHITE)
-
-txt(s, "Shared across all failure classes: Current (A), velocity_right, integrated_x",
-    0.5, 7.05, 12.3, 0.35, size=13, colour=LIGHT_GRY)
-
-# ── SLIDE 9 — WinIT Method ────────────────────────────────────────────────────
+# ── 8 How we score explanations ──────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "WinIT \u2014 Window-Based Importance (ICLR 2023)", 0.5, 0.3, 12.3, 0.7, size=28, bold=True, colour=ACCENT)
-bar(s)
-txt(s, "Leung et al., \u201cExplaining Time Series Predictions via Window-based Importance\u201d, ICLR 2023  \u00b7  No pip package \u2014 implemented from scratch",
-    0.5, 1.12, 12.3, 0.38, size=13, colour=LIGHT_GRY)
+head(s, "How Do You Score an Explanation?")
 
-card(s, 0.4, 1.6, 12.4, 1.35)
-txt(s, "Core Idea: suffix masking with finite difference", 0.6, 1.68, 12.0, 0.4, size=15, bold=True, colour=YELLOW)
-txt(s, "For each timestep t:  mask the suffix [t, T) with training-set mean baseline  \u2192  measure how much prediction changes",
-    0.6, 2.1, 11.8, 0.45, size=14, colour=WHITE)
+card(s, 0.9, 2.0, 5.4, 2.4, fill=RGBColor(0x3A, 0x2A, 0x1A))
+txt(s, "The usual way", 1.15, 2.2, 5.0, 0.5, size=19, bold=True, colour=ORANGE)
+txt(s, "Hide the features it called\nimportant, see if the model\ngets worse.",
+    1.15, 2.75, 5.0, 1.1, size=16, colour=WHITE)
+txt(s, "Circular — the model judges itself.", 1.15, 3.85, 5.0, 0.4, size=14, colour=GREY)
 
-txt(s, "Mathematics", 0.5, 3.15, 12, 0.38, size=16, bold=True, colour=YELLOW)
-txt(s, "raw(t)  =  f(x)  \u2212  f(x\u0303\u209c\u208d\u209c\u208e)      where x\u0303\u209c\u208d\u209c\u208e = x with timesteps [t, T) replaced by baseline",
-    0.5, 3.58, 12.3, 0.45, size=14, colour=WHITE)
-txt(s, "raw(T)  =  0   (nothing masked)     importance(t)  =  raw(t) \u2212 raw(t+1)  =  marginal contribution of timestep t",
-    0.5, 4.05, 12.3, 0.45, size=14, colour=ACCENT)
+card(s, 7.0, 2.0, 5.4, 2.4, fill=RGBColor(0x1A, 0x3A, 0x1A))
+txt(s, "Our way", 7.25, 2.2, 5.0, 0.5, size=19, bold=True, colour=GREEN)
+txt(s, "A motor fault perturbs motor\ncurrent. Check whether the\nmethod names that sensor.",
+    7.25, 2.75, 5.0, 1.1, size=16, colour=WHITE)
+txt(s, "Ground truth from physics, not the model.", 7.25, 3.85, 5.0, 0.4, size=14, colour=GREY)
 
-txt(s, "Why WinIT Is Better Than KernelSHAP for Time Series", 0.5, 4.65, 12, 0.38, size=16, bold=True, colour=YELLOW)
-cols_w = [
-    ("KernelSHAP", "Flattens (30,62)\u21921860\nTreats each cell independently\nLoses temporal structure\n1860 features \u2192 OLS needed", ORANGE),
-    ("WinIT",      "Works on native (30,62)\nCaptures when and where\nMeasures prediction change directly\nNo approximation overhead", GREEN),
-    ("Output",     "KernelSHAP: (1860,) per class\nWinIT: (30,) temporal + (62,) feature\nWinIT tells you both WHICH sensor\nand at WHICH timestep", ACCENT),
-]
-for i, (title, desc, col) in enumerate(cols_w):
-    lx = 0.4 + i * 4.3
-    card(s, lx, 5.1, 4.0, 2.1)
-    txt(s, title, lx+0.15, 5.18, 3.7, 0.42, size=15, bold=True, colour=col)
-    txt(s, desc,  lx+0.15, 5.65, 3.7, 1.4,  size=12, colour=WHITE)
+txt(s, "We know what each fault physically does — so we can simply check if the method is right.",
+    0.9, 5.2, 11.5, 0.8, size=19, bold=True, colour=YELLOW)
 
-# ── SLIDE 10 — WinIT Pipeline ────────────────────────────────────────────────
+# ── 9 THE RESULT ─────────────────────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "WinIT Pipeline \u2014 Notebook 08", 0.5, 0.3, 12.3, 0.7, size=28, bold=True, colour=ACCENT)
-bar(s)
+head(s, "The Result")
+txt(s, "Did the method name the right sensor?", 0.9, 1.75, 11.5, 0.5, size=18, colour=GREY)
 
-steps_w = [
-    ("Step 1\nData + Model", "Load robot data, train LSTM with class weights\n(same setup as notebook 07, self-contained)", ACCENT),
-    ("Step 2\nBaseline", "Compute training-set mean per feature\nBaseline shape: (30, 62)", ACCENT),
-    ("Step 3\nSuffix Mask", "For each sample, for each timestep t:\nmask x[t:] with baseline, get prediction", YELLOW),
-    ("Step 4\nFinite Diff", "importance(t) = raw(t) \u2212 raw(t+1)\nOutput: (30, 4) per sample", YELLOW),
-    ("Step 5\nFeature Level", "At important timesteps: leave-one-feature-out\nWhich sensor matters at that moment?", ORANGE),
-    ("Step 6\nHeatmap", "Temporal \u00d7 Feature heatmap per class\nCompare top sensors vs KernelSHAP", GREEN),
-]
-for i, (title, desc, col) in enumerate(steps_w):
-    lx = 0.4 + (i % 3) * 4.3
-    ty = 1.2 + (i // 3) * 2.55
-    card(s, lx, ty, 4.05, 2.25)
-    txt(s, title, lx+0.15, ty+0.1,  3.8, 0.55, size=14, bold=True, colour=col, align=PP_ALIGN.CENTER)
-    txt(s, desc,  lx+0.15, ty+0.7,  3.8, 1.3,  size=12, colour=WHITE)
+for i, (name, val, col) in enumerate([
+        ("WinIT",      "100%", GREEN),
+        ("TimeSHAP",   "100%", GREEN),
+        ("KernelSHAP", "0%",   RED),
+        ("Random",     "7%",   GREY)]):
+    ty = 2.45 + i * 1.02
+    card(s, 0.9, ty, 11.5, 0.88)
+    txt(s, name, 1.3, ty+0.17, 3.4, 0.6, size=21, bold=True, colour=col)
+    txt(s, val,  5.2, ty+0.08, 2.2, 0.75, size=30, bold=True, colour=col)
+    if i < 2:
+        txt(s, "keeps the sequence", 8.0, ty+0.22, 4.0, 0.5, size=15, colour=GREY)
+    elif i == 2:
+        txt(s, "flattens the sequence", 8.0, ty+0.22, 4.0, 0.5, size=15, colour=GREY)
 
-txt(s, "Outputs: winit_temporal_importance.png  \u00b7  winit_feature_importance.png  \u00b7  winit_heatmap.png  \u00b7  winit_scores.npy",
-    0.5, 6.85, 12.3, 0.45, size=13, colour=LIGHT_GRY)
+txt(s, "KernelSHAP scores below random.", 0.9, 6.65, 11.5, 0.5, size=20, bold=True, colour=RED)
 
-# ── SLIDE 11 — Comparison Plan ───────────────────────────────────────────────
+# ── Figures: KernelSHAP failure ──────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "KernelSHAP vs WinIT \u2014 Comparison Plan", 0.5, 0.3, 12.3, 0.7, size=28, bold=True, colour=ACCENT)
-bar(s)
+figure_slide(s, "KernelSHAP — The Same Answer Every Time",
+             "reports/figures/robot_sensor_importance_per_class.png",
+             "Look at the top bar in all four charts: velocity_right. It cannot tell the faults apart.",
+             takeaway_colour=RED,
+             sub="One chart per class. The top bar is what the method says matters most.")
 
-header_items = ["Property", "KernelSHAP", "WinIT"]
-col_x = [0.4, 3.65, 8.7]
-col_w = [3.0, 4.8, 4.5]
-
-txt(s, "Property",    col_x[0]+0.1, 1.15, col_w[0], 0.4, size=14, bold=True, colour=YELLOW)
-txt(s, "KernelSHAP",  col_x[1]+0.1, 1.15, col_w[1], 0.4, size=14, bold=True, colour=YELLOW)
-txt(s, "WinIT",       col_x[2]+0.1, 1.15, col_w[2], 0.4, size=14, bold=True, colour=YELLOW)
-b_hdr = s.shapes.add_shape(1, Inches(0.4), Inches(1.55), Inches(12.4), Inches(0.04))
-b_hdr.fill.solid(); b_hdr.fill.fore_color.rgb = ACCENT; b_hdr.line.fill.background()
-
-rows = [
-    ("Input format",    "(n, 1860) flattened",                      "(n, 30, 62) native sequence"),
-    ("Temporal info",   "Lost \u2014 each cell independent",                "Preserved \u2014 suffix masking"),
-    ("Output",          "1860 SHAP values \u2192 reshape back",             "(30,) time + (62,) feature separately"),
-    ("Baseline",        "All-zero or mean (same)",                   "Training-set mean per feature"),
-    ("Approx. needed",  "OLS (l1_reg=0) for 1860 features",          "None \u2014 direct prediction difference"),
-    ("Speed (robot)",   "Fast per sample, many samples needed",      "30 passes per sample (slower)"),
-    ("Class support",   "SHAP per class (output dim)",               "Importance per class channel"),
-    ("Novel use",       "Established baseline",                      "First use on industrial robot data"),
-]
-for i, (prop, ks, wi) in enumerate(rows):
-    ty = 1.65 + i*0.62
-    bg_col = RGBColor(0x2A, 0x2A, 0x3E) if i % 2 == 0 else RGBColor(0x24, 0x24, 0x38)
-    card(s, 0.4, ty, 12.4, 0.58, fill=bg_col)
-    txt(s, prop, col_x[0]+0.1, ty+0.1, col_w[0], 0.4, size=12, bold=True, colour=LIGHT_GRY)
-    txt(s, ks,   col_x[1]+0.1, ty+0.1, col_w[1], 0.4, size=12, colour=WHITE)
-    txt(s, wi,   col_x[2]+0.1, ty+0.1, col_w[2], 0.4, size=12, colour=GREEN)
-
-txt(s, "Thesis contribution: first systematic comparison of KernelSHAP vs WinIT on real robot failure data with 3 physically designed failure modes",
-    0.5, 6.67, 12.3, 0.5, size=13, colour=ORANGE)
-
-# ── SLIDE 12 — Open Questions ────────────────────────────────────────────────
+# ── Figures: WinIT feature ───────────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "Open Questions for Supervisor", 0.5, 0.3, 12.3, 0.7, size=28, bold=True, colour=ACCENT)
-bar(s)
+figure_slide(s, "WinIT — A Different Answer Per Fault",
+             "results/winit_feature_importance.png",
+             "Motor fault → motor current.  Battery fault → voltage and charge.  Correct every time.",
+             sub="Same four classes, same model. Now each chart has a different top bar.")
 
-questions = [
-    ("Q1", "What is Failure-1 physically?",
-     "From sensor analysis: Failure-1 has healthy battery (V=15.1V, Cap=64%) and normal wheel speed.\n"
-     "It looks like a partial battery discharge but no other clear signal. Not a motor fault, not a battery failure.\n"
-     "What was physically implemented on the robot for Failure-1?"),
-    ("Q2", "Is the temporal distribution expected?",
-     "The last 20% of the recording (test set) has zero Failure-2 events.\n"
-     "Was Failure-2 only induced early in the experiment? Does the robot recover from it?\n"
-     "This affects how we evaluate the model on Failure-2."),
-    ("Q3", "Which data from the other 2 robots is available?",
-     "Current data: 1 robot, 1 recording session.\n"
-     "For federated learning extension: do we have equivalent recordings from Robot 2 and Robot 3?\n"
-     "Are the same 3 failure modes implemented on all 3?"),
-]
-for i, (num, title, detail) in enumerate(questions):
-    ty = 1.25 + i * 1.85
-    card(s, 0.4, ty, 12.4, 1.7)
-    txt(s, f"{num}  {title}", 0.65, ty+0.1, 11.8, 0.45, size=16, bold=True, colour=YELLOW)
-    txt(s, detail, 0.65, ty+0.6, 11.8, 0.95, size=13, colour=WHITE)
-
-# ── SLIDE 13 — Updated Timeline ──────────────────────────────────────────────
+# ── Figures: TimeSHAP feature ────────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "Updated Project Timeline", 0.5, 0.3, 10, 0.7, size=28, bold=True, colour=ACCENT)
-bar(s)
+figure_slide(s, "TimeSHAP — Independently Agrees",
+             "results/timeshap_feature_importance.png",
+             "Completely different mathematics, same conclusion. That is why I believe the result.",
+             sub="TimeSHAP uses coalition sampling; WinIT uses masking. They were not tuned to match.")
 
-milestones = [
-    ("M1 \u2014 July 2026",      "Literature review, repo, CMAPSS pipeline, MLP + KernelSHAP baseline",          "DONE",        GREEN),
-    ("M2 \u2014 August 2026",    "LSTM + TimeSHAP on CMAPSS done. Robot data loaded, LSTM trained, KernelSHAP done. WinIT implemented.",
-                                                                                                                  "NEARLY DONE", YELLOW),
-    ("M3 \u2014 September 2026", "WinIT results on robot data. Full KernelSHAP vs WinIT comparison per failure class. Failure mode validation.", "IN PROGRESS", ORANGE),
-    ("M4 \u2014 October 2026",   "Federated SHAP aggregation (3 robots). Final figures + tables generated.",      "UPCOMING",    LIGHT_GRY),
-    ("M5 \u2014 December 2026",  "Thesis written and submitted.",                                                 "UPCOMING",    LIGHT_GRY),
-]
-for i, (title, desc, status, col) in enumerate(milestones):
-    ty = 1.25 + i * 1.1
-    dot = s.shapes.add_shape(1, Inches(0.4), Inches(ty+0.1), Inches(0.3), Inches(0.5))
+# ── Figures: WinIT temporal ──────────────────────────────────────────────────
+s = prs.slides.add_slide(BLANK); bg(s)
+figure_slide(s, "WinIT Also Says When",
+             "results/winit_temporal_importance.png",
+             "KernelSHAP cannot produce this chart at all — it has no concept of time.",
+             takeaway_colour=YELLOW,
+             sub="Importance across the 30 timesteps in a window, per class.")
+
+# ── Figures: WinIT heatmap ───────────────────────────────────────────────────
+s = prs.slides.add_slide(BLANK); bg(s)
+figure_slide(s, "Which Sensor, And When",
+             "results/winit_heatmap.png",
+             "This is the thesis question answered in one picture, for each failure mode.",
+             sub="Rows are sensors, columns are timesteps. Brighter means more important.")
+
+# ── 10 Why believe it ────────────────────────────────────────────────────────
+s = prs.slides.add_slide(BLANK); bg(s)
+head(s, "Why This Is Credible")
+points(s, [
+    "Two methods, completely different mathematics, same answer",
+    "They agree with each other far more than with KernelSHAP",
+    "KernelSHAP names the same sensor for every class — it is not discriminating",
+], top=2.1, size=19, gap=1.0, colour=WHITE)
+
+card(s, 0.9, 5.4, 11.5, 1.3, fill=RGBColor(0x3A, 0x2A, 0x1A))
+txt(s, "Honest limits", 1.2, 5.6, 11.0, 0.45, size=17, bold=True, colour=ORANGE)
+txt(s, "Only 3 faults.  One robot.  Pilot data.  We can show flattening fails, but not yet explain why.",
+    1.2, 6.05, 11.0, 0.5, size=16, colour=WHITE)
+
+# ── 11 Failure-1 ─────────────────────────────────────────────────────────────
+s = prs.slides.add_slide(BLANK); bg(s)
+head(s, "A Finding for You")
+txt(s, "Failure-1 had no documented meaning.", 0.9, 1.9, 11.5, 0.6, size=20, colour=GREY)
+txt(s, "Three separate analyses all point to the cliff sensors.",
+    0.9, 2.7, 11.5, 0.8, size=26, bold=True, colour=GREEN)
+
+for i, line in enumerate(["Effect-size analysis of the raw data",
+                          "WinIT attribution",
+                          "TimeSHAP attribution"]):
+    txt(s, "✓", 1.3, 3.9 + i*0.6, 0.5, 0.5, size=19, colour=GREEN)
+    txt(s, line, 1.9, 3.9 + i*0.6, 10.0, 0.5, size=18, colour=WHITE)
+
+txt(s, "Is that what was physically implemented?",
+    0.9, 6.1, 11.5, 0.6, size=22, bold=True, colour=YELLOW)
+
+# ── Timeline ─────────────────────────────────────────────────────────────────
+s = prs.slides.add_slide(BLANK); bg(s)
+head(s, "Where I Am")
+for i, (when, what, status, col) in enumerate([
+        ("July",      "Literature, setup, jet-engine pipeline", "done", GREEN),
+        ("September", "All three methods working",              "done", GREEN),
+        ("October",   "Results and evaluation on robot data",   "now",  ACCENT),
+        ("November",  "Main recording, repeat on real data",    "next", GREY),
+        ("December",  "Write up and submit",                    "next", GREY)]):
+    ty = 2.0 + i * 0.92
+    dot = s.shapes.add_shape(1, Inches(1.0), Inches(ty+0.08), Inches(0.28), Inches(0.42))
     dot.fill.solid(); dot.fill.fore_color.rgb = col; dot.line.fill.background()
-    txt(s, title, 0.9, ty, 3.4, 0.4, size=15, bold=True, colour=col)
-    pill(s, status, 4.5, ty-0.02, w=1.8, colour=col)
-    txt(s, desc, 6.55, ty, 6.5, 0.5, size=12, colour=WHITE)
-    b_sep = s.shapes.add_shape(1, Inches(0.4), Inches(ty+0.9), Inches(12.4), Inches(0.02))
-    b_sep.fill.solid(); b_sep.fill.fore_color.rgb = RGBColor(0x40, 0x40, 0x55); b_sep.line.fill.background()
+    txt(s, when,   1.6, ty, 2.6, 0.5, size=19, bold=True, colour=col)
+    txt(s, what,   4.3, ty, 7.0, 0.5, size=18, colour=WHITE)
+    txt(s, status, 11.4, ty+0.03, 1.2, 0.4, size=14, colour=col)
 
-txt(s, "On track for December 2026 submission. Robot data analysis is the current focus.",
-    0.5, 7.05, 12.3, 0.35, size=13, colour=LIGHT_GRY)
+txt(s, "On track for December.", 0.9, 6.6, 11.5, 0.5, size=19, bold=True, colour=GREEN)
 
-# ── SLIDE 14 — Next Steps ─────────────────────────────────────────────────────
+# ── 12 Recording asks ────────────────────────────────────────────────────────
 s = prs.slides.add_slide(BLANK); bg(s)
-txt(s, "Next Steps", 0.5, 0.3, 10, 0.7, size=28, bold=True, colour=ACCENT)
-bar(s)
+head(s, "For the Main Recording")
+txt(s, "Three of these cost nothing during collection.", 0.9, 1.8, 11.5, 0.5, size=17, colour=GREY)
+points(s, [
+    "Log an episode ID",
+    "Spread each fault across the session",
+    "Run faults at high, medium and low battery",
+    "Add one fault that comes on gradually",
+], top=2.5, size=20, gap=0.9)
 
-immediate = [
-    "Re-run notebook 07 from cell 1 (kernel restarted) \u2014 retrain LSTM with class weights",
-    "Run notebook 08 (WinIT) end-to-end \u2014 get temporal + feature importance per failure class",
-    "Compare WinIT vs KernelSHAP top sensors per class \u2014 do they agree?",
-    "Confirm failure mode semantics with supervisor (especially Failure-1)",
+card(s, 0.9, 6.1, 11.5, 0.85, fill=RGBColor(0x1A, 0x3A, 0x1A))
+txt(s, "The gradual fault is the valuable one — it would prove why flattening fails.",
+    1.2, 6.33, 11.0, 0.5, size=17, bold=True, colour=GREEN)
+
+# ── 13 Next ──────────────────────────────────────────────────────────────────
+s = prs.slides.add_slide(BLANK); bg(s)
+head(s, "What I Need From You")
+points(s, [
+    "Is Failure-1 a cliff / floor-sensing fault?",
+    "When is the main recording, and how many robots?",
+    "Can we add the gradual-onset fault?",
+], top=2.3, size=22, gap=1.1, colour=YELLOW)
+
+card(s, 0.9, 5.7, 11.5, 1.1)
+txt(s, "Everything else is built and waiting. New data means a re-run, not a rebuild.",
+    1.2, 6.05, 11.0, 0.5, size=18, bold=True, colour=GREEN)
+
+# ── Speaker notes ────────────────────────────────────────────────────────────
+notes = [
+ "October progress update. The short version: all three explanation methods now run on an identical model, "
+ "and the result is clear cut. Methods that keep the sequence intact find the right sensor every time. "
+ "The method that flattens the sequence never does.",
+
+ "The thesis question. When a model says the robot has failed, we want to know which sensor caused that "
+ "decision. The twist is that different explanation methods give different answers on the same model, so "
+ "the choice of method is itself a research question.",
+
+ "Three methods. KernelSHAP is the 2017 baseline and it flattens the thirty-by-fifty window into fifteen "
+ "hundred independent numbers, which throws away the sequence. TimeSHAP and WinIT both keep the sequence. "
+ "Everything in this talk comes down to that one difference.",
+
+ "The thesis has two stages. Stage one used the NASA jet engine dataset, which is a standard benchmark "
+ "where we already know what failure looks like. That was about proving the pipeline works. It is finished. "
+ "Stage two is the real robot data, and that is where the actual research question lives.",
+
+ "What I built this period. Five things. All three explainers now run on one identical model, so the "
+ "comparison is fair. WinIT had to be written from scratch because no package exists for it. I found two "
+ "preprocessing bugs that had silently broken all the earlier results. I built a way to score explanations "
+ "against physical ground truth. And the tables regenerate automatically on new data. Say the caveat out "
+ "loud: this is all pilot data, the main recording is still ahead.",
+
+ "This slide is a finding in its own right. Earlier results were broken by two preprocessing problems. "
+ "Odometry counters like wheel encoder ticks were acting as a proxy for time, and the train-test split "
+ "hid one fault completely. The model scored ninety-one percent on training data and twenty-three on test. "
+ "No training metric showed the problem. Only looking at what the explanations pointed at revealed it.",
+
+ "The pilot dataset. Eighty-one thousand rows, fifty sensors after cleaning, four classes. Failure-2 and "
+ "Failure-3 have very strong signatures in the data. Failure-1 is much weaker, which is why it was hard to "
+ "classify and why its physical meaning was unclear.",
+
+ "Detection is solved. Ninety-six percent accuracy, macro AUROC of nought point nine nine nine. This matters "
+ "because it removes an excuse: if an explanation method fails from here, that is the method's fault, not "
+ "the model's.",
+
+ "This is the methodological core of the thesis. The usual way to evaluate an explanation is to hide the "
+ "features it called important and see if the model degrades, but that is circular because the model is "
+ "judging its own explanation. We can do better, because we physically know what each fault does to the "
+ "robot. A motor fault perturbs motor current. That is true regardless of any model.",
+
+ "The main result. WinIT and TimeSHAP name the correct sensor for all three faults. KernelSHAP never does. "
+ "Random guessing would score seven percent, so KernelSHAP is actually below random. The reason is that it "
+ "returns the same sensor, velocity_right, for every single class. It is not discriminating between faults "
+ "at all.",
+
+ "Here is that failure visually. Four charts, one per class. Point at the top bar in each one. It is "
+ "velocity_right every single time. The method is producing a confident ranking that is identical no "
+ "matter which fault it is explaining, and that sensor is not the cause of any of them.",
+
+ "Now the same four charts from WinIT, on the same model. Each one has a different top bar. The motor "
+ "fault points at motor current. The battery fault points at voltage and charge percentage. The cliff "
+ "fault points at the cliff sensors. These are the physically correct answers in every case.",
+
+ "TimeSHAP, run independently. It uses coalition sampling, which is completely different mathematics from "
+ "WinIT's masking approach, and I did not tune anything to make them agree. They reach the same conclusion "
+ "on all three faults. Two independent methods converging is much stronger evidence than either alone.",
+
+ "This is something only the sequence-aware methods can give you: importance across time within the window. "
+ "KernelSHAP cannot produce this chart at all, because once it flattens the window it no longer has any "
+ "concept of ordering.",
+
+ "And this combines both. Rows are sensors, columns are timesteps, brighter means more important. So for "
+ "each failure mode you can read off which sensor mattered and at which moment. That is literally the "
+ "thesis question, answered in one picture.",
+
+ "Why I believe this. The strongest evidence is convergence. TimeSHAP and WinIT use completely different "
+ "mathematics, coalition sampling versus suffix masking, and they independently agree. Be upfront about the "
+ "limits though: three faults, one robot, pilot data. And we can show that flattening fails without yet "
+ "being able to explain exactly why.",
+
+ "A concrete finding for the supervisor. Failure-1 had no documented physical meaning. Three separate "
+ "analyses, the raw effect sizes plus both attribution methods, all independently point at the cliff "
+ "sensors. I need him to confirm whether that matches what was actually injected.",
+
+ "Where I am overall. July and September are done, October is the current block and that is what these "
+ "slides cover. November is the main recording plus repeating everything on the real data, and December "
+ "is writing up. Still on track for a December submission.",
+
+ "What I need in the recording. The first three items cost nothing during collection but prevent exactly "
+ "the problems that broke the pilot analysis. The fourth is the valuable one: a fault that comes on "
+ "gradually would be invisible at any single timestep by construction, which would turn our central claim "
+ "from an observation into a proper controlled experiment.",
+
+ "Three questions, and the reassurance that the pipeline is done. When real data arrives, regenerating "
+ "every result is a re-run rather than a rebuild.",
 ]
-next_sprint = [
-    "Implement TimeSHAP on robot data (notebook 09) \u2014 complete the 3-method comparison",
-    "Generate final comparison figures: sensor rankings, temporal patterns, heatmaps per method",
-    "Write SHAP comparison section of thesis (Methods + Results chapters)",
-    "Plan federated aggregation experiment if Robot 2 + 3 data is available",
-]
+for slide, note in zip(prs.slides, notes):
+    slide.notes_slide.notes_text_frame.text = note
 
-txt(s, "This Week", 0.5, 1.18, 12, 0.38, size=17, bold=True, colour=GREEN)
-for i, item in enumerate(immediate):
-    txt(s, f"\u25b6  {item}", 0.5, 1.6 + i*0.44, 12.3, 0.4, size=14, colour=WHITE)
-
-txt(s, "Next Sprint", 0.5, 3.55, 12, 0.38, size=17, bold=True, colour=ACCENT)
-for i, item in enumerate(next_sprint):
-    txt(s, f"\u25b6  {item}", 0.5, 3.98 + i*0.44, 12.3, 0.4, size=14, colour=LIGHT_GRY)
-
-txt(s, "End Goal: three SHAP methods, two datasets, one honest comparison \u2014 which method best explains failure in real robot data?",
-    0.5, 6.45, 12.3, 0.5, size=14, bold=True, colour=ORANGE, align=PP_ALIGN.CENTER)
-
-# ── Save ──────────────────────────────────────────────────────────────────────
 out = r"MA_Siddiqui_Progress.pptx"
 prs.save(out)
 print(f"Saved: {out}  ({len(prs.slides)} slides)")

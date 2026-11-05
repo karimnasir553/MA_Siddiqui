@@ -42,3 +42,13 @@ Thumbs.db
 
 # Node (just in case)
 node_modules/
+
+# --- added Nov 2026 ---
+# All datasets (robot pilot, FLMemGraph, CMAPSS) - too large, not ours to redistribute
+data/
+
+# Regeneratable numeric arrays (SHAP values, windows) - 60+ MB
+*.npy
+
+# Exported notebook HTML - regenerate with nbconvert
+notebooks/*.html

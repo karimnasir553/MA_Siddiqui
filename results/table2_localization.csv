@@ -1,0 +1,13 @@
+Fault,Method,Top-1,Top-3,Top-5,Top-10,Top-1 sensor
+Failure-1,KernelSHAP,0.0,0.0,0.0,0.0,velocity_right
+Failure-1,WinIT,1.0,1.0,1.0,1.0,cliff_side_left
+Failure-1,TimeSHAP,1.0,1.0,1.0,1.0,cliff_side_left
+Failure-1,Random (exp.),0.02,0.06,0.1,0.2,—
+Failure-2,KernelSHAP,0.0,1.0,1.0,1.0,velocity_right
+Failure-2,WinIT,1.0,1.0,1.0,1.0,current_ma_left
+Failure-2,TimeSHAP,1.0,1.0,1.0,1.0,current_ma_left
+Failure-2,Random (exp.),0.1,0.28,0.42,0.69,—
+Failure-3,KernelSHAP,0.0,1.0,1.0,1.0,velocity_right
+Failure-3,WinIT,1.0,1.0,1.0,1.0,Percentage %
+Failure-3,TimeSHAP,1.0,1.0,1.0,1.0,Voltage (V)
+Failure-3,Random (exp.),0.1,0.28,0.42,0.69,—
