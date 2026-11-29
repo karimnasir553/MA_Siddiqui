@@ -1,17 +1,21 @@
 Fault,Method,Top-1,Top-3,Top-5,P@5,Top-1 sensor
 caster_wheel_jam,KernelSHAP,1.0,1.0,1.0,0.4,wheel_status_pwm_right
+caster_wheel_jam,Windowed SHAP,1.0,1.0,1.0,0.6,wheel_status_pwm_left
 caster_wheel_jam,TimeSHAP,1.0,1.0,1.0,0.4,wheel_status_pwm_right
-caster_wheel_jam,WinIT,0.0,0.0,1.0,0.2,wheel_vels_velocity_right
+caster_wheel_jam,Following WinIT,0.0,0.0,1.0,0.2,wheel_vels_velocity_right
 caster_wheel_jam,Random (exp.),0.27,0.63,0.82,0.27,—
 added_load_2.5kg,KernelSHAP,1.0,1.0,1.0,0.4,wheel_status_pwm_right
+added_load_2.5kg,Windowed SHAP,1.0,1.0,1.0,0.8,wheel_status_current_ma_left
 added_load_2.5kg,TimeSHAP,1.0,1.0,1.0,0.6,wheel_status_current_ma_right
-added_load_2.5kg,WinIT,0.0,1.0,1.0,0.8,odom_odo_orient_x
+added_load_2.5kg,Following WinIT,0.0,1.0,1.0,0.8,odom_odo_orient_x
 added_load_2.5kg,Random (exp.),0.27,0.63,0.82,0.27,—
 drive_wheel_cable,KernelSHAP,1.0,1.0,1.0,0.4,wheel_status_pwm_right
+drive_wheel_cable,Windowed SHAP,1.0,1.0,1.0,0.6,wheel_status_current_ma_left
 drive_wheel_cable,TimeSHAP,1.0,1.0,1.0,0.8,wheel_status_current_ma_left
-drive_wheel_cable,WinIT,1.0,1.0,1.0,0.6,wheel_status_pwm_right
+drive_wheel_cable,Following WinIT,1.0,1.0,1.0,0.6,wheel_status_pwm_right
 drive_wheel_cable,Random (exp.),0.31,0.69,0.87,0.31,—
 thumbtack_fault,KernelSHAP,1.0,1.0,1.0,0.4,wheel_status_pwm_right
+thumbtack_fault,Windowed SHAP,1.0,1.0,1.0,0.4,wheel_status_pwm_right
 thumbtack_fault,TimeSHAP,1.0,1.0,1.0,0.8,wheel_status_pwm_right
-thumbtack_fault,WinIT,1.0,1.0,1.0,0.8,imu_imu_angvel_x
+thumbtack_fault,Following WinIT,1.0,1.0,1.0,0.8,imu_imu_angvel_x
 thumbtack_fault,Random (exp.),0.38,0.78,0.93,0.38,—

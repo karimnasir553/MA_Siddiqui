@@ -52,3 +52,19 @@ data/
 
 # Exported notebook HTML - regenerate with nbconvert
 notebooks/*.html
+
+# Overleaf round-trip archives
+*.zip
+
+# LaTeX build artifacts (incl. the chair's template folder)
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+*.lot
+*.lof
+*.out
+*.bbl
+*.blg
