@@ -126,26 +126,30 @@ Equation~\eqref{eq:random-baseline} stated for each fault.
     \toprule
     Fault & Method & Top-1 & Top-3 & P@5 & Highest-ranked channel \\
     \midrule
-    \multirow{4}{*}{\texttt{caster\_wheel\_jam}}
+    \multirow{5}{*}{\texttt{caster\_wheel\_jam}}
       & \kernelshap{}      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
+      & Windowed SHAP      & 1 & 1 & 0.60 & \texttt{pwm\_left} \\
       & \timeshap{}        & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
       & Following \winit{} & 0 & 0 & 0.20 & \texttt{velocity\_right} \\
       & Random             & 0.27 & 0.63 & 0.27 & --- \\
     \midrule
-    \multirow{4}{*}{\texttt{added\_load\_2.5kg}}
+    \multirow{5}{*}{\texttt{added\_load\_2.5kg}}
       & \kernelshap{}      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
+      & Windowed SHAP      & 1 & 1 & 0.80 & \texttt{current\_ma\_left} \\
       & \timeshap{}        & 1 & 1 & 0.60 & \texttt{current\_ma\_right} \\
       & Following \winit{} & 0 & 1 & 0.80 & \texttt{odom\_orient\_x} \\
       & Random             & 0.27 & 0.63 & 0.27 & --- \\
     \midrule
-    \multirow{4}{*}{\texttt{drive\_wheel\_cable}}
+    \multirow{5}{*}{\texttt{drive\_wheel\_cable}}
       & \kernelshap{}      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
+      & Windowed SHAP      & 1 & 1 & 0.60 & \texttt{current\_ma\_left} \\
       & \timeshap{}        & 1 & 1 & 0.80 & \texttt{current\_ma\_left} \\
       & Following \winit{} & 1 & 1 & 0.60 & \texttt{pwm\_right} \\
       & Random             & 0.31 & 0.69 & 0.31 & --- \\
     \midrule
-    \multirow{4}{*}{\texttt{thumbtack\_fault}}
+    \multirow{5}{*}{\texttt{thumbtack\_fault}}
       & \kernelshap{}      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
+      & Windowed SHAP      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
       & \timeshap{}        & 1 & 1 & 0.80 & \texttt{pwm\_right} \\
       & Following \winit{} & 1 & 1 & 0.80 & \texttt{imu\_angvel\_x} \\
       & Random             & 0.38 & 0.78 & 0.38 & --- \\
@@ -174,11 +178,14 @@ Equation~\eqref{eq:random-baseline} stated for each fault.
   \end{tabular}
 \end{table}
 
-The two measures disagree. On top-1 accuracy \kernelshap{} and \timeshap{} are
-indistinguishable at $1.00$, while the perturbation method reaches only $0.50$.
-On precision@5 the ordering reverses: \timeshap{} leads at $0.65$, the
-perturbation method follows at $0.60$, and \kernelshap{} trails at $0.40$ ---
-barely above the random baseline of $0.31$.
+The two measures disagree. On top-1 accuracy \kernelshap{}, windowed SHAP and
+\timeshap{} are indistinguishable at $1.00$, while the perturbation method
+reaches only $0.50$. On precision@5 the ordering changes: \timeshap{} leads at
+$0.65$, windowed SHAP and the perturbation method follow at $0.60$, and flat
+\kernelshap{} trails at $0.40$ --- barely above the random baseline of $0.31$.
+These per-fault figures are single estimation runs; the repeated measurements
+of Section~\ref{sec:results-windowed} place flat \kernelshap{} at
+$0.48 \pm 0.04$ and windowed SHAP at $0.56 \pm 0.02$.
 
 Note also how little room top-$k$ leaves for a method to demonstrate skill.
 Random selection already achieves $0.68$ at $k=3$; a method scoring $1.00$ has
@@ -405,21 +412,21 @@ Table~\ref{tab:federated} reports both.
   \label{tab:federated}
   \begin{tabular}{lcc}
     \toprule
-                                   & Centralised & FedAvg \
+                                   & Centralised & FedAvg \\
     \midrule
-    \multicolumn{3}{l}{\emph{Detection}} \
-    Accuracy                       & \textbf{0.974} & 0.953 \
-    Macro AUROC                    & \textbf{0.999} & 0.998 \
+    \multicolumn{3}{l}{\emph{Detection}} \\
+    Accuracy                       & \textbf{0.974} & 0.953 \\
+    Macro AUROC                    & \textbf{0.999} & 0.998 \\
     \midrule
-    \multicolumn{3}{l}{\emph{Flat \kernelshap{}}} \
-    Distinct leading channels      & $1.0 \pm 0.0$ & $1.0 \pm 0.0$ \
-    Cross-class $\rho$             & $0.524 \pm 0.091$ & $0.472 \pm 0.109$ \
-    Precision@5                    & $0.48 \pm 0.04$ & $0.48 \pm 0.02$ \
+    \multicolumn{3}{l}{\emph{Flat \kernelshap{}}} \\
+    Distinct leading channels      & $1.0 \pm 0.0$ & $1.0 \pm 0.0$ \\
+    Cross-class $\rho$             & $0.524 \pm 0.091$ & $0.472 \pm 0.109$ \\
+    Precision@5                    & $0.48 \pm 0.04$ & $0.48 \pm 0.02$ \\
     \midrule
-    \multicolumn{3}{l}{\emph{Windowed SHAP}} \
-    Distinct leading channels      & $2.4 \pm 0.8$ & $2.3 \pm 0.5$ \
-    Cross-class $\rho$             & $0.202 \pm 0.077$ & $0.143 \pm 0.034$ \
-    Precision@5                    & $0.56 \pm 0.02$ & $0.57 \pm 0.09$ \
+    \multicolumn{3}{l}{\emph{Windowed SHAP}} \\
+    Distinct leading channels      & $2.4 \pm 0.8$ & $2.3 \pm 0.5$ \\
+    Cross-class $\rho$             & $0.202 \pm 0.077$ & $0.143 \pm 0.034$ \\
+    Precision@5                    & $0.56 \pm 0.02$ & $0.57 \pm 0.09$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -452,24 +459,24 @@ Table~\ref{tab:fedcost} records both.
   \label{tab:fedcost}
   \begin{tabular}{lr}
     \toprule
-    Quantity & Amount \
+    Quantity & Amount \\
     \midrule
-    \multicolumn{2}{l}{\emph{Shared during training}} \
-    Model parameters                         & \num{212613} \
-    Weights per round, four clients, up and down & \SI{6.49}{\mega\byte} \
-    Weights over 50 rounds                   & \SI{324.42}{\mega\byte} \
-    Class counts, once                       & 20 values \
+    \multicolumn{2}{l}{\emph{Shared during training}} \\
+    Model parameters                         & \num{212613} \\
+    Weights per round, four clients, up and down & \SI{6.49}{\mega\byte} \\
+    Weights over 50 rounds                   & \SI{324.42}{\mega\byte} \\
+    Class counts, once                       & 20 values \\
     \midrule
-    \multicolumn{2}{l}{\emph{Shared for explanation}} \
-    Background channel means                 & 26 values \
-    Per-class attribution vectors, if pooled & 26 values each \
+    \multicolumn{2}{l}{\emph{Shared for explanation}} \\
+    Background channel means                 & 26 values \\
+    Per-class attribution vectors, if pooled & 26 values each \\
     \midrule
-    \multicolumn{2}{l}{\emph{Never shared}} \
-    Raw sensor windows                       & \textbf{none} \
+    \multicolumn{2}{l}{\emph{Never shared}} \\
+    Raw sensor windows                       & \textbf{none} \\
     \midrule
-    \multicolumn{2}{l}{\emph{Attribution runtime, 30 windows}} \
-    Flat \kernelshap{}                       & $\geq \SI{263}{\second}$ \
-    Windowed SHAP                            & $\mathbf{\SI{10.4}{\second}}$ \
+    \multicolumn{2}{l}{\emph{Attribution runtime, 30 windows}} \\
+    Flat \kernelshap{}                       & $\geq \SI{263}{\second}$ \\
+    Windowed SHAP                            & $\mathbf{\SI{10.4}{\second}}$ \\
     \bottomrule
   \end{tabular}
 \end{table}

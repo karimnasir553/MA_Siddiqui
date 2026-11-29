@@ -83,19 +83,19 @@ over its own data as the centralised model performs over the pooled set.
   \label{tab:fedavg-config}
   \begin{tabular}{ll}
     \toprule
-    Setting & Value \
+    Setting & Value \\
     \midrule
-    Clients $K$                & 4 (one per robot) \
-    Rounds $R$                 & 50 \
-    Local epochs $E$           & 2 \
-    Local optimiser            & Adam, $10^{-3}$, reinstantiated each round \
-    Batch size                 & 128 \
-    Aggregation                & weighted by client sample count \
-    Initialisation seed        & 42 \
-    Test set                   & identical to the centralised split \
+    Clients $K$                & 4 (one per robot) \\
+    Rounds $R$                 & 50 \\
+    Local epochs $E$           & 2 \\
+    Local optimiser            & Adam, $10^{-3}$, reinstantiated each round \\
+    Batch size                 & 128 \\
+    Aggregation                & weighted by client sample count \\
+    Initialisation seed        & 42 \\
+    Test set                   & identical to the centralised split \\
     \midrule
-    Trainable parameters       & \num{212613} \
-    Wall-clock training time   & \SI{1305}{\second} on CPU \
+    Trainable parameters       & \num{212613} \\
+    Wall-clock training time   & \SI{1305}{\second} on CPU \\
     \bottomrule
   \end{tabular}
 \end{table}
