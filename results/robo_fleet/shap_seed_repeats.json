@@ -1,0 +1,238 @@
+{
+  "central": {
+    "flat": [
+      {
+        "seed": 0,
+        "seconds": 289.75509214401245,
+        "distinct": 1,
+        "rho": 0.5492649572649573,
+        "p5": 0.5,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right"
+        ]
+      },
+      {
+        "seed": 1,
+        "seconds": 287.6871933937073,
+        "distinct": 1,
+        "rho": 0.3652649572649572,
+        "p5": 0.4,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right"
+        ]
+      },
+      {
+        "seed": 2,
+        "seconds": 1770.4640426635742,
+        "distinct": 1,
+        "rho": 0.5641709401709402,
+        "p5": 0.5,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right"
+        ]
+      },
+      {
+        "seed": 3,
+        "seconds": 1002.829127073288,
+        "distinct": 1,
+        "rho": 0.6391111111111112,
+        "p5": 0.5,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right"
+        ]
+      },
+      {
+        "seed": 4,
+        "seconds": 298.6074285507202,
+        "distinct": 1,
+        "rho": 0.5005811965811966,
+        "p5": 0.5,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right"
+        ]
+      }
+    ],
+    "windowed": [
+      {
+        "seed": 0,
+        "seconds": 10.759131908416748,
+        "distinct": 4,
+        "rho": 0.18352136752136752,
+        "p5": 0.55,
+        "leaders": [
+          "wheel_vels_velocity_right",
+          "wheel_vels_velocity_right",
+          "wheel_status_current_ma_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_left"
+        ]
+      },
+      {
+        "seed": 1,
+        "seconds": 10.90770173072815,
+        "distinct": 2,
+        "rho": 0.17456410256410254,
+        "p5": 0.55,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_current_ma_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right"
+        ]
+      },
+      {
+        "seed": 2,
+        "seconds": 12.468194961547852,
+        "distinct": 2,
+        "rho": 0.13422222222222221,
+        "p5": 0.55,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_current_ma_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right"
+        ]
+      },
+      {
+        "seed": 3,
+        "seconds": 10.961665868759155,
+        "distinct": 2,
+        "rho": 0.35288888888888886,
+        "p5": 0.6,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_current_ma_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right"
+        ]
+      },
+      {
+        "seed": 4,
+        "seconds": 6.68280553817749,
+        "distinct": 2,
+        "rho": 0.16382905982905985,
+        "p5": 0.55,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_current_ma_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right"
+        ]
+      }
+    ]
+  },
+  "fedavg": {
+    "flat": [
+      {
+        "seed": 0,
+        "seconds": 494.6556463241577,
+        "distinct": 1,
+        "rho": 0.5461880341880342,
+        "p5": 0.5,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right"
+        ]
+      },
+      {
+        "seed": 1,
+        "seconds": 1128.070909023285,
+        "distinct": 1,
+        "rho": 0.3184273504273504,
+        "p5": 0.5,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right"
+        ]
+      },
+      {
+        "seed": 2,
+        "seconds": 262.5990331172943,
+        "distinct": 1,
+        "rho": 0.5511111111111111,
+        "p5": 0.44999999999999996,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right"
+        ]
+      }
+    ],
+    "windowed": [
+      {
+        "seed": 0,
+        "seconds": 11.047595739364624,
+        "distinct": 3,
+        "rho": 0.15295726495726494,
+        "p5": 0.5,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_current_ma_right",
+          "wheel_status_current_ma_right",
+          "wheel_status_pwm_left"
+        ]
+      },
+      {
+        "seed": 1,
+        "seconds": 10.7734534740448,
+        "distinct": 2,
+        "rho": 0.09750427350427351,
+        "p5": 0.7,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_current_ma_right",
+          "wheel_status_current_ma_right",
+          "wheel_status_pwm_right"
+        ]
+      },
+      {
+        "seed": 2,
+        "seconds": 10.992363691329956,
+        "distinct": 2,
+        "rho": 0.17996581196581196,
+        "p5": 0.5,
+        "leaders": [
+          "wheel_status_pwm_right",
+          "wheel_status_pwm_right",
+          "wheel_status_current_ma_right",
+          "wheel_status_current_ma_right",
+          "wheel_status_pwm_right"
+        ]
+      }
+    ]
+  }
+}

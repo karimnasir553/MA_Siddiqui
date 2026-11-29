@@ -1,0 +1,34 @@
+{
+  "tag": "fedavg",
+  "weights": "results\\robo_fleet\\lstm_weights_fedavg_r50.pth",
+  "flat": {
+    "seconds": 979.0861349105835,
+    "units": 1560,
+    "nsamples": 60,
+    "distinct_leaders": 1,
+    "mean_rho": 0.5841367521367521,
+    "p_at_5": 0.45,
+    "leaders": [
+      "wheel_status_pwm_right",
+      "wheel_status_pwm_right",
+      "wheel_status_pwm_right",
+      "wheel_status_pwm_right",
+      "wheel_status_pwm_right"
+    ]
+  },
+  "windowed": {
+    "seconds": 23.37357497215271,
+    "units": 156,
+    "nsamples": 512,
+    "distinct_leaders": 3,
+    "mean_rho": 0.11234188034188033,
+    "p_at_5": 0.55,
+    "leaders": [
+      "wheel_status_pwm_left",
+      "wheel_status_pwm_right",
+      "wheel_status_current_ma_left",
+      "wheel_status_current_ma_left",
+      "wheel_status_pwm_right"
+    ]
+  }
+}

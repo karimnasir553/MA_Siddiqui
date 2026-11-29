@@ -1,2 +1,143 @@
 ﻿\chapter{Introduction}
-% TODO
+\label{ch:introduction}
+
+\section{Motivation}
+
+Autonomous mobile robots are increasingly deployed in fleets, where a single
+operator is responsible for many machines at once. Under those conditions, a
+fault that goes unnoticed does not merely degrade one robot's performance; it
+propagates into missed service windows, unplanned downtime and, in shared
+workspaces, safety incidents. Condition monitoring is therefore no longer
+optional, and machine learning models trained on multivariate sensor streams
+have become the standard tool for detecting that something has gone wrong.
+
+Detection alone, however, is of limited operational value. A classifier that
+reports \enquote{fault} with high confidence tells a technician that the robot
+should be taken out of service, but not what to inspect. The sensor streams
+involved are high-dimensional: the fleet studied in this thesis records 26
+channels covering wheel kinematics, odometry, inertial measurements and motor
+actuation, sampled at \SI{10}{\hertz}. Presenting a maintenance engineer with a
+binary alarm over such a stream shifts the diagnostic burden back onto the
+human, which is precisely the work the model was introduced to reduce.
+
+This motivates explainable artificial intelligence (XAI) for time-series fault
+classification. The goal is not only to decide \emph{whether} a fault has
+occurred, but to identify \emph{which sensor}, and ideally \emph{at which
+moment}, drove that decision. Methods based on Shapley values
+\citep{lundberg2017unified} are the dominant family of post-hoc attribution
+techniques, and several variants have been proposed specifically for sequential
+data \citep{bento2021timeshap, leung2023temporal}.
+
+\section{Problem Statement}
+
+Two gaps motivate this work.
+
+The first concerns \emph{domain}. Published evaluations of sequence-aware
+attribution methods are conducted almost exclusively on clinical time series,
+financial transaction records, or synthetic data with constructed ground truth.
+Whether their conclusions transfer to industrial robot sensor streams, which
+differ in sampling rate, channel correlation structure and failure physics, is
+untested.
+
+The second, and more fundamental, concerns \emph{evaluation}. The prevailing way
+to assess an explanation is a perturbation proxy: the features that a method
+ranks as important are removed or corrupted, and the resulting degradation in
+model performance is taken as evidence that the explanation was faithful. This
+procedure is circular. The model supplies both the prediction being explained
+and the yardstick by which the explanation is judged, so a method can score well
+while pointing at a sensor that has no physical connection to the underlying
+fault. What such a proxy measures is sensitivity of the model, not correctness
+of the explanation.
+
+Robot fault data admits a stronger standard. When a fault is physically induced
+on a machine --- a wheel is jammed, a load is added, a cable is disturbed ---
+the set of sensors it perturbs follows from the mechanics of the robot and is
+known independently of any model. An explanation can therefore be scored against
+what the fault actually does, rather than against the model's own reaction to
+perturbation.
+
+\section{Research Questions}
+
+This thesis addresses three questions.
+
+\begin{description}
+  \item[RQ1] Can a sequence model trained on multivariate robot sensor data
+    detect and distinguish several physically distinct fault types?
+  \item[RQ2] When attribution methods are scored against the physical sensor
+    domain of each injected fault, rather than against perturbation proxies, do
+    they identify the correct sensors?
+  \item[RQ3] Does preserving the temporal structure of the input change which
+    sensors a method identifies, and if so, in what way?
+\end{description}
+
+RQ3 is the central question. The four methods compared here differ principally
+in how much temporal structure survives into the attribution step, which makes
+that property the independent variable of the study. One pair of methods
+isolates it exactly: flat and windowed \kernelshap{} differ only in
+whether the timesteps of a channel enter the coalition game individually or
+in blocks, with model, data, baseline and solver held fixed.
+
+\section{Contributions}
+
+\begin{enumerate}
+  \item \textbf{An evaluation procedure grounded in physical fault domains.}
+    Attribution methods are scored by whether their highest-ranked sensors fall
+    within the mechanical domain that the injected fault perturbs, as declared
+    by the experimenters who induced it. A hypergeometric random baseline
+    accompanies every reported figure, since the domains are broad enough that
+    an uninformative method already achieves a substantial hit rate.
+
+  \item \textbf{A four-method comparison on a real robot fleet.} \kernelshap{},
+    a windowed (partition) variant of it,
+    \timeshap{} and a perturbation method following \winit{} are applied to one
+    identically trained classifier on the MoboFleet dataset, so that observed
+    differences are attributable to the explanation method alone. The first
+    three compute Shapley values; the fourth does not, and is included to
+    separate findings that follow from Shapley attribution specifically from
+    those that follow from perturbation in general.
+
+  \item \textbf{Evidence that flattening destroys class discrimination.}
+    \kernelshap{} returns the same highest-ranked sensor for every class,
+    including the fault-free class, while attaining perfect top-1 localization
+    accuracy. This simultaneously demonstrates a failure mode of the method and
+    a weakness of the metric most often used to report localization performance.
+
+  \item \textbf{Evidence that the representation is the cause.}
+    Grouping the sixty timesteps into six blocks before estimating Shapley
+    values halves the cross-class rank correlation, from $0.524 \pm 0.091$ to
+    $0.202 \pm 0.077$ over five estimator seeds, and raises the count of
+    distinct leading sensors from $1.0 \pm 0.0$ to $2.4 \pm 0.8$. The failure
+    is therefore a property of how the input is presented to the method rather
+    than of Shapley attribution as such, and is mitigated by a change of
+    representation rather than a change of algorithm.
+
+  \item \textbf{A robustness check under federated training.} A second
+    classifier trained by federated averaging over the four robot clients,
+    without pooling their data, loses \SI{2.1}{\percent} of accuracy and
+    exhibits the same attribution behaviour. Across eight estimation runs
+    spanning both training regimes, flat \kernelshap{} named the same sensor
+    for all five classes every time, with zero variance. The disclosure cost of
+    explaining the federated model is also quantified: beyond the model itself,
+    twenty-six channel means and no raw sensor window.
+
+  \item \textbf{A documented preprocessing hazard.} On a preliminary dataset,
+    cumulative sensor channels such as wheel-encoder counts act as proxies for
+    elapsed time and dominate every attribution. The resulting explanations are
+    stable and confident but meaningless, and no training metric reveals the
+    problem.
+\end{enumerate}
+
+These contributions are analytical. No data was collected for this thesis: all
+three datasets were either published benchmarks or provided by the chair, as
+set out in Section~\ref{sec:method-data}.
+
+\section{Structure of this Thesis}
+
+Chapter~\ref{ch:literature} reviews Shapley-value attribution, its extensions to
+sequential data, and existing evaluation practice in explainable fault
+diagnosis. Chapter~\ref{ch:methodology} describes the datasets, the classifier,
+the four attribution methods as implemented here, and the evaluation procedure.
+Chapter~\ref{ch:results} reports detection performance, localization accuracy,
+the agreement between methods, and the behaviour of the attribution methods
+under federated training. Chapter~\ref{ch:conclusion} summarises the
+findings, states the limitations of the study, and outlines further work.

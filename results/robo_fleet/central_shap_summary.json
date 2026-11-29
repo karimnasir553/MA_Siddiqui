@@ -1,0 +1,34 @@
+{
+  "tag": "central",
+  "weights": "results\\robo_fleet\\lstm_weights.pth",
+  "flat": {
+    "seconds": 464.26542925834656,
+    "units": 1560,
+    "nsamples": 60,
+    "distinct_leaders": 2,
+    "mean_rho": 0.9978459112541993,
+    "p_at_5": 0.15000000000000002,
+    "leaders": [
+      "imu_imu_angvel_x",
+      "imu_imu_angvel_x",
+      "odom_odo_lintw_z",
+      "odom_odo_lintw_z",
+      "imu_imu_angvel_x"
+    ]
+  },
+  "windowed": {
+    "seconds": 14.783053874969482,
+    "units": 156,
+    "nsamples": 512,
+    "distinct_leaders": 3,
+    "mean_rho": 0.08717948717948718,
+    "p_at_5": 0.6000000000000001,
+    "leaders": [
+      "wheel_vels_velocity_right",
+      "wheel_status_pwm_right",
+      "wheel_status_current_ma_left",
+      "wheel_status_current_ma_left",
+      "wheel_status_pwm_right"
+    ]
+  }
+}
