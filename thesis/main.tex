@@ -1,5 +1,5 @@
-﻿%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%  Master Thesis — Chair of Autonomous Systems and Mechatronics (ASM), FAU
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  Master Thesis, Chair of Autonomous Systems and Mechatronics (ASM), FAU
 %  Explainable Failure Analysis in Time-Series Data Using SHAP
 %  Abdul Karim Nasir Siddiqui
 %
@@ -41,7 +41,7 @@
 %%%%%%%%%%%%%%%%  Additions for this thesis  %%%%%%%%%%%%%%%%%%
 \usepackage{multirow}
 \usepackage{siunitx}
-\graphicspath{{figures/}}   % all figures live inside this folder — self-contained
+\graphicspath{{figures/}}   % all figures live inside this folder, self-contained
 
 \setkomafont{disposition}{\normalcolor\rmfamily\bfseries}
 
@@ -80,7 +80,10 @@
 \pagestyle{plain}
 
 %%%%%%%%%%%%%%%%%% Bibliography %%%%%%%%%%%%%%%%%%%%
-\bibliographystyle{unsrtdin}
+% natdin is the natbib-aware DIN 1505 style. unsrtdin is not natbib-aware,
+% so every \citet printed "(author?)". If natdin is unavailable, fall back
+% to unsrtnat: that keeps \citet working but loses the DIN formatting.
+\bibliographystyle{natdin}
 \bibliography{bibliography}
 \addcontentsline{toc}{chapter}{\bibname}
 

@@ -1,60 +1,61 @@
-﻿\chapter{Introduction}
+\chapter{Introduction}
 \label{ch:introduction}
 
 \section{Motivation}
 
-Autonomous mobile robots are increasingly deployed in fleets, where a single
-operator is responsible for many machines at once. Under those conditions, a
-fault that goes unnoticed does not merely degrade one robot's performance; it
-propagates into missed service windows, unplanned downtime and, in shared
-workspaces, safety incidents. Condition monitoring is therefore no longer
-optional, and machine learning models trained on multivariate sensor streams
-have become the standard tool for detecting that something has gone wrong.
+Autonomous mobile robots are increasingly deployed in fleets, where one
+operator looks after many machines at once. A fault that goes unnoticed then
+costs more than one robot's performance: it turns into missed service windows
+and unplanned downtime, and in a shared workspace it can hurt someone. So
+condition monitoring is no longer optional, and machine learning models
+trained on multivariate sensor streams are the standard way to catch that
+something has gone wrong.
 
-Detection alone, however, is of limited operational value. A classifier that
-reports \enquote{fault} with high confidence tells a technician that the robot
-should be taken out of service, but not what to inspect. The sensor streams
+Detection on its own does not get a technician very far. A classifier that
+reports \enquote{fault} with high confidence says the robot should come out of
+service. It does not say what to inspect. The sensor streams
 involved are high-dimensional: the fleet studied in this thesis records 26
 channels covering wheel kinematics, odometry, inertial measurements and motor
-actuation, sampled at \SI{10}{\hertz}. Presenting a maintenance engineer with a
-binary alarm over such a stream shifts the diagnostic burden back onto the
-human, which is precisely the work the model was introduced to reduce.
+actuation, sampled at \SI{10}{\hertz}. Hand a maintenance engineer a binary alarm over a stream
+that wide and the diagnosis lands back on the engineer, which is the work the
+model was brought in to take away.
 
-This motivates explainable artificial intelligence (XAI) for time-series fault
-classification. The goal is not only to decide \emph{whether} a fault has
-occurred, but to identify \emph{which sensor}, and ideally \emph{at which
-moment}, drove that decision. Methods based on Shapley values
+This is where explainable artificial intelligence (XAI) comes in for
+time-series fault classification. The question is \emph{which sensor}, and
+ideally \emph{at which moment}, drove the decision that a fault had occurred. Methods based on Shapley values
 \citep{lundberg2017unified} are the dominant family of post-hoc attribution
 techniques, and several variants have been proposed specifically for sequential
 data \citep{bento2021timeshap, leung2023temporal}.
 
 \section{Problem Statement}
 
-Two gaps motivate this work.
+Three gaps motivate this work.
 
-The first concerns \emph{domain}. Published evaluations of sequence-aware
-attribution methods are conducted almost exclusively on clinical time series,
-financial transaction records, or synthetic data with constructed ground truth.
-Whether their conclusions transfer to industrial robot sensor streams, which
-differ in sampling rate, channel correlation structure and failure physics, is
-untested.
+The first is about \emph{domain}. Sequence-aware attribution methods are
+published almost entirely on clinical time series, financial transaction
+records, or synthetic data with constructed ground truth. Robot sensor streams
+differ in sampling rate, in how the channels correlate, and in the physics of
+how they fail. Whether the published conclusions survive that move is untested.
 
-The second, and more fundamental, concerns \emph{evaluation}. The prevailing way
-to assess an explanation is a perturbation proxy: the features that a method
-ranks as important are removed or corrupted, and the resulting degradation in
-model performance is taken as evidence that the explanation was faithful. This
-procedure is circular. The model supplies both the prediction being explained
-and the yardstick by which the explanation is judged, so a method can score well
-while pointing at a sensor that has no physical connection to the underlying
-fault. What such a proxy measures is sensitivity of the model, not correctness
-of the explanation.
+The second one runs deeper and concerns \emph{evaluation}. The usual way to
+judge an explanation is a perturbation proxy: take the features the method
+ranked highly, remove or corrupt them, and treat the drop in model performance
+as proof that the explanation was faithful. The procedure is circular. The
+model supplies the prediction and also the yardstick, so a method can score
+well while pointing at a sensor with no physical link to the fault. The proxy
+measures how sensitive the model is. It says nothing about whether the
+explanation is correct.
 
-Robot fault data admits a stronger standard. When a fault is physically induced
-on a machine --- a wheel is jammed, a load is added, a cable is disturbed ---
-the set of sensors it perturbs follows from the mechanics of the robot and is
-known independently of any model. An explanation can therefore be scored against
-what the fault actually does, rather than against the model's own reaction to
-perturbation.
+Robot fault data allows a stronger standard. Jam a wheel, add a load, disturb a
+cable: which sensors move follows from the mechanics of the robot, and it is
+known before any model sees the data. That means an explanation can be scored
+against what the fault actually does to the machine, not against the model's
+own reaction to having its input corrupted.
+
+The third is about \emph{comparison}. Published comparisons tend to run each
+method on a different model, dataset or preprocessing pipeline, which leaves
+the method tangled up with its setting. Explaining one identically trained
+model with several methods is what makes the method the variable under test.
 
 \section{Research Questions}
 
@@ -70,12 +71,11 @@ This thesis addresses three questions.
     sensors a method identifies, and if so, in what way?
 \end{description}
 
-RQ3 is the central question. The four methods compared here differ principally
-in how much temporal structure survives into the attribution step, which makes
-that property the independent variable of the study. One pair of methods
-isolates it exactly: flat and windowed \kernelshap{} differ only in
-whether the timesteps of a channel enter the coalition game individually or
-in blocks, with model, data, baseline and solver held fixed.
+RQ3 is the central question. What separates the four methods compared here is
+how much temporal structure is left by the time attribution happens, so that
+property is the independent variable of the study. One pair comes close to
+isolating it: flat and windowed \kernelshap{} differ in whether a channel's
+timesteps enter the coalition game one at a time or in blocks.
 
 \section{Contributions}
 
@@ -104,7 +104,8 @@ in blocks, with model, data, baseline and solver held fixed.
 
   \item \textbf{Evidence that the representation is the cause.}
     Grouping the sixty timesteps into six blocks before estimating Shapley
-    values halves the cross-class rank correlation, from $0.524 \pm 0.091$ to
+    values more than halves the cross-class rank correlation, from
+    $0.524 \pm 0.091$ to
     $0.202 \pm 0.077$ over five estimator seeds, and raises the count of
     distinct leading sensors from $1.0 \pm 0.0$ to $2.4 \pm 0.8$. The failure
     is therefore a property of how the input is presented to the method rather

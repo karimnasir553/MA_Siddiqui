@@ -1,4 +1,4 @@
-﻿\chapter{Background and Related Work}
+\chapter{Background and Related Work}
 \label{ch:literature}
 
 This chapter establishes the background against which the contribution of this
@@ -6,10 +6,10 @@ thesis should be read. Section~\ref{sec:lit-xai} situates post-hoc attribution
 within the broader field of explainable artificial intelligence.
 Section~\ref{sec:lit-shapley} develops Shapley-value attribution and the
 approximations that make it computable, together with the assumptions those
-approximations require. Section~\ref{sec:lit-timeseries} surveys the extensions
-proposed for sequential data. Section~\ref{sec:lit-fault} reviews fault
-diagnosis for robotic systems and fleets, and Section~\ref{sec:lit-eval}
-examines how explanations are evaluated --- the question on which this thesis
+approximations require. Section~\ref{sec:lit-timeseries} surveys the
+extensions proposed for sequential data. Section~\ref{sec:lit-fault} reviews
+fault diagnosis for robotic systems and fleets, and Section~\ref{sec:lit-eval}
+examines how explanations are evaluated, the question on which this thesis
 ultimately turns. Section~\ref{sec:lit-gap} states the resulting gap.
 
 \section{Explainable Artificial Intelligence}
@@ -29,22 +29,23 @@ question is why \emph{this} window was flagged rather than which sensors matter
 on average.
 
 Several families of post-hoc attribution exist besides Shapley values. LIME
-\citep{ribeiro2016lime} fits a sparse linear surrogate in a local neighbourhood,
-but the explanation depends on how that neighbourhood is sampled and lacks a
-uniqueness guarantee. Gradient-based methods --- Integrated Gradients
-\citep{sundararajan2017axiomatic}, DeepLIFT \citep{shrikumar2017learning} ---
-are cheaper and satisfy analogous axioms, but require model internals and a
-baseline whose choice is not neutral for multivariate sensor data. Attention
-weights are sometimes read as explanations, though \citet{jain2019attention}
-show they can be altered substantially without changing model output; the LSTM
-used here has no attention mechanism in any case. Counterfactual methods ask
-what the sensors would have had to read for the window to be classified
-healthy, which is an appealing framing for diagnosis but requires generating
-temporally plausible sequences.
+\citep{ribeiro2016lime} fits a sparse linear surrogate in a local
+neighbourhood, but the explanation depends on how that neighbourhood is
+sampled and lacks a uniqueness guarantee. Gradient-based methods (Integrated
+Gradients \citep{sundararajan2017axiomatic}, DeepLIFT
+\citep{shrikumar2017learning}) are cheaper and satisfy analogous axioms, but
+require model internals and a baseline whose choice is not neutral for
+multivariate sensor data. Attention weights are sometimes read as
+explanations, though \citet{jain2019attention} show they can be altered
+substantially without changing model output; the LSTM used here has no
+attention mechanism in any case. Counterfactual methods ask what the sensors
+would have had to read for the window to be classified healthy, which is an
+appealing framing for diagnosis but requires generating temporally plausible
+sequences.
 
 Shapley-based methods were selected because they dominate practice and because
 their axiomatic foundation makes their assumptions explicit, and therefore
-testable --- which is precisely what Chapter~\ref{ch:results} does to the
+testable, which is precisely what Chapter~\ref{ch:results} does to the
 independence assumption.
 
 \section{Shapley Values and SHAP}
@@ -195,25 +196,24 @@ problem, approached from theory and from measurement respectively.
 \subsection{Surveys}
 
 \citet{theissler2022explainable} survey explainability for time-series
-classification and organise the field by the form of explanation produced ---
+classification and organise the field by the form of explanation produced,
 attribution over time points, over channels, exemplar-based and
 counterfactual. Two observations from that survey motivate the present work.
-First, benchmark datasets are drawn overwhelmingly from clinical, financial and
-synthetic sources; industrial sensor data is sparsely represented. Second,
-evaluation relies predominantly on perturbation proxies, whose difficulties are
-the subject of Section~\ref{sec:lit-eval}.
+First, benchmark datasets are drawn overwhelmingly from clinical, financial
+and synthetic sources; industrial sensor data is sparsely represented. Second,
+evaluation relies predominantly on perturbation proxies, whose difficulties
+are the subject of Section~\ref{sec:lit-eval}.
 
 \section{Fault Detection and Localization in Robotic Systems}
 \label{sec:lit-fault}
 
 \subsection{From Model-Based to Data-Driven Diagnosis}
 
-Classical fault diagnosis derives residuals from a physical model of the system
-and flags a fault when a residual exceeds a threshold. The approach is
-interpretable by construction --- the residual names the violated relation ---
-but it requires a model accurate enough to distinguish fault from modelling
-error, which becomes difficult for systems with contact dynamics, friction and
-wear.
+Classical fault diagnosis derives residuals from a physical model of the
+system and flags a fault when a residual exceeds a threshold. The approach is
+interpretable by construction (the residual names the violated relation) but
+it requires a model accurate enough to distinguish fault from modelling error,
+which becomes difficult for systems with contact dynamics, friction and wear.
 
 Data-driven diagnosis replaces the physical model with one learned from
 recorded operation. This removes the modelling burden and accommodates faults
@@ -250,15 +250,15 @@ averaging parameters fitted to systematically different distributions degrades
 the global model. That difficulty does not arise on MoboFleet, whose clients are
 close to identically distributed, as Section~\ref{sec:method-federated} sets out.
 
-\citet{ren2026fedrlmem} address these constraints with FedRLMem, an unsupervised
-federated representation-learning framework trained on fault-free operation
-alone. Following the graph-based modelling principle of GDN
+\citet{ren2026fedrlmem} address these constraints with FedRLMem, an
+unsupervised federated representation-learning framework trained on fault-free
+operation alone. Following the graph-based modelling principle of GDN
 \citep{deng2021gdn}, each client learns node-wise latent representations and
 maintains a discrete prototype memory of recurring operating states;
 cross-client prototype alignment constructs a shared fleet memory without
 exchanging raw data or sample-level embeddings. Faults are detected from three
-complementary signals --- feature deviation, prediction deviation and joint
-deviation --- and the first two support localization. On MoboFleet the method
+complementary signals (feature deviation, prediction deviation and joint
+deviation) and the first two support localization. On MoboFleet the method
 reaches an AUROC of $0.954$ and AUPRC of $0.984$.
 
 Their localization results are directly relevant to this thesis. Top-3 accuracy
@@ -286,8 +286,8 @@ should be read as indicative rather than like-for-like.
 
 The prevailing evaluation strategy removes or corrupts the features an
 explanation ranks highest and measures the resulting degradation in model
-output. Variants are numerous --- deletion and insertion curves, area over the
-perturbation curve, sufficiency and comprehensiveness --- but they share a
+output. Variants are numerous (deletion and insertion curves, area over the
+perturbation curve, sufficiency and comprehensiveness) but they share a
 structure: the model supplies both the prediction being explained and the
 yardstick by which the explanation is judged.
 
@@ -309,10 +309,10 @@ attribution itself, applied to evaluation.
 
 An alternative constructs data in which the informative features are known by
 design. This removes the circularity, but substitutes a different difficulty:
-synthetic generators embed assumptions --- sparsity, independence, a specific
-noise structure --- and those are frequently the very assumptions whose
-violation makes real attribution hard. Strong performance on synthetic
-benchmarks therefore transfers uncertainly.
+synthetic generators embed assumptions (sparsity, independence, a specific
+noise structure) and those are frequently the very assumptions whose violation
+makes real attribution hard. Strong performance on synthetic benchmarks
+therefore transfers uncertainly.
 
 \subsection{Physically Grounded Ground Truth}
 

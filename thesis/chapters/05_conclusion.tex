@@ -1,18 +1,18 @@
-﻿\chapter{Discussion and Conclusion}
+\chapter{Discussion and Conclusion}
 \label{ch:conclusion}
 
 \section{Summary of Findings}
 
 This thesis compared four post-hoc attribution methods for multivariate
-time-series fault classification, evaluated against the physical sensor domains
-of faults induced on a fleet of four mobile robots.
+time-series fault classification. The yardstick was physical: the sensor
+domains of faults induced by hand on a fleet of four mobile robots.
 
-Regarding RQ1, a two-layer LSTM distinguishes four physically induced fault
-types and fault-free operation at \SI{97.4}{\percent} accuracy with a macro
-AUROC of $0.999$. The detection problem is, on this data, solved.
+On RQ1, a two-layer LSTM tells apart four physically induced fault types and
+fault-free operation at \SI{97.4}{\percent} accuracy, macro AUROC $0.999$. On
+this data, detection is solved.
 
-Regarding RQ2, the four methods differ substantially once scored against
-declared fault domains. Measured by precision@5, windowed SHAP reaches
+On RQ2, the four methods come apart once they are scored against declared
+fault domains. Measured by precision@5, windowed SHAP reaches
 $0.56 \pm 0.02$ against $0.48 \pm 0.04$ for flat \kernelshap{} over five
 estimator seeds, with \timeshap{} and the perturbation method at $0.65$ and
 $0.60$ from single runs, and $0.31$ for random selection. Measured by top-1
@@ -20,8 +20,8 @@ accuracy, however, \kernelshap{}, windowed SHAP and \timeshap{} are
 indistinguishable at $1.00$. The divergence between these two
 measures is itself a result, and is addressed below.
 
-Regarding RQ3, preserving temporal structure changes the attribution
-qualitatively rather than merely quantitatively. \kernelshap{}, which flattens
+On RQ3, keeping the temporal structure changes what the attribution says, not
+just by how much. \kernelshap{}, which flattens
 the window, returns \texttt{pwm\_right} as its highest-ranked channel for all
 five classes including the fault-free class, producing a single ranking that is
 insensitive to what it is asked to explain. The three structure-preserving
@@ -36,43 +36,43 @@ values at all.
 
 \subsection{Flattening and the Independence Assumption}
 
-The behaviour of \kernelshap{} is consistent with the diagnosis offered by
-\citet{leung2023temporal} and, in the static setting, by
-\citet{aas2021explaining}. Flattening a window asserts that every
-(sensor, timestep) cell is an independent player in the coalition game. In a
-\SI{10}{\hertz} sensor stream this is manifestly false: a channel's value at one
-timestep is near-deterministically related to its neighbours. Removing a single
-cell therefore changes the model's input very little, because the information
-remains in adjacent cells, and the attribution collapses toward whichever
-channel carries the largest aggregate signal --- here the right-wheel PWM,
-which responds to every drivetrain-loading fault.
+What \kernelshap{} does here matches the diagnosis of
+\citet{leung2023temporal}, and \citet{aas2021explaining} make the same point for
+static data. Flattening a window claims that every (sensor, timestep) cell is
+an independent player in the coalition game. At \SI{10}{\hertz} that claim is
+plainly wrong: a channel's value at one timestep all but determines its
+neighbours. Mask one cell and the model barely notices, because the information
+is still sitting next door. The attribution then slides toward whichever
+channel carries the most signal overall, which on this fleet is the right-wheel
+PWM, since every fault loads the drivetrain.
 
 The windowed variant sharpens this from an interpretation into a measurement.
 Flat and windowed \kernelshap{} are the same algorithm from the same library,
 applied to the same model, the same test data and the same thirty explained
-windows. Grouping the sixty timesteps into six blocks halves the cross-class
+windows. Grouping the sixty timesteps into six blocks more than halves the
+cross-class
 correlation, from $\rho = 0.524 \pm 0.091$ to $0.202 \pm 0.077$, and raises the
 count of distinct leading channels from $1.0 \pm 0.0$ to $2.4 \pm 0.8$. The
 separation exceeds the spread of either estimate.
 
-The failure is therefore a property of the representation handed to the method,
-not of Shapley attribution and not of \kernelshap{} as an algorithm --- since
-the variant that does not exhibit it is the same algorithm. What the experiment
-does not establish is that grouping alone is responsible, because the two
-configurations also differ in coalition budget and in background, as the next
-paragraph sets out.
+The failure is therefore a property of the representation handed to the
+method, not of Shapley attribution and not of \kernelshap{} as an algorithm,
+since the variant that does not exhibit it is the same algorithm. What the
+experiment does not establish is that grouping alone is responsible, because
+the two configurations also differ in coalition budget and in background, as
+the next paragraph sets out.
 
 Three mechanisms are consistent with this and the experiment separates none of
 them. Grouping removes the recoverability problem: masking a whole block
 withholds information that masking a single cell does not, because the
 neighbours are masked too. Grouping also improves conditioning, since 512
-coalitions over 156 units is far better determined than 60 over 1560 --- and the
-dispersion measured over estimator seeds confirms that the flat estimate is the
-noisier. Finally the two configurations impute absent units differently, the
-flat variant from forty training windows and the windowed variant from a single
-mean window. Distinguishing them requires holding both the sample-to-unit ratio
-and the background fixed while varying only the grouping, and is noted in
-Section~\ref{sec:future}.
+coalitions over 156 units is far better determined than 60 over 1560, and the
+dispersion measured over estimator seeds confirms that the flat estimate is
+the noisier. Finally the two configurations impute absent units differently,
+the flat variant from forty training windows and the windowed variant from a
+single mean window. Distinguishing them requires holding both the
+sample-to-unit ratio and the background fixed while varying only the grouping,
+and is noted in Section~\ref{sec:future}.
 
 What the repeats do settle is that the contrast is not an artefact of one
 estimate. Flat \kernelshap{} returned a single leading channel for all five
@@ -81,55 +81,53 @@ variance in that count.
 
 \subsection{Independence of the Training Regime}
 
-A second control points the same way. A classifier trained by federated
-averaging over the four robot clients, never pooling their data, reaches
-\SI{95.3}{\percent} accuracy against \SI{97.4}{\percent} centralised, and
-attributions computed on it behave as they do on the centralised model: flat
-\kernelshap{} again returns one leading channel for every class, windowed SHAP
-again roughly halves the cross-class correlation. Whatever produces the failure
-survives a change in how the model was obtained.
+A second control points the same way. Train the classifier by federated
+averaging over the four robot clients, never pooling their data, and it reaches
+\SI{95.3}{\percent} accuracy against \SI{97.4}{\percent} centralised. The
+attributions behave exactly as before: flat \kernelshap{} returns one leading
+channel for every class, windowed SHAP again cuts the cross-class correlation
+by more than half. Whatever causes the failure survives a change in how the model was
+trained.
 
-This matters for deployment rather than for theory. A fleet is the setting in
-which these methods would be used and the setting in which data cannot be
-centralised, so a result that held only for a pooled model would be of limited
-use. The disclosure cost is also small: beyond the model weights already
-exchanged during training, explanation required twenty-six channel means to
-cross the network and no raw sensor window at any point. That is a property of
-the mean-vector baseline rather than of Shapley attribution, and a method whose
-background must be drawn from real samples would not share it.
+The point is about deployment, not theory. A fleet is where these methods would
+actually be used, and it is also where the data cannot be centralised, so a
+result that only held for a pooled model would not be much use. The disclosure
+cost turns out to be small. Beyond the model weights already exchanged during
+training, explanation needed twenty-six channel means to cross the network and
+no raw sensor window at any point. That comes from the mean-vector baseline, so
+a method whose background has to be drawn from real samples would not get it
+for free.
 
 \subsection{The Weakness of Top-$k$ Localization}
 
-That \kernelshap{} achieves perfect top-1 accuracy while discriminating nothing
-is the most transferable observation in this thesis. The mechanism is simple:
-the channel it always names belongs to every declared fault domain, because all
+The most portable finding in this thesis is that \kernelshap{} scores perfect
+top-1 accuracy while telling the faults apart not at all. The mechanism is
+simple. The channel it always names sits in every declared domain, because all
 four faults load the drivetrain. Top-$k$ localization asks whether a method's
-leading channels intersect a domain; it does not ask whether the method
-responded to the fault at all.
+leading channels land inside a domain. It never asks whether the method
+reacted to the fault.
 
-This is not a criticism of any published result.
-\citet{ren2026fedrlmem} already report a hypergeometric random baseline
-alongside their localization scores, and already observe that Top-1 degrades
-for faults whose signatures are distributed across several channels --- their
-thumbtack fault scores $46.0$ on Top-1 against $97.8$ on Top-3. The present
-finding is the mirror image of theirs and sharpens it: a low Top-1 score may
-indicate a distributed signature, but a high one does not establish that a
-method localized anything, because a constant answer suffices when domains
-overlap.
+This is not a criticism of any published result. \citet{ren2026fedrlmem}
+already report a hypergeometric random baseline alongside their localization
+scores, and already observe that Top-1 degrades for faults whose signatures
+are distributed across several channels, their thumbtack fault scores $46.0$
+on Top-1 against $97.8$ on Top-3. The present finding is the mirror image of
+theirs and sharpens it: a low Top-1 score may indicate a distributed
+signature, but a high one does not establish that a method localized anything,
+because a constant answer suffices when domains overlap.
 
-The recommendation is therefore narrow. Where fault domains are broad, top-$k$
-should be accompanied by both the random baseline and a measure of class
-sensitivity, such as the count of distinct leading channels used in
-Table~\ref{tab:discrimination}. Without the latter, a method that ignores the
-class entirely cannot be distinguished from one that localizes correctly.
+The recommendation is narrow. Where the domains are broad, report top-$k$ with
+the random baseline beside it and with some measure of class sensitivity, such
+as the count of distinct leading channels in
+Table~\ref{tab:discrimination}. Leave that out and a method ignoring the class
+entirely looks the same as one that localizes correctly.
 
 \subsection{Preprocessing as a Confounder}
 
-The preliminary dataset demonstrated that cumulative channels act as proxies for
-elapsed time and can dominate every attribution while leaving training metrics
-unremarkable. The practical implication for robot telemetry is that channel
-selection must precede explanation, and that the attributions themselves are
-sometimes the only diagnostic that reveals the problem.
+On the preliminary dataset, cumulative channels stood in for elapsed time and
+swamped every attribution while the training metrics looked ordinary. For robot
+telemetry that means channel selection has to come before explanation. It also
+means the attributions are sometimes the only thing that catches the problem.
 
 \section{Limitations}
 \label{sec:conclusion-limitations}
@@ -192,16 +190,16 @@ smaller differences reported here are robust.
 
 \emph{Separating grouping, conditioning and baseline.} The windowed
 configuration alters three things at once. Running flat \kernelshap{} at a
-matched sample-to-unit ratio --- several thousand coalitions over 1560 units ---
-and against the same single mean-vector background would isolate grouping from
-the other two. A sweep over block count $B$ would likewise show whether there
-is an optimal granularity or whether any grouping suffices.
+matched sample-to-unit ratio (several thousand coalitions over 1560 units) and
+against the same single mean-vector background would isolate grouping from the
+other two. A sweep over block count $B$ would likewise show whether there is
+an optimal granularity or whether any grouping suffices.
 
 \emph{Federated explanation under heterogeneity.} The clients of MoboFleet are
 close to identically distributed, so federated averaging converged to a model
 that behaves like the centralised one. Whether attributions remain stable when
-clients differ systematically --- different floor surfaces, payloads or wear
-states --- is untested and is the question a deployed fleet would actually pose.
+clients differ systematically (different floor surfaces, payloads or wear
+states) is untested and is the question a deployed fleet would actually pose.
 Computing attributions locally per client and aggregating them, rather than
 explaining the global model centrally, is the natural next construction.
 
@@ -214,13 +212,14 @@ construction rather than by observation.
 \section{Conclusion}
 
 Explanation methods for time-series fault classification are not
-interchangeable. On a real robot fleet, with ground truth drawn from the physics
-of the induced faults rather than from the model's own sensitivity, the standard
-practice of flattening a window before applying \kernelshap{} produces
-attributions that do not vary with the fault being explained --- while scoring
-perfectly on the localization metric most commonly used to report such results.
+interchangeable. On a real robot fleet, scored against the physics of the
+induced faults instead of the model's own sensitivity, the standard practice of
+flattening a window before applying \kernelshap{} gives attributions that do
+not change with the fault being explained. They score perfectly on the
+localization metric most people use to report such results.
 
-The remedy is cheap. Grouping timesteps into blocks halves the cross-class
+The remedy is cheap. Grouping timesteps into blocks more than halves the
+cross-class
 correlation, yields temporal attribution that the flattened method cannot
 produce, and runs at least twenty-five times faster. The problem was never
 Shapley attribution; the windowed variant is the same algorithm from the same
@@ -233,9 +232,8 @@ reproduced both: flat \kernelshap{} named one sensor for every class, and
 grouping repaired it to the same degree. Across eight estimation runs spanning
 both training regimes there was no exception.
 
-Two conclusions follow for practice. The representation handed to an
-attribution method matters at least as much as the choice of method, and in
-this case more. And localization metrics must be reported against a random
-baseline and a measure of class sensitivity if they are to mean anything, since
-a method that ignores the fault entirely can otherwise appear to localize it
-perfectly.
+Two things follow for practice. The representation you hand an attribution
+method counts for at least as much as which method you pick, and here it
+counted for more. And a localization metric means nothing on its own: report it
+against a random baseline and against some measure of class sensitivity, or a
+method that ignores the fault entirely will look like one that found it.

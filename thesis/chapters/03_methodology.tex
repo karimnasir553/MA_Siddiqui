@@ -1,4 +1,4 @@
-﻿\chapter{Methodology}
+\chapter{Methodology}
 \label{ch:methodology}
 
 This chapter describes the experimental apparatus. Section~\ref{sec:method-data}
@@ -22,14 +22,14 @@ supplies the substantive results.
 \paragraph{Data provenance.} No data was collected by the author of this
 thesis. CMAPSS is a public benchmark \citep{saxena2008cmapss}. MoboFleet was
 recorded and published by \citet{ren2026fedrlmem} at the Chair of Autonomous
-Systems and Mechatronics, together with its fault-domain annotations; it is used
-here as a published dataset. The preliminary single-robot recording was likewise
-provided by the chair. The contribution of this thesis lies in the analysis,
-the attribution implementations and the evaluation procedure, not in data
-acquisition. Where this chapter describes recording conditions --- the
-environments, session structure and fault-induction procedures --- it
-summarises the protocol reported by the dataset authors and reconstructed from
-the published metadata, not procedures carried out for this work.
+Systems and Mechatronics, together with its fault-domain annotations; it is
+used here as a published dataset. The preliminary single-robot recording was
+likewise provided by the chair. The contribution of this thesis lies in the
+analysis, the attribution implementations and the evaluation procedure, not in
+data acquisition. Where this chapter describes recording conditions (the
+environments, session structure and fault-induction procedures) it summarises
+the protocol reported by the dataset authors and reconstructed from the
+published metadata, not procedures carried out for this work.
 
 \subsection{CMAPSS}
 \label{sec:data-cmapss}
@@ -44,8 +44,8 @@ cycles, and windows of 30 cycles with unit stride give 17\,731 training and
 
 CMAPSS serves validation only. It has a single degradation mode, so it cannot
 support multi-class discrimination, and no ground truth exists about which
-sensors a fault \emph{ought} to implicate --- explanations can be judged only
-for plausibility against the known mechanism, high-pressure compressor
+sensors a fault \emph{ought} to implicate, explanations can be judged only for
+plausibility against the known mechanism, high-pressure compressor
 degradation. Its value is in confirming that each attribution implementation
 behaves sensibly on well-understood data.
 
@@ -77,8 +77,8 @@ fault-free class is
   \label{eq:cohens-d}
 \end{equation}
 
-and channels with $|d| \geq 0.8$ --- the conventional threshold for a large
-effect --- are taken as the inferred domain. This is a weaker standard than the
+and channels with $|d| \geq 0.8$ (the conventional threshold for a large
+effect) are taken as the inferred domain. This is a weaker standard than the
 declared domains available for MoboFleet, for reasons discussed in
 Section~\ref{sec:method-eval}.
 
@@ -104,9 +104,9 @@ operation rather than scripted motion. The LiDAR and camera serve navigation
 and contribute no features.
 
 Locomotion is differential: two independently driven wheels with a passive
-caster. This determines which faults are physically meaningful --- a drive
-wheel can be loaded or its actuation degraded, the caster can be obstructed ---
-and means any asymmetry between the drive wheels appears as a yaw tendency
+caster. This determines which faults are physically meaningful (a drive wheel
+can be loaded or its actuation degraded, the caster can be obstructed) and
+means any asymmetry between the drive wheels appears as a yaw tendency
 observable in \emph{both} odometry and the inertial unit. That redundancy
 matters when judging whether a method identifies all affected channels or only
 some.
@@ -119,7 +119,7 @@ appearing only in the preliminary dataset of Section~\ref{sec:data-pilot}.
 \subsubsection{Recording Protocol}
 \label{sec:protocol}
 
-The dataset comprises 73 sessions distributed evenly across the four robots ---
+The dataset comprises 73 sessions distributed evenly across the four robots,
 18, 19, 18 and 18 respectively, contributing between 2\,407 and 2\,509 windows
 each. Sessions average approximately \SI{7.3}{\minute}, ranging from
 \SI{4}{\minute} to over \SI{22}{\minute}. Every robot supplies two or three
@@ -127,9 +127,9 @@ fault-free sessions and four of each fault type, so no class is tied to a
 particular unit and a classifier cannot succeed by recognising individual
 robots.
 
-Sessions were recorded in two settings: an indoor area with frequent turns, and
-a corridor requiring obstacle avoidance. The two differ in floor condition ---
-smooth plastic against tiles with joints \citep{ren2026fedrlmem} --- which
+Sessions were recorded in two settings: an indoor area with frequent turns,
+and a corridor requiring obstacle avoidance. The two differ in floor condition
+(smooth plastic against tiles with joints \citep{ren2026fedrlmem}) which
 introduces variation in slip, vibration and motor load unrelated to any fault.
 This is desirable: a method identifying fault-relevant channels under one
 surface condition only would be of limited use.
@@ -161,7 +161,7 @@ Section~\ref{sec:conclusion-limitations}.
   \end{tabular}
 \end{table}
 
-The channel set contains no cumulative quantities --- no encoder counts, no
+The channel set contains no cumulative quantities, no encoder counts, no
 integrated odometry, no absolute position. The significance of that choice
 becomes apparent in Section~\ref{sec:results-leakage}.
 
@@ -215,11 +215,11 @@ periodic fault, and its declared domain is correspondingly broadest at ten
 channels.
 
 Two consequences matter later. All four faults load the drivetrain, so motor
-current and PWM appear in \emph{every} declared domain --- central to the metric
+current and PWM appear in \emph{every} declared domain, central to the metric
 analysis in Section~\ref{sec:results-metric}. And the faults differ in how
-directly they perturb instantaneous values: the added load shifts channel means
-substantially, whereas the thumbtack's periodic disturbance depends more on
-temporal structure.
+directly they perturb instantaneous values: the added load shifts channel
+means substantially, whereas the thumbtack's periodic disturbance depends more
+on temporal structure.
 
 \section{Preprocessing}
 \label{sec:method-preproc}
@@ -238,21 +238,21 @@ Work on the preliminary dataset established that two preprocessing choices
 determine whether the resulting explanations mean anything;
 Section~\ref{sec:results-leakage} quantifies their effect.
 
-\emph{Channel selection.} Cumulative quantities --- encoder counts, integrated
-odometry, absolute position --- increase monotonically through a recording, so
-a model given them can infer \emph{when} a window was captured. Where fault
+\emph{Channel selection.} Cumulative quantities (encoder counts, integrated
+odometry, absolute position) increase monotonically through a recording, so a
+model given them can infer \emph{when} a window was captured. Where fault
 episodes are unevenly distributed over a session, that alone suffices to
 classify the fault without reference to its physics. All such channels were
 removed from the preliminary dataset; MoboFleet contains none.
 
-\emph{Split construction.} A temporal split is conventional for time series and
-mandatory for forecasting. The task here is diagnostic --- classifying the
-robot's current condition, not a future state --- so a stratified split is
+\emph{Split construction.} A temporal split is conventional for time series
+and mandatory for forecasting. The task here is diagnostic (classifying the
+robot's current condition, not a future state) so a stratified split is
 appropriate, and on the preliminary dataset a temporal split failed outright
 because battery charge drifts monotonically across a session. A stratified
 split with a fixed seed is used throughout, with the caveat
-(Section~\ref{sec:conclusion-limitations}) that a stride of 32 against a window
-of 60 leaves adjacent windows partially overlapping.
+(Section~\ref{sec:conclusion-limitations}) that a stride of 32 against a
+window of 60 leaves adjacent windows partially overlapping.
 
 MoboFleet ships standardised. For the preliminary dataset, min-max scaling was
 fitted on the training partition only.
@@ -338,8 +338,8 @@ overlap. Table~\ref{tab:clients} gives the training-split composition.
 This is worth stating plainly, because it bounds what the experiment tests.
 Every robot underwent every fault in roughly equal proportion, so the clients
 are close to identically distributed. The canonical difficulty of federated
-learning --- clients holding systematically different data --- is therefore
-absent here, and nothing in this thesis speaks to it.
+learning (clients holding systematically different data) is therefore absent
+here, and nothing in this thesis speaks to it.
 
 \subsubsection{Federated Averaging}
 
@@ -377,11 +377,11 @@ variant of Section~\ref{sec:method-windowed} uses the per-channel training mean,
 which is $F = 26$ scalars and an aggregate of exactly the kind federated
 averaging already computes.
 
-No raw window is transmitted at any point. This is a consequence of the baseline
-chosen, not a general property of Shapley attribution: a configuration whose
-background is drawn from real samples --- as the flat \kernelshap{} of
-Section~\ref{sec:method-kernelshap} does, using 40 training windows --- would
-require those windows to be shared, or an alternative arranged.
+No raw window is transmitted at any point. This is a consequence of the
+baseline chosen, not a general property of Shapley attribution: a
+configuration whose background is drawn from real samples (as the flat
+\kernelshap{} of Section~\ref{sec:method-kernelshap} does, using 40 training
+windows) would require those windows to be shared, or an alternative arranged.
 
 \section{Attribution Methods}
 \label{sec:method-methods}
@@ -405,10 +405,10 @@ budget, and the solver fails. Regularisation is therefore disabled
 
 Second, the coalition budget, fixed at $\texttt{nsamples} = 60$. This is far
 below what a stable estimate over 1560 features would require. The choice is
-dictated by cost --- each explained window requires 60 model evaluations over
-the full background set --- and it reflects what a practitioner applying the
-method at default settings would realistically do. The consequences are examined
-in Section~\ref{sec:results-localization} and revisited as a limitation in
+dictated by cost (each explained window requires 60 model evaluations over the
+full background set) and it reflects what a practitioner applying the method
+at default settings would realistically do. The consequences are examined in
+Section~\ref{sec:results-localization} and revisited as a limitation in
 Section~\ref{sec:conclusion-limitations}.
 
 Attributions are reshaped back to $(60, 26)$ and averaged in absolute value over
@@ -419,8 +419,8 @@ timesteps and explained windows to obtain a per-channel score.
 
 Flat \kernelshap{} treats all 1560 cells as independent players. If that
 assumption is the reason it fails to discriminate between fault classes, then
-grouping timesteps should repair it --- without changing the model, the data,
-or leaving the Shapley framework. Windowed SHAP is constructed to test exactly
+grouping timesteps should repair it, without changing the model, the data, or
+leaving the Shapley framework. Windowed SHAP is constructed to test exactly
 that.
 
 The $T = 60$ timesteps are partitioned into $B$ contiguous blocks of length
@@ -448,9 +448,9 @@ axioms of Section~\ref{sec:lit-shapley} hold at the level of groups.
 
 Two properties follow. First, the coalition budget becomes adequate: 512
 coalitions over 156 units, against 60 over 1560 in the flat case, improves the
-sample-to-unit ratio by more than two orders of magnitude. Second, because each
-unit carries a block index, summing attributions over channels yields a
-\emph{temporal} profile --- something flat \kernelshap{} cannot produce at all.
+sample-to-unit ratio by more than two orders of magnitude. Second, because
+each unit carries a block index, summing attributions over channels yields a
+\emph{temporal} profile, something flat \kernelshap{} cannot produce at all.
 
 The method is identical to flat \kernelshap{} in every other respect: same
 library, same solver, same baseline, same model. Any difference in behaviour is
@@ -478,8 +478,8 @@ class.
 
 The third method follows the masking principle of \winit{}
 \citep{leung2023temporal}. For each timestep $t$, the suffix $[t, T)$ is
-replaced by a baseline $b$ --- the per-channel mean of the training set, tiled
-across timesteps --- and the model re-evaluated. Writing $\tilde{x}_{t:T}$ for
+replaced by a baseline $b$ (the per-channel mean of the training set, tiled
+across timesteps) and the model re-evaluated. Writing $\tilde{x}_{t:T}$ for
 the masked window,
 
 \begin{equation}
@@ -569,12 +569,12 @@ qualifies them as an independent reference standard.
 \end{table}
 
 Two properties shape the evaluation. The domains are \emph{coarse}, naming a
-subsystem rather than individual channels, and \emph{broad}, spanning a quarter
-to a third of the available channels. Both follow from the faults themselves ---
-a jam loads the whole drivetrain --- and both limit the resolution of any
-measure computed against them. For the preliminary dataset the inferred domain
-of Equation~\eqref{eq:cohens-d} is used instead; the distinction between
-declared and inferred ground truth is maintained throughout.
+subsystem rather than individual channels, and \emph{broad}, spanning a
+quarter to a third of the available channels. Both follow from the faults
+themselves (a jam loads the whole drivetrain) and both limit the resolution of
+any measure computed against them. For the preliminary dataset the inferred
+domain of Equation~\eqref{eq:cohens-d} is used instead; the distinction
+between declared and inferred ground truth is maintained throughout.
 
 \subsection{Localization Measures}
 

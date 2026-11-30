@@ -1,4 +1,4 @@
-﻿\chapter{Results}
+\chapter{Results}
 \label{ch:results}
 
 This chapter reports the experimental findings. Section~\ref{sec:results-cmapss}
@@ -15,8 +15,8 @@ from the preliminary dataset.
 \label{sec:results-cmapss}
 
 Before applying the methods to robot data, the implementation was exercised on
-CMAPSS FD001, where the failure mechanism --- high-pressure compressor
-degradation --- is documented and the expected sensor signature therefore known
+CMAPSS FD001, where the failure mechanism (high-pressure compressor
+degradation) is documented and the expected sensor signature therefore known
 qualitatively. A classifier on 30-cycle windows of the 15 active channels
 reaches \SI{99}{\percent} accuracy with recall above \SI{75}{\percent} on the
 failure class, consistent with published results.
@@ -40,7 +40,7 @@ failure class, consistent with published results.
 \end{table}
 
 Both methods place corrected fan speed first, and both include HPC outlet
-static pressure and the fuel-flow ratio among their leading channels --- all
+static pressure and the fuel-flow ratio among their leading channels, all
 plausible indicators of compressor degradation, which supports the correctness
 of the implementation. They disagree on two of five positions: \timeshap{}
 promotes HPT coolant bleed and physical fan speed, quantities whose diagnostic
@@ -55,9 +55,9 @@ value lies in their trend across cycles rather than instantaneous magnitude.
 \end{figure}
 
 Two caveats limit what this establishes. CMAPSS provides no ground truth about
-which sensors a fault \emph{should} implicate, so agreement with expectation is
-a plausibility check, not a measurement. And with one degradation mode it
-cannot test what matters most on robot data --- whether a method distinguishes
+which sensors a fault \emph{should} implicate, so agreement with expectation
+is a plausibility check, not a measurement. And with one degradation mode it
+cannot test what matters most on robot data, whether a method distinguishes
 between \emph{different} faults. That requires multi-class data with declared
 domains, which MoboFleet supplies.
 
@@ -182,10 +182,10 @@ The two measures disagree. On top-1 accuracy \kernelshap{}, windowed SHAP and
 \timeshap{} are indistinguishable at $1.00$, while the perturbation method
 reaches only $0.50$. On precision@5 the ordering changes: \timeshap{} leads at
 $0.65$, windowed SHAP and the perturbation method follow at $0.60$, and flat
-\kernelshap{} trails at $0.40$ --- barely above the random baseline of $0.31$.
+\kernelshap{} trails at $0.40$, barely above the random baseline of $0.31$.
 These per-fault figures are single estimation runs; the repeated measurements
-of Section~\ref{sec:results-windowed} place flat \kernelshap{} at
-$0.48 \pm 0.04$ and windowed SHAP at $0.56 \pm 0.02$.
+of Section~\ref{sec:results-windowed} place flat \kernelshap{} at $0.48 \pm
+0.04$ and windowed SHAP at $0.56 \pm 0.02$.
 
 Note also how little room top-$k$ leaves for a method to demonstrate skill.
 Random selection already achieves $0.68$ at $k=3$; a method scoring $1.00$ has
@@ -206,7 +206,7 @@ channels rather than landing a single hit.
 
 The final column of Table~\ref{tab:localization} reveals what the aggregate
 scores conceal. \kernelshap{} names \texttt{wheel\_status\_pwm\_right} as the
-most important channel for \emph{every} fault --- and, extending the analysis to
+most important channel for \emph{every} fault, and, extending the analysis to
 the fault-free class, for \texttt{normal} as well.
 
 Table~\ref{tab:discrimination} quantifies this using the diagnostics of
@@ -304,16 +304,16 @@ the input is presented to the method.
 
 Three mechanisms plausibly contribute, and the present experiment does not
 separate them. Grouping eliminates the recoverability problem identified by
-\citet{leung2023temporal}: masking a single cell leaves its neighbours intact, so
-the model recovers the withheld information and the cell appears unimportant,
-whereas masking a whole block removes it genuinely. Grouping also improves the
-estimation problem, since 512 coalitions over 156 units is a far better
-determined system than 60 over 1560 --- and the dispersion in
+\citet{leung2023temporal}: masking a single cell leaves its neighbours intact,
+so the model recovers the withheld information and the cell appears
+unimportant, whereas masking a whole block removes it genuinely. Grouping also
+improves the estimation problem, since 512 coalitions over 156 units is a far
+better determined system than 60 over 1560, and the dispersion in
 Table~\ref{tab:grouping} shows that the flat estimate is indeed the noisier of
 the two. Finally, the two configurations impute absent units differently, the
-flat variant from forty training windows and the windowed variant from a single
-mean window, and a baseline is known to influence Shapley attributions in its
-own right \citep{aas2021explaining}.
+flat variant from forty training windows and the windowed variant from a
+single mean window, and a baseline is known to influence Shapley attributions
+in its own right \citep{aas2021explaining}.
 
 The conservative reading is therefore that the representation handed to the
 method governs the outcome, rather than that grouping alone does. Separating the
@@ -432,12 +432,13 @@ Table~\ref{tab:federated} reports both.
 \end{table}
 
 Federated averaging costs \SI{2.1}{\percent} of accuracy and \num{0.001} of
-macro AUROC. The attribution behaviour is unchanged. Flat \kernelshap{} returned
-\texttt{wheel\_status\_pwm\_right} as the leading channel for all five classes,
-including \texttt{normal}, in every one of the eight estimation runs across both
-training regimes --- five centralised and three federated, with no exceptions and
-zero variance in the count of distinct leaders. Windowed SHAP lowers the
-cross-class correlation by a comparable factor under both regimes.
+macro AUROC. The attribution behaviour is unchanged. Flat \kernelshap{}
+returned \texttt{wheel\_status\_pwm\_right} as the leading channel for all
+five classes, including \texttt{normal}, in every one of the eight estimation
+runs across both training regimes, five centralised and three federated, with
+no exceptions and zero variance in the count of distinct leaders. Windowed
+SHAP lowers the cross-class correlation by a comparable factor under both
+regimes.
 
 The failure therefore does not depend on having pooled the data. It follows the
 representation handed to the attribution method, and it would appear in a
@@ -524,10 +525,10 @@ make the measure particularly weak here:
     intersection is a correct answer for every fault simultaneously.
 \end{enumerate}
 
-Under these conditions a degenerate strategy --- always name the most commonly
-implicated channel --- achieves perfect top-1 accuracy. That \kernelshap{}
-arrives at this strategy not by design but as a consequence of flattening makes
-the point sharper rather than weaker.
+Under these conditions a degenerate strategy (always name the most commonly
+implicated channel) achieves perfect top-1 accuracy. That \kernelshap{}
+arrives at this strategy not by design but as a consequence of flattening
+makes the point sharper rather than weaker.
 
 Three remedies follow, and all three are adopted in this thesis. Report the
 random baseline alongside every score. Prefer precision@$k$, which rewards
@@ -666,15 +667,15 @@ The preliminary single-robot dataset yielded a methodological result worth
 recording, because the failure it exhibits is invisible to ordinary model
 diagnostics.
 
-In an initial configuration the classifier reached \SI{91}{\percent} accuracy on
-training data but only \SI{23}{\percent} on the held-out split --- below the
-majority-class rate. Two causes were identified. Twelve of the 62 channels were
-cumulative quantities (encoder counts, integrated odometry, absolute position)
-which increase monotonically through a recording and therefore encode
-\emph{when} a window was captured; since fault episodes were unevenly
+In an initial configuration the classifier reached \SI{91}{\percent} accuracy
+on training data but only \SI{23}{\percent} on the held-out split (below the
+majority-class rate. Two causes were identified. Twelve of the 62 channels
+were cumulative quantities (encoder counts, integrated odometry, absolute
+position) which increase monotonically through a recording and therefore
+encode \emph{when} a window was captured; since fault episodes were unevenly
 distributed, this alone sufficed to classify them. Separately, the split held
 out the final portion of the recording, and because battery charge drains
-monotonically, late fault-free windows resembled no training example --- while
+monotonically, late fault-free windows resembled no training example) while
 one fault class, occurring only early, was absent from the held-out portion
 entirely.
 
@@ -697,22 +698,22 @@ architecture, optimiser or training schedule.
   \end{tabular}
 \end{table}
 
-The attribution result is the more important half. Before the correction, every
-method ranked the same cumulative channels highest for every class:
+The attribution result is the more important half. Before the correction,
+every method ranked the same cumulative channels highest for every class:
 \texttt{ticks\_left}, \texttt{ticks\_right}, \texttt{integrated\_x} and
 \texttt{integrated\_y} dominated all four. The explanations were stable across
 runs and confident in magnitude, yet entirely an artefact of time leakage. No
-loss curve or accuracy figure indicated a problem --- \SI{91}{\percent} training
-accuracy looked healthy --- and the fault was detectable only by inspecting what
+loss curve or accuracy figure indicated a problem (\SI{91}{\percent} training
+accuracy looked healthy) and the fault was detectable only by inspecting what
 the attributions pointed at. Here the explanation \emph{was} the diagnostic.
 
 After correction the inferred domains of Equation~\eqref{eq:cohens-d} became
-interpretable and the methods separated, the perturbation method reaching top-1
-of $1.00$ against $0.00$ for \kernelshap{} with a random baseline of $0.07$.
-These are not comparable with the MoboFleet figures --- the ground truth is
-inferred rather than declared, and the domains are far narrower (one to five
-channels of 50 against seven to ten of 26, hence the fourfold difference in
-random baseline) --- and are reported for completeness rather than as
+interpretable and the methods separated, the perturbation method reaching
+top-1 of $1.00$ against $0.00$ for \kernelshap{} with a random baseline of
+$0.07$. These are not comparable with the MoboFleet figures (the ground truth
+is inferred rather than declared, and the domains are far narrower (one to
+five channels of 50 against seven to ten of 26, hence the fourfold difference
+in random baseline)) and are reported for completeness rather than as
 confirmation.
 
 MoboFleet's channels are kinematic and actuation only, so this failure mode
@@ -734,7 +735,8 @@ episode, before explanations are interpreted.
     classes, including fault-free, in every one of eight estimation runs across
     two training regimes, with zero variance. Every structure-preserving method
     returns two or more distinct leaders (RQ3).
-  \item Grouping timesteps into blocks halves the cross-class correlation,
+  \item Grouping timesteps into blocks more than halves the cross-class
+    correlation,
     from $\rho = 0.524 \pm 0.091$ to $0.202 \pm 0.077$ over five estimator seeds,
     and raises distinct leaders from $1.0 \pm 0.0$ to $2.4 \pm 0.8$. Three
     differences between the two configurations remain uncontrolled, so the

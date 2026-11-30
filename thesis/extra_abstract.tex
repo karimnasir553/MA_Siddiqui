@@ -1,57 +1,51 @@
 \chapter*{Abstract}
 
-Machine learning models for fault detection in robotic systems are increasingly
-accurate, but their decisions remain opaque: a classifier may report a fault
-without indicating which sensor caused the alert. Post-hoc attribution methods
-based on Shapley values promise to close this gap, yet they are almost always
-evaluated on medical or synthetic benchmarks, and almost always scored by
-perturbation proxies in which the model judges its own explanation.
+Fault detection models for robots have become accurate, but they do not say why.
+A classifier can report a fault without naming the sensor that set it off.
+Shapley-value attribution is the usual answer to that, though it is tested
+mostly on medical or synthetic benchmarks and scored by perturbation proxies,
+where the model grades its own explanation.
 
-This thesis compares SHAP-based explanation methods for multivariate time-series
-fault classification and evaluates them against physical ground truth. Four
-methods are implemented on an identical LSTM classifier: \kernelshap{}, which
-flattens the input window and treats every (sensor, timestep) cell as an
-independent feature; a windowed variant that groups timesteps into blocks before
-estimating Shapley values; \timeshap{}, which preserves the sequence and prunes
-it before coalition sampling; and a perturbation-based method following
-\winit{}, which measures prediction change under masking without computing
-Shapley values at all. Evaluation uses the mechanical fault domains declared by
-the experimenters of the MoboFleet dataset, scoring each method by whether its
+This thesis compares SHAP methods for multivariate time-series fault
+classification and scores them against physical ground truth. Four methods run
+on one LSTM classifier: \kernelshap{}, which flattens the input window and
+treats every (sensor, timestep) cell as its own feature; a windowed variant that
+groups timesteps into blocks first; \timeshap{}, which keeps the sequence and
+prunes it before sampling coalitions; and a perturbation method following
+\winit{}, which measures how the prediction moves under masking and computes no
+Shapley values. Ground truth comes from the mechanical fault domains the
+MoboFleet experimenters declared. Each method is scored on whether its
 highest-ranked sensors fall inside the domain that the injected fault physically
 perturbs.
 
-On a fleet of four mobile robots with four injected fault types, the classifier
-reaches \SI{97.4}{\percent} accuracy with a macro AUROC of $0.999$, which
-isolates any failure of localization to the explanation method rather than the
-model. The central finding concerns \kernelshap{}: it returns the same
-highest-ranked sensor for all five classes, including the fault-free class, and
-therefore does not discriminate between fault types at all. It nonetheless
-attains perfect top-1 localization accuracy, because the sensor it always names
-happens to belong to every declared fault domain.
+Across four mobile robots and four injected fault types, the classifier reaches
+\SI{97.4}{\percent} accuracy at a macro AUROC of $0.999$. Detection is therefore
+not the bottleneck, and any failure to localize belongs to the explanation
+method. Then \kernelshap{}: it names the same sensor for all five classes, the
+fault-free class included, so it does not distinguish between fault types at
+all. Its top-1 localization accuracy is still perfect, because the sensor it
+always picks sits inside every declared fault domain.
 
-The cause is then narrowed. Windowed SHAP is the same algorithm applied to the
-same model, test data and explained windows, grouping the sixty timesteps into
-six blocks before estimating Shapley values. Over five estimator seeds it
-halves the cross-class rank correlation, from $0.524 \pm 0.091$ to
-$0.202 \pm 0.077$, and raises the count of distinct leading sensors from
-$1.0 \pm 0.0$ to $2.4 \pm 0.8$, at a twenty-fivefold saving in computation. The
-failure is therefore a property of how the input is presented to the method
-rather than of Shapley attribution as such. The experiment does not isolate
-grouping from the coalition budget and the choice of background, which differ
-alongside it.
+Windowed SHAP narrows the cause. It is the same algorithm on the same model, the
+same test data and the same explained windows; the only change is that the sixty
+timesteps enter in six blocks. Over five estimator seeds that more than halves
+the cross-class rank correlation, from $0.524 \pm 0.091$ to $0.202 \pm 0.077$,
+and lifts the count of distinct leading sensors from $1.0 \pm 0.0$ to
+$2.4 \pm 0.8$, at twenty-five times less compute. So the problem is in how the
+input reaches the method. Shapley attribution itself is intact. The experiment
+does not separate grouping from the coalition budget and the choice of
+background, which change alongside it.
 
 A second model, trained by federated averaging over the four robots without
-pooling their data, reproduces this behaviour. It loses \SI{2.1}{\percent} of
+pooling their data, behaves the same way. It gives up \SI{2.1}{\percent} of
 accuracy, and flat \kernelshap{} again names one sensor for all five classes.
-Across eight estimation runs spanning both training regimes there is no
-exception and no variance in that count. Explaining the federated model
-required twenty-six channel means to cross the network and no raw sensor window
-at any point.
+Over eight estimation runs covering both training regimes that count never
+varied once. Explaining the federated model took twenty-six channel means across
+the network and no raw sensor window at any point.
 
-Two secondary contributions follow. First, top-$k$ localization accuracy is shown
-to be a weak metric when ground-truth fault domains are broad, since a method
-that consistently names a commonly implicated sensor scores perfectly while
-explaining nothing. Second, a preliminary single-robot dataset demonstrates that
-cumulative sensor channels such as wheel-encoder counts act as proxies for
-elapsed time and dominate every attribution, producing confident but meaningless
-explanations that no training metric reveals.
+Two further results. Top-$k$ localization accuracy turns out to be weak when the
+ground-truth fault domains are broad: a method that keeps naming one commonly
+implicated sensor scores perfectly and explains nothing. And on a preliminary
+single-robot dataset, cumulative sensor channels such as wheel-encoder counts
+stand in for elapsed time and swamp every attribution. The explanations look
+confident. No training metric catches them.
