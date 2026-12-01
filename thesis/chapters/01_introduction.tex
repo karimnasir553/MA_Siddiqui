@@ -3,29 +3,28 @@
 
 \section{Motivation}
 
-Autonomous mobile robots are increasingly deployed in fleets, where one
-operator looks after many machines at once. A fault that goes unnoticed then
-costs more than one robot's performance: it turns into missed service windows
-and unplanned downtime, and in a shared workspace it can hurt someone. So
-condition monitoring is no longer optional, and machine learning models
-trained on multivariate sensor streams are the standard way to catch that
-something has gone wrong.
+Autonomous mobile robots are now deployed in large fleets, with one human
+supervising many machines at once. A fault that goes unnoticed therefore costs
+more than one robot's output. It turns into skipped service windows and
+unplanned downtime, and in a workspace shared with people it can cause injury.
+So condition monitoring is not optional, and machine learning models over
+multivariate sensor streams are the usual way to catch that something has gone
+wrong.
 
-Detection on its own does not get a technician very far. A classifier that
-reports \enquote{fault} with high confidence says the robot should come out of
-service. It does not say what to inspect. The sensor streams
-involved are high-dimensional: the fleet studied in this thesis records 26
-channels covering wheel kinematics, odometry, inertial measurements and motor
-actuation, sampled at \SI{10}{\hertz}. Hand a maintenance engineer a binary alarm over a stream
-that wide and the diagnosis lands back on the engineer, which is the work the
-model was brought in to take away.
+Catching it is not the same as diagnosing it. A classifier can report a fault
+with high confidence, which tells the operator to take the robot out of service
+but not what to inspect. The streams are wide: the fleet studied here records 26
+channels at \SI{10}{\hertz}, covering wheel velocity, wheel odometry, the
+inertial unit and motor actuation (current and PWM duty on each side). Hand an
+engineer a binary alarm over 26 channels and the diagnosis goes back to the
+engineer, which is the work the model was brought in to take away.
 
-This is where explainable artificial intelligence (XAI) comes in for
-time-series fault classification. The question is \emph{which sensor}, and
-ideally \emph{at which moment}, drove the decision that a fault had occurred. Methods based on Shapley values
-\citep{lundberg2017unified} are the dominant family of post-hoc attribution
-techniques, and several variants have been proposed specifically for sequential
-data \citep{bento2021timeshap, leung2023temporal}.
+That gap is what explainable artificial intelligence (XAI) is for in time-series
+fault classification. The question is \emph{which sensor} drove the decision
+that a fault had occurred, and ideally \emph{at which moment} in the window.
+Shapley-based methods \citep{lundberg2017unified} are the dominant family of
+post-hoc attribution techniques, and several variants have been proposed
+specifically for sequential data \citep{bento2021timeshap, leung2023temporal}.
 
 \section{Problem Statement}
 
