@@ -1,66 +1,63 @@
 \chapter{Background and Related Work}
 \label{ch:literature}
 
-This chapter establishes the background against which the contribution of this
-thesis should be read. Section~\ref{sec:lit-xai} situates post-hoc attribution
-within the broader field of explainable artificial intelligence.
-Section~\ref{sec:lit-shapley} develops Shapley-value attribution and the
-approximations that make it computable, together with the assumptions those
-approximations require. Section~\ref{sec:lit-timeseries} surveys the
-extensions proposed for sequential data. Section~\ref{sec:lit-fault} reviews
-fault diagnosis for robotic systems and fleets, and Section~\ref{sec:lit-eval}
-examines how explanations are evaluated, the question on which this thesis
-ultimately turns. Section~\ref{sec:lit-gap} states the resulting gap.
+This chapter sets out the work this thesis builds on. Section~\ref{sec:lit-xai}
+places post-hoc attribution within explainable artificial intelligence.
+Section~\ref{sec:lit-shapley} covers Shapley-value attribution, the
+approximations that make it computable, and what those approximations assume.
+Section~\ref{sec:lit-timeseries} reviews the extensions proposed for sequential
+data. Section~\ref{sec:lit-fault} covers fault diagnosis for robots and fleets.
+Section~\ref{sec:lit-eval} looks at how explanations are evaluated, which is
+where this thesis makes its case. Section~\ref{sec:lit-gap} states the gap that
+follows.
 
 \section{Explainable Artificial Intelligence}
 \label{sec:lit-xai}
 
 \subsection{Scope and Alternatives}
 
-Interest in explainability arises wherever a model's output informs a
+Explainability becomes a question wherever a model's output feeds a
 consequential decision. In condition monitoring that decision is a maintenance
-action, and a model that reports a fault without indicating its origin returns
-the diagnostic burden to the operator.
+action, and a model that reports a fault without saying where it came from hands
+the diagnosis back to the operator.
 
-Two scoping choices follow from the setting. Recurrent networks are not
-intrinsically interpretable, so \emph{post-hoc} methods are the only option;
-and fault diagnosis requires \emph{local} explanations, since the operational
-question is why \emph{this} window was flagged rather than which sensors matter
-on average.
+Two scoping choices follow. Recurrent networks are not interpretable by design,
+so \emph{post-hoc} methods are the only option. And fault diagnosis needs
+\emph{local} explanations, because the operational question is why \emph{this}
+window was flagged, not which sensors matter on average.
 
-Several families of post-hoc attribution exist besides Shapley values. LIME
-\citep{ribeiro2016lime} fits a sparse linear surrogate in a local
-neighbourhood, but the explanation depends on how that neighbourhood is
-sampled and lacks a uniqueness guarantee. Gradient-based methods (Integrated
-Gradients \citep{sundararajan2017axiomatic}, DeepLIFT
-\citep{shrikumar2017learning}) are cheaper and satisfy analogous axioms, but
-require model internals and a baseline whose choice is not neutral for
-multivariate sensor data. Attention weights are sometimes read as
-explanations, though \citet{jain2019attention} show they can be altered
-substantially without changing model output; the LSTM used here has no
-attention mechanism in any case. Counterfactual methods ask what the sensors
-would have had to read for the window to be classified healthy, which is an
-appealing framing for diagnosis but requires generating temporally plausible
-sequences.
+Shapley values are not the only post-hoc option. LIME \citep{ribeiro2016lime}
+fits a sparse linear surrogate in a local neighbourhood; the explanation then
+depends on how that neighbourhood was sampled, and it carries no uniqueness
+guarantee. Gradient-based methods (Integrated Gradients
+\citep{sundararajan2017axiomatic}, DeepLIFT \citep{shrikumar2017learning}) are
+cheaper and satisfy analogous axioms, but they need model internals and a
+baseline, and no baseline is neutral for multivariate sensor data. Attention
+weights are sometimes read as explanations, though \citet{jain2019attention}
+show they can be changed a great deal without changing the model's output. The
+LSTM used here has no attention mechanism in any case. Counterfactual methods
+ask what the sensors would have had to read for the window to come out healthy.
+That is an appealing question for a technician, but answering it means
+generating sequences that are temporally plausible.
 
-Shapley-based methods were selected because they dominate practice and because
-their axiomatic foundation makes their assumptions explicit, and therefore
-testable, which is precisely what Chapter~\ref{ch:results} does to the
-independence assumption.
+Shapley-based methods were chosen for two reasons: they are what most
+practitioners use, and their axiomatic footing states their assumptions openly,
+which is what makes those assumptions testable. Chapter~\ref{ch:results} tests
+one of them, the independence assumption.
 
 \section{Shapley Values and SHAP}
 \label{sec:lit-shapley}
 
 \subsection{From Game Theory to Attribution}
 
-The Shapley value \citep{shapley1953value} divides the payoff of a coalition
-among its players, and is the unique allocation satisfying efficiency,
-symmetry, the null-player property and additivity. That uniqueness is what
-gives the construction its authority.
+The Shapley value \citep{shapley1953value} splits the payoff of a coalition
+among its players. It is the only allocation that satisfies efficiency,
+symmetry, the null-player property and additivity at once, and that uniqueness
+is where its authority comes from.
 
-\citet{lundberg2017unified} transferred it by identifying input features with
-players and the model output with the payoff. For a model $f$, an input $x$ and
-features indexed $N = \{1,\dots,n\}$, the attribution of feature $i$ is
+\citet{lundberg2017unified} carried it over to machine learning by treating
+input features as players and the model output as the payoff. For a model $f$,
+an input $x$ and features indexed $N = \{1,\dots,n\}$, feature $i$ gets
 
 \begin{equation}
   \phi_i = \sum_{S \subseteq N \setminus \{i\}}
@@ -69,288 +66,283 @@ features indexed $N = \{1,\dots,n\}$, the attribution of feature $i$ is
   \label{eq:shapley}
 \end{equation}
 
-where the \emph{value function} $v(S)$ denotes the model's output when only the
-features in coalition $S$ are known. The weighting averages feature $i$'s
-marginal contribution over every ordering in which the coalition could have been
-assembled. In the machine-learning setting the axioms become local accuracy
-($\sum_i \phi_i = f(x) - \mathbb{E}[f]$), missingness, and consistency; the
+where the \emph{value function} $v(S)$ is the model's output when only the
+features in coalition $S$ are known. The weights average feature $i$'s marginal
+contribution over every order in which the coalition could have been built. In
+machine learning the axioms become local accuracy
+($\sum_i \phi_i = f(x) - \mathbb{E}[f]$), missingness and consistency. The
 unifying claim of \citet{lundberg2017unified} is that several earlier methods
-are approximations to this same quantity.
+approximate this same quantity.
 
 \subsection{Approximation and KernelSHAP}
 
-Equation~\eqref{eq:shapley} sums over $2^{n-1}$ coalitions and is intractable
-for realistic $n$. \kernelshap{} recasts it as a weighted least-squares problem:
-coalitions are sampled, weighted by the Shapley kernel, and a linear model
-fitted whose coefficients estimate $\phi$. The coalition budget required for a
-stable estimate grows with $n$, which becomes the binding constraint for
-flattened sequences (Section~\ref{sec:lit-timeseries}). Model-specific
-accelerations such as TreeSHAP and DeepSHAP do not apply cleanly to recurrent
-architectures, so the model-agnostic \kernelshap{} remains the baseline here.
+Equation~\eqref{eq:shapley} sums over $2^{n-1}$ coalitions, so it cannot be
+computed for any realistic $n$. \kernelshap{} turns it into a weighted
+least-squares problem: sample coalitions, weight them by the Shapley kernel, fit
+a linear model, and read $\phi$ off the coefficients. The coalition budget
+needed for a stable estimate grows with $n$, and that is the binding constraint
+once a sequence is flattened (Section~\ref{sec:lit-timeseries}). Model-specific
+shortcuts such as TreeSHAP and DeepSHAP do not transfer cleanly to recurrent
+architectures, so the model-agnostic \kernelshap{} stays the baseline here.
 
 \subsection{The Independence Assumption}
 \label{sec:lit-independence}
 
-A subtlety in Equation~\eqref{eq:shapley} has direct consequences for this
-thesis. The value function $v(S)$ must specify what the model sees for features
-\emph{outside} $S$. The standard implementation marginalises them out using a
-background distribution, replacing absent features with values drawn from
-observed data. This is an \emph{interventional} formulation, and it implicitly
-assumes that absent features are independent of present ones.
+One detail in Equation~\eqref{eq:shapley} has large consequences later. The
+value function $v(S)$ has to say what the model sees for the features
+\emph{outside} $S$. The standard implementation marginalises them out against a
+background distribution, filling absent features with values drawn from observed
+data. That is an \emph{interventional} formulation, and it assumes, without
+saying so, that absent features are independent of present ones.
 
-\citet{aas2021explaining} show that this assumption produces substantially
-biased attributions when features are correlated, and develop conditional
-formulations that sample from the conditional rather than the marginal
-distribution. Their analysis concerns tabular data with correlated covariates,
-but the implication for time series is more severe still: successive
-observations of the same sensor are not merely correlated, they are often
-near-deterministically related. A method that assumes independence across them
-is making an assumption the data refutes by construction. This observation
-recurs in Section~\ref{sec:lit-timeseries} and again in the interpretation of
-the results in Chapter~\ref{ch:conclusion}.
+\citet{aas2021explaining} show the assumption produces badly biased attributions
+when features are correlated, and they develop conditional formulations that
+sample from the conditional distribution instead of the marginal. Their work is
+on tabular data with correlated covariates. For time series the problem is
+worse: successive readings from one sensor are not merely correlated, they are
+often near-deterministically related. A method that assumes independence across
+them assumes something the data contradicts by construction. This comes back in
+Section~\ref{sec:lit-timeseries}, and again when the results are interpreted in
+Chapter~\ref{ch:conclusion}.
 
 \section{Attribution for Time-Series Models}
 \label{sec:lit-timeseries}
 
 \subsection{The Representation Problem}
 
-Applying a feature-attribution method to a sequence model requires deciding what
-counts as a feature. Three choices are available, and they are not equivalent.
+Before a feature-attribution method can touch a sequence model, something has to
+count as a feature. There are three ways to decide, and they do not give the
+same answer.
 
-The first treats every (channel, timestep) pair as a separate feature, flattening
-an input window of $T$ timesteps and $F$ channels into $T \times F$ scalars. For
-the windows used in this thesis that yields $60 \times 26 = 1560$ features. This
-is the default in practice because it requires no modification to existing
-tooling, and it is what the term \enquote{KernelSHAP on time series} almost
-always denotes. Two consequences follow. The coalition budget needed for a stable
-estimate becomes impractical; and, more fundamentally, temporal ordering is
-discarded before attribution begins, so the method has no representation of the
-fact that channel $j$ at timestep $t$ and the same channel at $t+1$ measure one
-physical quantity at two moments.
+The first treats every (channel, timestep) pair as its own feature, flattening a
+window of $T$ timesteps and $F$ channels into $T \times F$ scalars. For the
+windows in this thesis that is $60 \times 26 = 1560$ features. It is the default
+in practice, because it needs no change to existing tooling, and it is what
+\enquote{KernelSHAP on time series} almost always means. Two things follow. The
+coalition budget for a stable estimate becomes impractical. And temporal order
+is thrown away before attribution even starts, so the method has no way to
+represent the fact that channel $j$ at timestep $t$ and the same channel at
+$t+1$ are one physical quantity measured twice.
 
-The second choice treats each \emph{channel} as a feature, removing or retaining
-it across the whole window. This preserves the identity of the sensor but
-discards timing entirely, and cannot answer when within a window the evidence
-lies.
+The second treats each \emph{channel} as a feature, kept or removed across the
+whole window. The sensor's identity survives, the timing does not, so it cannot
+say when within a window the evidence sits.
 
-The third treats each \emph{timestep} as a feature, removing or retaining all
-channels at that instant. This preserves timing but discards which sensor was
-responsible.
+The third treats each \emph{timestep} as a feature, keeping or removing all
+channels at that instant. Timing survives, the sensor's identity does not.
 
-Methods designed for sequential data generally combine the second and third,
-producing separate attributions over channels and over timesteps, which is the
-approach \timeshap{} takes.
+Methods built for sequential data usually do the second and the third together,
+giving separate attributions over channels and over timesteps. That is what
+\timeshap{} does.
 
 \subsection{TimeSHAP}
 
 \timeshap{} \citep{bento2021timeshap} extends \kernelshap{} to recurrent models
-while remaining within the Shapley framework. It contributes three elements.
+and stays inside the Shapley framework. It adds three pieces.
 
-\emph{Pruning} addresses cost. Observing that a recurrent model's prediction is
-typically insensitive to observations far enough in the past, the method
-identifies a cut-off beyond which earlier timesteps can be collapsed into a
-single summary, bounding the coalition space before any attribution is computed.
+\emph{Pruning} is about cost. A recurrent model's prediction is usually
+insensitive to observations far enough back, so the method finds a cut-off and
+collapses everything earlier into one summary. That bounds the coalition space
+before any attribution runs.
 
-\emph{Event-level attribution} assigns a Shapley value to each timestep,
-answering when the evidence lies. \emph{Feature-level attribution} assigns a
-Shapley value to each channel, answering which sensor is responsible. Because
-both are computed within the Shapley construction, the axioms of
-Section~\ref{sec:lit-shapley} continue to hold at each level.
+\emph{Event-level attribution} gives every timestep a Shapley value, which
+answers when the evidence sits. \emph{Feature-level attribution} gives every
+channel a Shapley value, which answers which sensor is responsible. Both are
+computed inside the Shapley construction, so the axioms of
+Section~\ref{sec:lit-shapley} still hold at each level.
 
-The method was evaluated on bank-account-fraud data and synthetic sequences. Its
-transfer to industrial sensor streams, which differ in sampling rate and
-correlation structure, is among the questions this thesis addresses.
+The method was evaluated on bank-account-fraud data and synthetic sequences.
+Whether it transfers to industrial sensor streams, which have a different
+sampling rate and a different correlation structure, is one of the questions this
+thesis takes up.
 
 \subsection{Feature Removal and Temporal Dependence}
 
-A parallel line of work approaches attribution through feature removal rather
-than coalition games. FIT \citep{tonekaboni2020went} scores an observation by
-how much the predictive distribution shifts when that observation is replaced by
-a counterfactual sample, explicitly accounting for the temporal distribution
-shift this induces. Dynamask \citep{crabbe2021explaining} learns a continuous
-mask over the input, optimised so that masking preserves the prediction while
-remaining as sparse as possible, which yields smoothly varying saliency over
-time rather than a discrete ranking.
+A parallel line of work gets at attribution through feature removal instead of
+coalition games. FIT \citep{tonekaboni2020went} scores an observation by how far
+the predictive distribution shifts when that observation is swapped for a
+counterfactual sample, and it accounts for the temporal distribution shift that
+swap creates. Dynamask \citep{crabbe2021explaining} learns a continuous mask
+over the input, optimised so that masking keeps the prediction while staying as
+sparse as it can. The result is saliency that varies smoothly over time rather
+than a discrete ranking.
 
-\citet{leung2023temporal} identify a flaw shared by earlier removal methods.
-They observe that such methods treat observations of the same feature at
-different timesteps as independent, which they are not. If a sensor's value is
-removed at timestep $t$ while its value at $t+1$ remains intact, the model can
-recover the removed information from the neighbouring observation; the measured
-prediction change is then small, and the feature is judged unimportant when it
-is not. Their method, \winit{} (Windowed Feature Importance in Time), computes
-each timestep's importance as a difference of two scores, each accounting for
-that feature's later observations, and aggregates the effect over a window of
-subsequent predictions in order to capture delayed impact. The window length is
-a parameter, and the authors note that choosing it automatically remains open.
+\citet{leung2023temporal} point out a flaw the earlier removal methods share.
+Those methods treat observations of the same feature at different timesteps as
+independent, and they are not. Remove a sensor's value at timestep $t$ while
+leaving $t+1$ intact, and the model can recover what was removed from the
+neighbour. The measured prediction change comes out small, and an important
+feature is scored as unimportant. Their method, \winit{} (Windowed Feature
+Importance in Time), computes each timestep's importance as a difference of two
+scores, each of which accounts for that feature's later observations, then
+aggregates the effect over a window of subsequent predictions so that delayed
+impact is captured. The window length is a parameter, and the authors say
+choosing it automatically is still open.
 
-It should be stated plainly that \winit{} is \emph{not} a SHAP method: it
-computes no Shapley values and inherits none of the axioms of
-Section~\ref{sec:lit-shapley}. It is included in this thesis as the strongest
-non-Shapley counterpoint, and because its diagnosis of the independence
-assumption bears directly on the behaviour of flattened \kernelshap{} observed
-in Chapter~\ref{ch:results}. The relationship is worth emphasising: \winit{}'s
-central claim and the results of this thesis concern the same underlying
-problem, approached from theory and from measurement respectively.
+To be clear, \winit{} is \emph{not} a SHAP method. It computes no Shapley values
+and inherits none of the axioms of Section~\ref{sec:lit-shapley}. It is in this
+thesis as the strongest non-Shapley counterpoint, and because its diagnosis of
+the independence assumption speaks directly to how flattened \kernelshap{}
+behaves in Chapter~\ref{ch:results}. \winit{}'s central claim and the results
+here are about the same underlying problem, one reached from theory and the
+other from measurement.
 
 \subsection{Surveys}
 
 \citet{theissler2022explainable} survey explainability for time-series
-classification and organise the field by the form of explanation produced,
-attribution over time points, over channels, exemplar-based and
-counterfactual. Two observations from that survey motivate the present work.
-First, benchmark datasets are drawn overwhelmingly from clinical, financial
-and synthetic sources; industrial sensor data is sparsely represented. Second,
-evaluation relies predominantly on perturbation proxies, whose difficulties
-are the subject of Section~\ref{sec:lit-eval}.
+classification and sort the field by the kind of explanation produced:
+attribution over time points, attribution over channels, exemplar-based and
+counterfactual. Two findings from that survey are why this work exists.
+Benchmark datasets come overwhelmingly from clinical, financial and synthetic
+sources, with industrial sensor data barely represented. And evaluation leans
+almost entirely on perturbation proxies, whose troubles are the subject of
+Section~\ref{sec:lit-eval}.
 
 \section{Fault Detection and Localization in Robotic Systems}
 \label{sec:lit-fault}
 
 \subsection{From Model-Based to Data-Driven Diagnosis}
 
-Classical fault diagnosis derives residuals from a physical model of the
-system and flags a fault when a residual exceeds a threshold. The approach is
-interpretable by construction (the residual names the violated relation) but
-it requires a model accurate enough to distinguish fault from modelling error,
-which becomes difficult for systems with contact dynamics, friction and wear.
+Classical fault diagnosis builds residuals from a physical model of the system
+and flags a fault when a residual crosses a threshold. It is interpretable by
+construction, since the residual names the relation that was violated. It also
+needs a model accurate enough to tell a fault apart from its own modelling
+error, which gets hard once there is contact dynamics, friction and wear.
 
-Data-driven diagnosis replaces the physical model with one learned from
-recorded operation. This removes the modelling burden and accommodates faults
-that are hard to characterise analytically, at the cost of the transparency the
-model-based approach provided for free. Recovering some of that transparency is
-precisely the role of the explanation methods surveyed above.
+Data-driven diagnosis swaps the physical model for one learned from recorded
+operation. The modelling burden goes away, and faults that resist analytical
+description become tractable. What is lost is the transparency the model-based
+approach gave away for nothing. Winning some of that back is what the
+explanation methods above are for.
 
 \subsection{Benchmarks in Prognostics and Health Management}
 
-The CMAPSS dataset \citep{saxena2008cmapss} is the standard benchmark in this
-area: simulated turbofan engines run to failure, with the remaining useful life
-known for every cycle. Its ubiquity makes it a useful validation vehicle, and it
-is used in this thesis for exactly that purpose
-(Section~\ref{sec:results-cmapss}). Its limitations for the present question are
-equally clear: it is simulated rather than measured, it contains a single
-degradation mode, and no ground truth exists about which sensors a fault
-\emph{should} implicate, so explanations can only be assessed for plausibility.
+The CMAPSS dataset \citep{saxena2008cmapss} is the standard benchmark here:
+simulated turbofan engines run to failure, with remaining useful life known at
+every cycle. Being so widely used makes it a handy validation vehicle, and that
+is exactly what it is used for in this thesis
+(Section~\ref{sec:results-cmapss}). Its limits for the question at hand are just
+as plain. It is simulated, not measured. It has one degradation mode. And there
+is no ground truth about which sensors a fault \emph{should} implicate, so an
+explanation can only be judged on whether it looks plausible.
 
 \subsection{Fleet-Level Diagnosis}
 
-Deploying diagnosis across a fleet introduces constraints absent from
-single-machine monitoring: labelled fault data is scarce because faults are rare
-and costly to induce; recordings may be distributed across machines that cannot
-share raw data; and operating conditions differ between units, so a model fitted
-to one robot may not transfer to another.
+Diagnosis across a fleet brings constraints that single-machine monitoring does
+not have. Labelled fault data is scarce, because faults are rare and expensive
+to induce. Recordings may sit on machines that cannot share raw data. And
+operating conditions differ between units, so a model fitted to one robot need
+not transfer to another.
 
-The standard response to the second constraint is federated learning. In
-\textsc{FedAvg} \citep{mcmahan2017fedavg} each client trains on its own data and
-returns model parameters to a server, which averages them weighted by client
-sample count and redistributes the result; raw observations never leave the
-machine that recorded them. The method is the baseline against which federated
-variants are measured, and its known weakness is client heterogeneity, since
-averaging parameters fitted to systematically different distributions degrades
-the global model. That difficulty does not arise on MoboFleet, whose clients are
-close to identically distributed, as Section~\ref{sec:method-federated} sets out.
+Federated learning is the standard answer to the second constraint. In
+\textsc{FedAvg} \citep{mcmahan2017fedavg} every client trains on its own data
+and sends model parameters to a server, which averages them weighted by client
+sample count and sends the result back; raw observations never leave the machine
+that recorded them. It is the baseline every federated variant is measured
+against. Its known weakness is client heterogeneity, since averaging parameters
+fitted to systematically different distributions degrades the global model. On
+MoboFleet that does not bite, because the clients are close to identically
+distributed, as Section~\ref{sec:method-federated} sets out.
 
-\citet{ren2026fedrlmem} address these constraints with FedRLMem, an
-unsupervised federated representation-learning framework trained on fault-free
-operation alone. Following the graph-based modelling principle of GDN
-\citep{deng2021gdn}, each client learns node-wise latent representations and
-maintains a discrete prototype memory of recurring operating states;
-cross-client prototype alignment constructs a shared fleet memory without
-exchanging raw data or sample-level embeddings. Faults are detected from three
-complementary signals (feature deviation, prediction deviation and joint
-deviation) and the first two support localization. On MoboFleet the method
-reaches an AUROC of $0.954$ and AUPRC of $0.984$.
+\citet{ren2026fedrlmem} tackle these constraints with FedRLMem, an unsupervised
+federated representation-learning framework trained on fault-free operation
+alone. Following the graph-based modelling principle of GDN \citep{deng2021gdn},
+each client learns node-wise latent representations and keeps a discrete
+prototype memory of recurring operating states. Aligning prototypes across
+clients builds a shared fleet memory without exchanging raw data or sample-level
+embeddings. Faults are detected from three signals, feature deviation,
+prediction deviation and joint deviation, and the first two also support
+localization. On MoboFleet the method reaches an AUROC of $0.954$ and AUPRC of
+$0.984$.
 
-Their localization results are directly relevant to this thesis. Top-3 accuracy
-exceeds \SI{94}{\percent} for every fault, but Top-1 ranges from \SI{97.0}{\percent}
-for load dragging down to \SI{46.0}{\percent} for the thumbtack fault. The
-authors attribute this gap to faults that \enquote{affect several measurements
+Their localization results bear directly on this thesis. Top-3 accuracy is above
+\SI{94}{\percent} for every fault, but Top-1 runs from \SI{97.0}{\percent} for
+load dragging down to \SI{46.0}{\percent} for the thumbtack fault. The authors
+put the gap down to faults that \enquote{affect several measurements
 simultaneously, making a single dominant feature less evident}, and they report
-a hypergeometric random baseline alongside their scores. The weakness of Top-1
-under distributed fault signatures is therefore already documented in the source
-of the dataset; the contribution of Chapter~\ref{ch:results} is a sharper
-instance of the same phenomenon, in which a method attains \emph{perfect} Top-1
-accuracy while discriminating between faults not at all.
+a hypergeometric random baseline next to their scores. So the weakness of Top-1
+under distributed fault signatures is already on record in the source of the
+dataset. What Chapter~\ref{ch:results} adds is a sharper instance of it, where a
+method hits \emph{perfect} Top-1 accuracy and still does not discriminate
+between faults at all.
 
-Two differences from the present study must be stated. FedRLMem is unsupervised
-and trains without fault labels, whereas the classifier used here is supervised;
-and FedRLMem's localization emerges from the detection mechanism itself, whereas
-this thesis applies post-hoc attribution to an independently trained model. The
-two are complementary rather than competing, and any quantitative comparison
-should be read as indicative rather than like-for-like.
+Two differences from the present study should be noted. FedRLMem is unsupervised
+and trains without fault labels, while the classifier used here is supervised.
+And FedRLMem's localization comes out of the detection mechanism itself, while
+this thesis applies post-hoc attribution to a model trained independently. The
+two complement each other, and any number compared across them should be read as
+indicative, not like-for-like.
 
 \section{Evaluating Explanations}
 \label{sec:lit-eval}
 
 \subsection{Perturbation Proxies and Their Circularity}
 
-The prevailing evaluation strategy removes or corrupts the features an
-explanation ranks highest and measures the resulting degradation in model
-output. Variants are numerous (deletion and insertion curves, area over the
-perturbation curve, sufficiency and comprehensiveness) but they share a
-structure: the model supplies both the prediction being explained and the
-yardstick by which the explanation is judged.
+The usual evaluation takes the features an explanation ranked highest, removes
+or corrupts them, and measures how far the model's output degrades. There are
+many variants (deletion and insertion curves, area over the perturbation curve,
+sufficiency and comprehensiveness) and one shared structure: the model supplies
+the prediction being explained and also the yardstick the explanation is judged
+by.
 
-The difficulty is that this measures the model's sensitivity rather than the
-explanation's correctness. A method can score highly while identifying a sensor
-with no physical relationship to the fault, provided the model happens to be
-sensitive to that sensor. If the model has learned a spurious correlation, a
-faithful explanation will report it, and a perturbation proxy will reward the
-report. Nothing in the procedure can distinguish a correct explanation of a
-flawed model from a flawed explanation.
+The trouble is that this measures how sensitive the model is, not whether the
+explanation is right. A method can score well while naming a sensor with no
+physical connection to the fault, so long as the model happens to be sensitive
+to it. If the model learned a spurious correlation, a faithful explanation will
+report that correlation and a perturbation proxy will reward the report. Nothing
+in the procedure separates a correct explanation of a flawed model from a flawed
+explanation.
 
-In the time-series setting an additional problem arises. Perturbing a single
-timestep leaves its correlated neighbours intact, so the model's output barely
-moves; the perturbation has not removed the information it was intended to
-remove. This is the same observation \citet{leung2023temporal} make about
-attribution itself, applied to evaluation.
+Time series add a second problem. Perturb one timestep and its correlated
+neighbours stay intact, so the output barely moves; the perturbation did not
+remove the information it was meant to remove. That is the observation
+\citet{leung2023temporal} make about attribution, applied to evaluation instead.
 
 \subsection{Synthetic Ground Truth}
 
-An alternative constructs data in which the informative features are known by
-design. This removes the circularity, but substitutes a different difficulty:
-synthetic generators embed assumptions (sparsity, independence, a specific
-noise structure) and those are frequently the very assumptions whose violation
-makes real attribution hard. Strong performance on synthetic benchmarks
-therefore transfers uncertainly.
+Another route builds data where the informative features are known by design.
+The circularity goes away and a different problem arrives: synthetic generators
+bake in assumptions (sparsity, independence, a particular noise structure), and
+those tend to be the very assumptions whose violation makes attribution hard on
+real data. Doing well on a synthetic benchmark therefore says little about doing
+well elsewhere.
 
 \subsection{Physically Grounded Ground Truth}
 
-A third option, used in this thesis, is available when faults are induced
-deliberately. Jamming a caster wheel, adding a known load or disturbing a drive
-cable perturbs a set of sensors that follows from the mechanics of the machine.
-That set is known independently of any model and independently of the recorded
-data, which makes it usable as a reference standard in a way neither proxy
-affords.
+A third option is open when faults are induced on purpose, and it is the one
+this thesis uses. Jamming a caster wheel, adding a known load or disturbing a
+drive cable perturbs a set of sensors that follows from the mechanics of the
+machine. That set is known without reference to any model and without reference
+to the recorded data, which makes it a reference standard in a way neither proxy
+manages.
 
-The MoboFleet metadata records such a domain for each fault type, declared by the
-experimenters who induced the faults. This permits the localization measures
-defined in Section~\ref{sec:method-eval}. One caveat must accompany it, and is
-examined quantitatively in Chapter~\ref{ch:results}: the declared domains are
-broad, spanning 7 to 10 of 26 channels, so an uninformative method already
-achieves a substantial hit rate. Any score computed against them must therefore
-be reported alongside a random baseline.
+The MoboFleet metadata records such a domain for every fault type, declared by
+the experimenters who induced the faults. That is what makes the localization
+measures of Section~\ref{sec:method-eval} possible. One caveat goes with it, and
+Chapter~\ref{ch:results} examines it quantitatively: the declared domains are
+broad, spanning 7 to 10 of 26 channels, so an uninformative method already gets
+a substantial hit rate. Any score computed against them has to be reported next
+to a random baseline.
 
 \section{Research Gap}
 \label{sec:lit-gap}
 
-Three gaps emerge from this review.
+Three gaps come out of this review.
 
 \emph{Domain.} Sequence-aware attribution methods have been validated on
 clinical, financial and synthetic data. Whether their conclusions hold for
-industrial robot telemetry, with different sampling rates, correlation structure
-and failure physics, is untested.
+industrial robot telemetry, with its different sampling rate, correlation
+structure and failure physics, is untested.
 
-\emph{Evaluation.} Attribution for time series is assessed predominantly by
-perturbation proxies whose circularity is acknowledged but rarely avoided.
-Physically induced faults permit a stronger standard that has not been
-systematically exploited.
+\emph{Evaluation.} Attribution for time series is judged mostly by perturbation
+proxies whose circularity gets acknowledged and rarely avoided. Physically
+induced faults allow a stronger standard that nobody has used systematically.
 
-\emph{Comparison under controlled conditions.} Published comparisons typically
+\emph{Comparison under controlled conditions.} Published comparisons usually
 evaluate methods on different models, datasets or preprocessing pipelines, which
-confounds the method with its setting. Explaining one identically trained model
-with several methods isolates the method as the variable of interest.
+tangles the method up with its setting. Explaining one identically trained model
+with several methods leaves the method as the only thing that varies.
 
-This thesis addresses all three: four attribution methods, one classifier, one
-real robot fleet, and ground truth drawn from the physics of the induced faults
-rather than from the model's own sensitivity.
+This thesis takes on all three: four attribution methods, one classifier, one
+real robot fleet, and ground truth taken from the physics of the induced faults
+instead of the model's own sensitivity.

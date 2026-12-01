@@ -27,8 +27,8 @@ all. Its top-1 localization accuracy is still perfect, because the sensor it
 always picks sits inside every declared fault domain.
 
 Windowed SHAP narrows the cause. It is the same algorithm on the same model, the
-same test data and the same explained windows; the only change is that the sixty
-timesteps enter in six blocks. Over five estimator seeds that more than halves
+same test data and the same explained windows, with the sixty timesteps entering
+in six blocks instead of one at a time. Over five estimator seeds that more than halves
 the cross-class rank correlation, from $0.524 \pm 0.091$ to $0.202 \pm 0.077$,
 and lifts the count of distinct leading sensors from $1.0 \pm 0.0$ to
 $2.4 \pm 0.8$, at twenty-five times less compute. So the problem is in how the

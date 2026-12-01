@@ -39,12 +39,16 @@ failure class, consistent with published results.
   \end{tabular}
 \end{table}
 
-Both methods place corrected fan speed first, and both include HPC outlet
+Table~\ref{tab:cmapss-ranking} lists the five highest-ranked sensors under
+\kernelshap{} and \timeshap{}. Both methods place corrected fan speed first,
+and both include HPC outlet
 static pressure and the fuel-flow ratio among their leading channels, all
 plausible indicators of compressor degradation, which supports the correctness
 of the implementation. They disagree on two of five positions: \timeshap{}
 promotes HPT coolant bleed and physical fan speed, quantities whose diagnostic
 value lies in their trend across cycles rather than instantaneous magnitude.
+Attribution over the window itself concentrates in the most recent cycles, as
+Figure~\ref{fig:cmapss-temporal} shows.
 
 \begin{figure}[htbp]
   \centering
@@ -178,7 +182,8 @@ Equation~\eqref{eq:random-baseline} stated for each fault.
   \end{tabular}
 \end{table}
 
-The two measures disagree. On top-1 accuracy \kernelshap{}, windowed SHAP and
+The two measures disagree, as Table~\ref{tab:localization-summary} makes plain.
+On top-1 accuracy \kernelshap{}, windowed SHAP and
 \timeshap{} are indistinguishable at $1.00$, while the perturbation method
 reaches only $0.50$. On precision@5 the ordering changes: \timeshap{} leads at
 $0.65$, windowed SHAP and the perturbation method follow at $0.60$, and flat
@@ -192,6 +197,8 @@ Random selection already achieves $0.68$ at $k=3$; a method scoring $1.00$ has
 improved on chance by less than a third of the available range. Precision@5 is
 more discriminating because it rewards populating the ranking with domain
 channels rather than landing a single hit.
+Figure~\ref{fig:localization-precision} breaks precision@$k$ down by fault and
+method against that baseline.
 
 \begin{figure}[htbp]
   \centering
@@ -324,6 +331,13 @@ itself is not an artefact of a single estimate: flat \kernelshap{} returned one
 leading channel for all five classes in every one of the five seeds, with zero
 variance.
 
+Figure~\ref{fig:partition-features} shows the per-class attributions from the
+windowed variant, which can be read against the flat ones in
+Figure~\ref{fig:kernelshap-features}. Grouping also makes temporal attribution
+available at block resolution, shown in
+Figure~\ref{fig:partition-temporal}, which the flat variant cannot produce at
+all.
+
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{robo_fleet/partitionshap_feature_importance.png}
@@ -348,6 +362,7 @@ single ranking and returns it regardless of which class it has been asked to
 explain. Figures~\ref{fig:kernelshap-features} and~\ref{fig:winit-features} show
 this directly: the leading bar is identical in all five panels for
 \kernelshap{}, whereas the panels differ for the perturbation method.
+Figure~\ref{fig:timeshap-features} adds \timeshap{} to the same comparison.
 
 \begin{figure}[htbp]
   \centering
@@ -668,20 +683,21 @@ recording, because the failure it exhibits is invisible to ordinary model
 diagnostics.
 
 In an initial configuration the classifier reached \SI{91}{\percent} accuracy
-on training data but only \SI{23}{\percent} on the held-out split (below the
+on training data but only \SI{23}{\percent} on the held-out split, below the
 majority-class rate. Two causes were identified. Twelve of the 62 channels
 were cumulative quantities (encoder counts, integrated odometry, absolute
 position) which increase monotonically through a recording and therefore
 encode \emph{when} a window was captured; since fault episodes were unevenly
 distributed, this alone sufficed to classify them. Separately, the split held
 out the final portion of the recording, and because battery charge drains
-monotonically, late fault-free windows resembled no training example) while
+monotonically, late fault-free windows resembled no training example, while
 one fault class, occurring only early, was absent from the held-out portion
 entirely.
 
 Removing the cumulative channels and replacing the temporal split with a
 stratified one raised held-out accuracy to \SI{96}{\percent}, with no change to
-architecture, optimiser or training schedule.
+architecture, optimiser or training schedule. Table~\ref{tab:leakage} sets the
+two configurations side by side.
 
 \begin{table}[htbp]
   \centering
@@ -710,11 +726,11 @@ the attributions pointed at. Here the explanation \emph{was} the diagnostic.
 After correction the inferred domains of Equation~\eqref{eq:cohens-d} became
 interpretable and the methods separated, the perturbation method reaching
 top-1 of $1.00$ against $0.00$ for \kernelshap{} with a random baseline of
-$0.07$. These are not comparable with the MoboFleet figures (the ground truth
-is inferred rather than declared, and the domains are far narrower (one to
-five channels of 50 against seven to ten of 26, hence the fourfold difference
-in random baseline)) and are reported for completeness rather than as
-confirmation.
+$0.07$. These figures are not comparable with the MoboFleet ones: the ground
+truth here is inferred rather than declared, and the domains are far narrower,
+one to five channels of 50 against seven to ten of 26, which is why the random
+baselines differ by a factor of four. They are reported for completeness, not
+as confirmation.
 
 MoboFleet's channels are kinematic and actuation only, so this failure mode
 does not arise there. The recommendation generalises nonetheless: for robot

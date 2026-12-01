@@ -9,6 +9,8 @@ consequential. Section~\ref{sec:method-model} specifies the classifier.
 Section~\ref{sec:method-methods} details each attribution method as implemented
 here, stating explicitly where an implementation departs from its published
 description. Section~\ref{sec:method-eval} defines the evaluation measures.
+Library versions, the repository layout and the seeds needed to reproduce the
+results are collected in Appendix~\ref{app:implementation}.
 
 \section{Datasets}
 \label{sec:method-data}
@@ -161,9 +163,10 @@ Section~\ref{sec:conclusion-limitations}.
   \end{tabular}
 \end{table}
 
-The channel set contains no cumulative quantities, no encoder counts, no
-integrated odometry, no absolute position. The significance of that choice
-becomes apparent in Section~\ref{sec:results-leakage}.
+Table~\ref{tab:mobofleet-channels} groups the 26 channels by subsystem. The set
+contains no cumulative quantities, no encoder counts, no integrated odometry, no
+absolute position. The significance of that choice becomes apparent in
+Section~\ref{sec:results-leakage}.
 
 \begin{table}[htbp]
   \centering
@@ -184,7 +187,8 @@ becomes apparent in Section~\ref{sec:results-leakage}.
   \end{tabular}
 \end{table}
 
-Class balance is favourable relative to the preliminary dataset: the fault-free
+Class balance, set out in Table~\ref{tab:mobofleet-classes}, is favourable
+relative to the preliminary dataset: the fault-free
 class is roughly twice the size of each fault class, and the fault classes are
 comparable to one another, so class weighting is a mild correction rather than a
 structural necessity.
@@ -377,6 +381,9 @@ variant of Section~\ref{sec:method-windowed} uses the per-channel training mean,
 which is $F = 26$ scalars and an aggregate of exactly the kind federated
 averaging already computes.
 
+Appendix~\ref{app:fedavg} records the full federated configuration, including
+the round count, the local epoch count and the optimiser state handling.
+
 No raw window is transmitted at any point. This is a consequence of the
 baseline chosen, not a general property of Shapley attribution: a
 configuration whose background is drawn from real samples (as the flat
@@ -452,10 +459,15 @@ sample-to-unit ratio by more than two orders of magnitude. Second, because
 each unit carries a block index, summing attributions over channels yields a
 \emph{temporal} profile, something flat \kernelshap{} cannot produce at all.
 
-The method is identical to flat \kernelshap{} in every other respect: same
-library, same solver, same baseline, same model. Any difference in behaviour is
-therefore attributable to the grouping alone, which is what makes this a
-controlled test rather than merely a fourth method.
+The method uses the same library, the same solver and the same trained model as
+flat \kernelshap{}, and it is applied to the same test data and the same
+explained windows. Two things do change alongside the grouping, and they are
+stated here because Section~\ref{sec:results-windowed} has to interpret them.
+The coalition budget is 512 against 60. And the baseline differs: absent units
+take the per-channel training mean, where the flat configuration imputes from
+forty sampled training windows. So the comparison tests the representation
+handed to the method, not the grouping in isolation. The matched run that would
+separate the three is set out in Section~\ref{sec:future}.
 
 \subsection{TimeSHAP}
 \label{sec:method-timeshap}
@@ -646,4 +658,5 @@ centralised model and three for the federated one.
 
 This protocol was not applied to \timeshap{} or to the perturbation method,
 which are reported from single runs; comparisons involving them should be read
-accordingly.
+accordingly. Appendix~\ref{app:seeds} lists the per-seed values behind every
+mean reported in Chapter~\ref{ch:results}.
