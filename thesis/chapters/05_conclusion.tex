@@ -151,6 +151,16 @@ windowed SHAP at $0.56 \pm 0.02$, since the difference is within the spread
 observed for a method that was repeated. The contrast that survives is between
 flat \kernelshap{} and everything else.
 
+\paragraph{The federated check covers two of the four methods.} Only the two
+\kernelshap{} variants were applied to the federated model, because the claim
+being tested concerns them: flat \kernelshap{} shows whether the discrimination
+failure survives a change of training regime, and windowed SHAP shows whether
+the remedy still works. \timeshap{} and the perturbation method were run on the
+centralised model alone. Since neither was repeated over estimator seeds even
+there, a federated single run could not have been compared against a
+centralised single run with any confidence. Whether they behave the same way
+under federated averaging is therefore untested.
+
 \paragraph{Grouping, conditioning and baseline are confounded.} The windowed
 configuration changes the coalition unit, the sample-to-unit ratio and the
 background simultaneously, so Section~\ref{sec:results-windowed} cannot
