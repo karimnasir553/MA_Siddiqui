@@ -467,8 +467,8 @@ Table~\ref{tab:fedcost} records both.
 
 \begin{table}[htbp]
   \centering
-  \caption[Communication and attribution cost]{What crosses the network during
-           federated training and subsequent explanation, and what each
+  \caption[Communication and attribution cost]{What would cross the network
+           during federated training and subsequent explanation, and what each
            attribution method costs to compute. Runtimes are for thirty
            explained windows on one CPU and exclude repeats during which the
            machine was shared.}
@@ -761,9 +761,8 @@ episode, before explanations are interpreted.
     \SI{2.1}{\percent} of accuracy and leaves the attribution behaviour
     unchanged, so the failure does not depend on having pooled the data.
   \item Beyond the model, explanation required twenty-six channel means to
-    cross the network and no raw sensor window at any point. Windowed SHAP is
-    at least 
-um{25} times faster than the flat variant.
+    leave the clients and no raw sensor window at any point. Windowed SHAP is
+    at least \num{25} times faster than the flat variant.
   \item Top-$k$ localization is shown to be weak for broad, overlapping
     domains: a method ignoring the class entirely achieves perfect top-1
     accuracy.

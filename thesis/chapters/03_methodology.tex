@@ -366,7 +366,15 @@ optimisation differs. Training ran for $R = 50$ rounds with $E = 2$ local
 epochs. The held-out test set is the same one used for the centralised model, so
 detection figures are directly comparable.
 
-\subsubsection{What Crosses the Network}
+The four clients are simulated within a single process, as is usual for
+evaluating federated optimisation. Each client holds only its own windows and
+the averaging step reads nothing but returned parameters, so the partition and
+the learning are faithful to the distributed setting. No network transport is
+involved, which means the communication volumes reported in
+Section~\ref{sec:results-federated} are computed from the parameter count and
+the round schedule rather than measured on a link.
+
+\subsubsection{What Would Cross the Network}
 
 Because the disclosure cost of explaining a federated model is part of what this
 thesis examines, every quantity that leaves a client is recorded rather than
