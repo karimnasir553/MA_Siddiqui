@@ -493,6 +493,8 @@ Table~\ref{tab:fedcost} records both.
     \multicolumn{2}{l}{\emph{Attribution runtime, 30 windows}} \\
     Flat \kernelshap{}                       & $\geq \SI{263}{\second}$ \\
     Windowed SHAP                            & $\mathbf{\SI{10.4}{\second}}$ \\
+    \timeshap{}                              & \SI{12.3}{\second} \\
+    \quad of which pruning                   & \SI{10.0}{\second} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -511,12 +513,21 @@ clients would not share it.
 The cost comparison points the same way as
 Section~\ref{sec:results-windowed}. Flat \kernelshap{} is at least
 \num{25} times slower than the windowed variant on the same model and the same
-windows. Three factors compound: the flat configuration imputes from forty
+windows. Two factors compound: the flat configuration imputes from forty
 background windows rather than one, requiring forty model evaluations per
 coalition instead of one; and it solves a $60 \times 1560$ system by
 pseudoinverse per instance and class, against a well-determined
 $512 \times 156$ system. Grouping is not a trade of accuracy against cost. On
 this data it improves both.
+
+\timeshap{} sits with the windowed variant at \SI{12.3}{\second} for the same
+thirty windows, and its cost divides unevenly. Pruning accounts for
+\SI{10.0}{\second} of that and the Shapley estimation for \SI{2.4}{\second},
+because pruning retains only 21.1 of the 60 timesteps on average and the
+coalition game is then played on the remainder. Searching for the cut-off costs
+more than the attribution it enables. The pruning routine also reported failure
+to reduce the sequence on five of the thirty windows, which were explained at
+full length.
 
 \section{Why Top-$k$ Misleads Here}
 \label{sec:results-metric}

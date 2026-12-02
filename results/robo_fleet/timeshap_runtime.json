@@ -1,0 +1,17 @@
+{
+  "method": "timeshap",
+  "model": "central",
+  "weights": "lstm_weights.pth",
+  "windows_explained": 30,
+  "windows_ok": 30,
+  "windows_failed": 0,
+  "nsamples": 100,
+  "pruning_tol": 0.025,
+  "total_seconds": 12.314854145050049,
+  "pruning_seconds": 9.959167003631592,
+  "local_feat_seconds": 2.355687141418457,
+  "seconds_per_window_mean": 0.41049513816833494,
+  "seconds_per_window_sd": 0.037485343913570085,
+  "mean_kept_timesteps": 21.133333333333333,
+  "window_length": 60
+}
