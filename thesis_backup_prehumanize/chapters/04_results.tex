@@ -1,0 +1,757 @@
+﻿\chapter{Results}
+\label{ch:results}
+
+This chapter reports the experimental findings. Section~\ref{sec:results-cmapss}
+establishes that the implementation behaves sensibly on an established
+benchmark. Sections~\ref{sec:results-detection} to~\ref{sec:results-temporal}
+present the substantive results on MoboFleet: detection performance,
+localization against declared fault domains, the discrimination failure that
+constitutes the central finding, the metric weakness it exposes, agreement
+between methods, and temporal attribution.
+Section~\ref{sec:results-leakage} reports the preprocessing findings obtained
+from the preliminary dataset.
+
+\section{Validation on CMAPSS}
+\label{sec:results-cmapss}
+
+Before applying the methods to robot data, the implementation was exercised on
+CMAPSS FD001, where the failure mechanism --- high-pressure compressor
+degradation --- is documented and the expected sensor signature therefore known
+qualitatively. A classifier on 30-cycle windows of the 15 active channels
+reaches \SI{99}{\percent} accuracy with recall above \SI{75}{\percent} on the
+failure class, consistent with published results.
+
+\begin{table}[htbp]
+  \centering
+  \caption[CMAPSS sensor rankings]{Highest-ranked CMAPSS sensors under two
+           methods. Three of five are shared.}
+  \label{tab:cmapss-ranking}
+  \begin{tabular}{clll}
+    \toprule
+    Rank & \kernelshap{} & \timeshap{} & Physical quantity \\
+    \midrule
+    1 & \texttt{sensor\_13} & \texttt{sensor\_13} & NRf, corrected fan speed \\
+    2 & \texttt{sensor\_11} & \texttt{sensor\_20} & Ps30 / W31 \\
+    3 & \texttt{sensor\_12} & \texttt{sensor\_8}  & phi / Nf \\
+    4 & \texttt{sensor\_2}  & \texttt{sensor\_12} & T24 / phi \\
+    5 & \texttt{sensor\_7}  & \texttt{sensor\_11} & P30 / Ps30 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Both methods place corrected fan speed first, and both include HPC outlet
+static pressure and the fuel-flow ratio among their leading channels --- all
+plausible indicators of compressor degradation, which supports the correctness
+of the implementation. They disagree on two of five positions: \timeshap{}
+promotes HPT coolant bleed and physical fan speed, quantities whose diagnostic
+value lies in their trend across cycles rather than instantaneous magnitude.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{cmapss/lstm_temporal_importance.png}
+  \caption[CMAPSS temporal importance]{Attribution across the 30 cycles of a
+           CMAPSS window. Importance concentrates in the most recent cycles.}
+  \label{fig:cmapss-temporal}
+\end{figure}
+
+Two caveats limit what this establishes. CMAPSS provides no ground truth about
+which sensors a fault \emph{should} implicate, so agreement with expectation is
+a plausibility check, not a measurement. And with one degradation mode it
+cannot test what matters most on robot data --- whether a method distinguishes
+between \emph{different} faults. That requires multi-class data with declared
+domains, which MoboFleet supplies.
+
+\section{Detection Performance on MoboFleet}
+\label{sec:results-detection}
+
+Table~\ref{tab:detection} reports per-class detection performance on the 1\,966
+held-out MoboFleet windows. Overall accuracy is \SI{97.4}{\percent}, macro $F_1$
+is $0.972$ and macro AUROC is $0.999$.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Detection performance on MoboFleet]{Detection performance on the
+           held-out MoboFleet split, one-versus-rest.}
+  \label{tab:detection}
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    Class & Support & Precision & Recall & $F_1$ & AUROC & AUPRC \\
+    \midrule
+    \texttt{normal}              & 625 & 0.993 & 0.978 & 0.985 & 1.000 & 0.999 \\
+    \texttt{caster\_wheel\_jam}   & 335 & 0.979 & 0.964 & 0.971 & 0.999 & 0.997 \\
+    \texttt{added\_load\_2.5kg}   & 348 & 0.983 & 0.971 & 0.977 & 0.999 & 0.997 \\
+    \texttt{drive\_wheel\_cable}  & 344 & 0.951 & 0.965 & 0.958 & 0.999 & 0.996 \\
+    \texttt{thumbtack\_fault}     & 314 & 0.948 & 0.990 & 0.969 & 1.000 & 0.998 \\
+    \midrule
+    Macro average & 1\,966 & 0.971 & 0.974 & 0.972 & 0.999 & 0.997 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.65\textwidth]{robo_fleet/confusion_matrix.png}
+  \caption[MoboFleet confusion matrix]{Confusion matrix on the held-out
+           MoboFleet split. Off-diagonal mass is small and distributed.}
+  \label{fig:confusion}
+\end{figure}
+
+All five classes are detected reliably. The weakest, \texttt{drive\_wheel\_cable}
+at $F_1 = 0.958$, remains well separated; the confusion matrix
+(Figure~\ref{fig:confusion}) shows no systematic confusion between any pair.
+AUROC exceeds $0.997$ for every class, indicating that the classifier's ranking
+of windows by class probability is near-perfect irrespective of the decision
+threshold.
+
+This answers RQ1 affirmatively. More consequentially for what follows, it
+establishes that the classifier has learned representations that separate the
+fault types. Any subsequent failure to localize a fault can therefore be
+attributed to the attribution method rather than to a model that never
+distinguished the faults in the first place.
+
+\section{Fault Localization}
+\label{sec:results-localization}
+
+Table~\ref{tab:localization} reports localization against the declared domains
+of Table~\ref{tab:domains}, with the hypergeometric baseline of
+Equation~\eqref{eq:random-baseline} stated for each fault.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Fault localization accuracy]{Localization against declared mechanical
+           domains. Top-$k$ is binary per fault; P@5 is the fraction of the five
+           highest-ranked channels lying inside the domain.}
+  \label{tab:localization}
+  \begin{tabular}{llrrrl}
+    \toprule
+    Fault & Method & Top-1 & Top-3 & P@5 & Highest-ranked channel \\
+    \midrule
+    \multirow{5}{*}{\texttt{caster\_wheel\_jam}}
+      & \kernelshap{}      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
+      & Windowed SHAP      & 1 & 1 & 0.60 & \texttt{pwm\_left} \\
+      & \timeshap{}        & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
+      & Following \winit{} & 0 & 0 & 0.20 & \texttt{velocity\_right} \\
+      & Random             & 0.27 & 0.63 & 0.27 & --- \\
+    \midrule
+    \multirow{5}{*}{\texttt{added\_load\_2.5kg}}
+      & \kernelshap{}      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
+      & Windowed SHAP      & 1 & 1 & 0.80 & \texttt{current\_ma\_left} \\
+      & \timeshap{}        & 1 & 1 & 0.60 & \texttt{current\_ma\_right} \\
+      & Following \winit{} & 0 & 1 & 0.80 & \texttt{odom\_orient\_x} \\
+      & Random             & 0.27 & 0.63 & 0.27 & --- \\
+    \midrule
+    \multirow{5}{*}{\texttt{drive\_wheel\_cable}}
+      & \kernelshap{}      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
+      & Windowed SHAP      & 1 & 1 & 0.60 & \texttt{current\_ma\_left} \\
+      & \timeshap{}        & 1 & 1 & 0.80 & \texttt{current\_ma\_left} \\
+      & Following \winit{} & 1 & 1 & 0.60 & \texttt{pwm\_right} \\
+      & Random             & 0.31 & 0.69 & 0.31 & --- \\
+    \midrule
+    \multirow{5}{*}{\texttt{thumbtack\_fault}}
+      & \kernelshap{}      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
+      & Windowed SHAP      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
+      & \timeshap{}        & 1 & 1 & 0.80 & \texttt{pwm\_right} \\
+      & Following \winit{} & 1 & 1 & 0.80 & \texttt{imu\_angvel\_x} \\
+      & Random             & 0.38 & 0.78 & 0.38 & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Localization summary]{Localization averaged over the four fault
+           types. The first three rows are SHAP methods; the fourth is the
+           non-Shapley perturbation baseline.}
+  \label{tab:localization-summary}
+  \begin{tabular}{lrrr}
+    \toprule
+    Method & Top-1 & Top-3 & P@5 \\
+    \midrule
+    \timeshap{}         & 1.00 & 1.00 & \textbf{0.65} \\
+    Windowed SHAP       & 1.00 & 1.00 & 0.60 \\
+    \kernelshap{}       & 1.00 & 1.00 & 0.40 \\
+    \midrule
+    Following \winit{}  & 0.50 & 0.75 & 0.60 \\
+    \midrule
+    Random baseline     & 0.31 & 0.68 & 0.31 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The two measures disagree. On top-1 accuracy \kernelshap{}, windowed SHAP and
+\timeshap{} are indistinguishable at $1.00$, while the perturbation method
+reaches only $0.50$. On precision@5 the ordering changes: \timeshap{} leads at
+$0.65$, windowed SHAP and the perturbation method follow at $0.60$, and flat
+\kernelshap{} trails at $0.40$ --- barely above the random baseline of $0.31$.
+These per-fault figures are single estimation runs; the repeated measurements
+of Section~\ref{sec:results-windowed} place flat \kernelshap{} at
+$0.48 \pm 0.04$ and windowed SHAP at $0.56 \pm 0.02$.
+
+Note also how little room top-$k$ leaves for a method to demonstrate skill.
+Random selection already achieves $0.68$ at $k=3$; a method scoring $1.00$ has
+improved on chance by less than a third of the available range. Precision@5 is
+more discriminating because it rewards populating the ranking with domain
+channels rather than landing a single hit.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/localization_precision.png}
+  \caption[Localization precision by fault]{Precision@$k$ by method for each
+           fault. The dashed line marks the random baseline $g/F$.}
+  \label{fig:localization-precision}
+\end{figure}
+
+\section{A Failure of Discrimination}
+\label{sec:results-discrimination}
+
+The final column of Table~\ref{tab:localization} reveals what the aggregate
+scores conceal. \kernelshap{} names \texttt{wheel\_status\_pwm\_right} as the
+most important channel for \emph{every} fault --- and, extending the analysis to
+the fault-free class, for \texttt{normal} as well.
+
+Table~\ref{tab:discrimination} quantifies this using the diagnostics of
+Section~\ref{sec:method-discrimination}.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Class discrimination]{Class discrimination across the five classes. A
+           method insensitive to the class being explained yields one distinct
+           leader and high cross-class correlation. The two \kernelshap{}
+           variants are reported as mean and standard deviation over five
+           estimator seeds. Rows marked $^\dagger$ are single runs, since those
+           methods were not repeated.}
+  \label{tab:discrimination}
+  \begin{tabular}{lcc}
+    \toprule
+    Method & Distinct leading channels & Mean cross-class $\rho$ \\
+    \midrule
+    Windowed SHAP        & $2.4 \pm 0.8$ & $\mathbf{0.202 \pm 0.077}$ \\
+    Following \winit{}$^\dagger$ & 4 / 5 & 0.322 \\
+    \timeshap{}$^\dagger$        & 3 / 5 & 0.285 \\
+    \kernelshap{}         & $\mathbf{1.0 \pm 0.0}$ & $0.524 \pm 0.091$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\kernelshap{} produces one distinct leading channel across five classes; every
+other method produces two to four. The Spearman correlation tells the same
+story from the other direction: \kernelshap{}'s per-class attribution vectors
+are the most mutually similar, roughly double the figure for any other method.
+
+The figures in Table~\ref{tab:discrimination} come from a single estimation run
+per method. \kernelshap{} is estimated here from 60 coalitions over 1560 units,
+an under-determined system that the solver closes with a pseudoinverse, so
+individual values carry appreciable sampling variance.
+Section~\ref{sec:results-windowed} therefore repeats the two \kernelshap{}
+variants over several estimator seeds and reports dispersion; the ordering
+between methods is stable, but the exact values are not.
+
+\subsection{Grouping Repairs the Failure}
+\label{sec:results-windowed}
+
+The windowed SHAP row of Table~\ref{tab:discrimination} points to the cause.
+Windowed SHAP and flat \kernelshap{} are the same method from the same library,
+applied to the same model, the same test data and the same thirty explained
+windows, with the same solver and the same regularisation setting. They differ
+in three respects, listed in Table~\ref{tab:grouping}: the coalition unit, the
+number of coalitions sampled, and the background against which absent units are
+imputed. Only the first is the manipulation of interest, and this section closes
+by stating what the other two leave unresolved.
+
+Because flat estimation proved unstable, both variants were repeated over five
+estimator seeds with the model, the explained windows and the background held
+fixed, so that the only quantity varying within a column is \kernelshap{}'s own
+coalition sampling. Table~\ref{tab:grouping} reports mean and standard deviation
+over those repeats. Grouping lowers the cross-class correlation by roughly a
+factor of two and raises the count of distinct leading channels from one to
+between two and three; the separation in $\rho$ exceeds the spread of either
+column.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Effect of grouping timesteps]{Flat against windowed \kernelshap{} on
+           an identical model, test set and set of thirty explained windows.
+           Results are mean and standard deviation over five estimator seeds.
+           Runtimes exclude repeats during which the machine was shared, so the
+           flat figure is a lower bound.}
+  \label{tab:grouping}
+  \begin{tabular}{lcc}
+    \toprule
+                              & Flat \kernelshap{} & Windowed SHAP \\
+    \midrule
+    \multicolumn{3}{l}{\emph{Configuration}} \\
+    Coalition units           & 1560 & 156 \\
+    Coalitions sampled        & 60 & 512 \\
+    Background                & 40 training windows & one mean window \\
+    \midrule
+    \multicolumn{3}{l}{\emph{Result, mean $\pm$ sd over five estimator seeds}} \\
+    Distinct leading channels & $1.0 \pm 0.0$ & $\mathbf{2.4 \pm 0.8}$ \\
+    Cross-class $\rho$        & $0.524 \pm 0.091$ & $\mathbf{0.202 \pm 0.077}$ \\
+    Precision@5               & $0.48 \pm 0.04$ & $\mathbf{0.56 \pm 0.02}$ \\
+    \midrule
+    \multicolumn{3}{l}{\emph{Cost and capability}} \\
+    Runtime, 30 windows       & $\geq \SI{263}{\second}$ & $\mathbf{\SI{10.4}{\second}}$ \\
+    Temporal attribution      & not possible & \textbf{yes}, at block resolution \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+This sharpens the observation of Section~\ref{sec:results-discrimination}. The
+failure of flat \kernelshap{} is not a property of Shapley attribution, nor of
+\kernelshap{} as an algorithm, since the windowed variant is the same algorithm
+from the same library and does not exhibit it. What distinguishes the two is how
+the input is presented to the method.
+
+Three mechanisms plausibly contribute, and the present experiment does not
+separate them. Grouping eliminates the recoverability problem identified by
+\citet{leung2023temporal}: masking a single cell leaves its neighbours intact, so
+the model recovers the withheld information and the cell appears unimportant,
+whereas masking a whole block removes it genuinely. Grouping also improves the
+estimation problem, since 512 coalitions over 156 units is a far better
+determined system than 60 over 1560 --- and the dispersion in
+Table~\ref{tab:grouping} shows that the flat estimate is indeed the noisier of
+the two. Finally, the two configurations impute absent units differently, the
+flat variant from forty training windows and the windowed variant from a single
+mean window, and a baseline is known to influence Shapley attributions in its
+own right \citep{aas2021explaining}.
+
+The conservative reading is therefore that the representation handed to the
+method governs the outcome, rather than that grouping alone does. Separating the
+three would require running the flat variant at a matched sample-to-unit ratio
+and a matched background, which is noted as further work in
+Section~\ref{sec:future}. What the repeats do establish is that the contrast
+itself is not an artefact of a single estimate: flat \kernelshap{} returned one
+leading channel for all five classes in every one of the five seeds, with zero
+variance.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/partitionshap_feature_importance.png}
+  \caption[Windowed SHAP attributions per class]{Windowed SHAP attributions.
+           Compare with Figure~\ref{fig:kernelshap-features}: the same method
+           with timesteps grouped into blocks now produces a distinct leading
+           channel for four of the five classes.}
+  \label{fig:partition-features}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{robo_fleet/partitionshap_temporal.png}
+  \caption[Windowed SHAP temporal attribution]{Temporal attribution from
+           windowed SHAP at block resolution. Flat \kernelshap{} cannot produce
+           this figure, since it retains no representation of ordering.}
+  \label{fig:partition-temporal}
+\end{figure}
+
+\kernelshap{} therefore does not discriminate between fault types. It computes a
+single ranking and returns it regardless of which class it has been asked to
+explain. Figures~\ref{fig:kernelshap-features} and~\ref{fig:winit-features} show
+this directly: the leading bar is identical in all five panels for
+\kernelshap{}, whereas the panels differ for the perturbation method.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/kernelshap_feature_importance.png}
+  \caption[KernelSHAP attributions per class]{\kernelshap{} attributions, one
+           panel per class. Green bars mark channels inside the declared fault
+           domain. The highest-ranked channel is \texttt{pwm\_right} in every
+           panel, including \texttt{normal}.}
+  \label{fig:kernelshap-features}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/winit_feature_importance.png}
+  \caption[Perturbation-method attributions per class]{Attributions from the
+           perturbation method following \winit{}, on the same model, same data
+           and same explained windows. Four of the five panels have a different
+           leading channel.}
+  \label{fig:winit-features}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/timeshap_feature_importance.png}
+  \caption[TimeSHAP attributions per class]{\timeshap{} attributions. Despite
+           estimating Shapley values by coalition sampling rather than masking,
+           the result resembles Figure~\ref{fig:winit-features} far more than
+           Figure~\ref{fig:kernelshap-features}.}
+  \label{fig:timeshap-features}
+\end{figure}
+
+\subsection{The Failure Persists Under Federated Training}
+\label{sec:results-federated}
+
+Section~\ref{sec:results-windowed} varies how the input is presented to the
+attribution method. This section varies how the model was obtained, leaving the
+attribution procedure untouched, and asks whether the failure is a property of
+the centralised training regime.
+
+The question is not incidental to the setting. A fleet of robots is the standard
+motivating case for federated learning: recordings sit on the machines that
+produced them, and the reason to train federated is that they need not be
+collected anywhere. The MoboFleet release is partitioned accordingly, with every
+window assigned to the robot that recorded it, and the analysis reported so far
+discards that partition and pools all \num{9828} windows. A model trained the way
+such a fleet would actually be deployed is therefore the more realistic object to
+explain, and if the attribution behaviour changed under that regime, the results
+of this chapter would not transfer to deployment.
+
+A second model was trained by federated averaging over the four robot clients as
+described in Section~\ref{sec:method-federated}, with the test set and the
+attribution settings held identical to those used throughout this chapter.
+Table~\ref{tab:federated} reports both.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Centralised against federated training]{Detection and attribution
+           under centralised and federated training. Attribution figures are
+           mean and standard deviation over estimator seeds, five for the
+           centralised model and three for the federated one. The test set,
+           explained windows and attribution settings are identical throughout.}
+  \label{tab:federated}
+  \begin{tabular}{lcc}
+    \toprule
+                                   & Centralised & FedAvg \\
+    \midrule
+    \multicolumn{3}{l}{\emph{Detection}} \\
+    Accuracy                       & \textbf{0.974} & 0.953 \\
+    Macro AUROC                    & \textbf{0.999} & 0.998 \\
+    \midrule
+    \multicolumn{3}{l}{\emph{Flat \kernelshap{}}} \\
+    Distinct leading channels      & $1.0 \pm 0.0$ & $1.0 \pm 0.0$ \\
+    Cross-class $\rho$             & $0.524 \pm 0.091$ & $0.472 \pm 0.109$ \\
+    Precision@5                    & $0.48 \pm 0.04$ & $0.48 \pm 0.02$ \\
+    \midrule
+    \multicolumn{3}{l}{\emph{Windowed SHAP}} \\
+    Distinct leading channels      & $2.4 \pm 0.8$ & $2.3 \pm 0.5$ \\
+    Cross-class $\rho$             & $0.202 \pm 0.077$ & $0.143 \pm 0.034$ \\
+    Precision@5                    & $0.56 \pm 0.02$ & $0.57 \pm 0.09$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Federated averaging costs \SI{2.1}{\percent} of accuracy and \num{0.001} of
+macro AUROC. The attribution behaviour is unchanged. Flat \kernelshap{} returned
+\texttt{wheel\_status\_pwm\_right} as the leading channel for all five classes,
+including \texttt{normal}, in every one of the eight estimation runs across both
+training regimes --- five centralised and three federated, with no exceptions and
+zero variance in the count of distinct leaders. Windowed SHAP lowers the
+cross-class correlation by a comparable factor under both regimes.
+
+The failure therefore does not depend on having pooled the data. It follows the
+representation handed to the attribution method, and it would appear in a
+deployed fleet exactly as it appears here.
+
+\subsection{Cost and Disclosure}
+\label{sec:results-fedcost}
+
+Two practical quantities follow from the federated setting, and
+Table~\ref{tab:fedcost} records both.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Communication and attribution cost]{What crosses the network during
+           federated training and subsequent explanation, and what each
+           attribution method costs to compute. Runtimes are for thirty
+           explained windows on one CPU and exclude repeats during which the
+           machine was shared.}
+  \label{tab:fedcost}
+  \begin{tabular}{lr}
+    \toprule
+    Quantity & Amount \\
+    \midrule
+    \multicolumn{2}{l}{\emph{Shared during training}} \\
+    Model parameters                         & \num{212613} \\
+    Weights per round, four clients, up and down & \SI{6.49}{\mega\byte} \\
+    Weights over 50 rounds                   & \SI{324.42}{\mega\byte} \\
+    Class counts, once                       & 20 values \\
+    \midrule
+    \multicolumn{2}{l}{\emph{Shared for explanation}} \\
+    Background channel means                 & 26 values \\
+    Per-class attribution vectors, if pooled & 26 values each \\
+    \midrule
+    \multicolumn{2}{l}{\emph{Never shared}} \\
+    Raw sensor windows                       & \textbf{none} \\
+    \midrule
+    \multicolumn{2}{l}{\emph{Attribution runtime, 30 windows}} \\
+    Flat \kernelshap{}                       & $\geq \SI{263}{\second}$ \\
+    Windowed SHAP                            & $\mathbf{\SI{10.4}{\second}}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The disclosure question has a narrow answer. Beyond the model itself, the only
+quantity explanation requires is the background against which absent coalition
+members are imputed, and the implementation here uses the per-channel training
+mean: twenty-six numbers, an aggregate of the kind federated averaging already
+computes. Against \SI{324}{\mega\byte} of model weights exchanged during
+training, the statistics that make explanation possible amount to \SI{184}{\byte}.
+No raw window leaves a client at any point, during training or during
+explanation. This is a property of the baseline chosen rather than of SHAP in
+general: a method requiring a background drawn from real samples of other
+clients would not share it.
+
+The cost comparison points the same way as
+Section~\ref{sec:results-windowed}. Flat \kernelshap{} is at least
+\num{25} times slower than the windowed variant on the same model and the same
+windows. Three factors compound: the flat configuration imputes from forty
+background windows rather than one, requiring forty model evaluations per
+coalition instead of one; and it solves a $60 \times 1560$ system by
+pseudoinverse per instance and class, against a well-determined
+$512 \times 156$ system. Grouping is not a trade of accuracy against cost. On
+this data it improves both.
+
+\section{Why Top-$k$ Misleads Here}
+\label{sec:results-metric}
+
+\kernelshap{} attains perfect top-1 localization while discriminating nothing.
+The explanation is arithmetic. \texttt{pwm\_right} belongs to all four declared
+domains, because every one of these faults loads the drivetrain and therefore
+implicates motor actuation. A method that names that channel unconditionally is
+scored correct on every fault.
+
+This is a property of the measure rather than of the method under test. Top-$k$
+localization asks whether a method's leading channels intersect a domain; it
+does not ask whether the method responded to the fault at all. Two conditions
+make the measure particularly weak here:
+
+\begin{enumerate}
+  \item \textbf{Broad domains.} With $|\mathcal{D}_c|$ between 7 and 10 of 26
+    channels, random selection scores $0.31$ at $k=1$ and $0.68$ at $k=3$.
+  \item \textbf{Overlapping domains.} The four domains share motor current and
+    PWM channels, because all four faults load the drivetrain. A channel in the
+    intersection is a correct answer for every fault simultaneously.
+\end{enumerate}
+
+Under these conditions a degenerate strategy --- always name the most commonly
+implicated channel --- achieves perfect top-1 accuracy. That \kernelshap{}
+arrives at this strategy not by design but as a consequence of flattening makes
+the point sharper rather than weaker.
+
+Three remedies follow, and all three are adopted in this thesis. Report the
+random baseline alongside every score. Prefer precision@$k$, which rewards
+filling the ranking rather than landing one hit. And report a measure of class
+sensitivity, such as the count of distinct leading channels in
+Table~\ref{tab:discrimination}, since this is the only one of the three that
+directly detects a method ignoring the class.
+
+\subsection{Relation to Published Results on the Same Dataset}
+\label{sec:results-vs-published}
+
+This weakness is not news to the dataset's authors.
+\citet{ren2026fedrlmem} report the localization figures reproduced in
+Table~\ref{tab:fedrlmem}, and already observe a pronounced Top-1/Top-3 gap for
+the subtler faults, attributing it to faults that affect several measurements
+at once. They also report a hypergeometric random baseline, the same
+construction used in Equation~\eqref{eq:random-baseline}.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Published localization on MoboFleet]{Localization reported by
+           \citet{ren2026fedrlmem} on MoboFleet. FedPRO and FedCPG are
+           supervised references and their precision is reported; the
+           remaining columns are Top-$k$ hit accuracy (\si{\percent}).}
+  \label{tab:fedrlmem}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Fault & \multicolumn{2}{c}{FedRLMem (FD+PD)} & FedPRO & FedCPG \\
+    \cmidrule(lr){2-3}
+          & Top-1 & Top-3 & (Prec.) & (Prec.) \\
+    \midrule
+    Caster-wheel jam     & 76.2 & 96.4 & 87.0 & 92.4 \\
+    Drag load (\SI{2.5}{\kilo\gram}) & 97.0 & 99.9 & 99.2 & 98.4 \\
+    Drive-wheel jam      & 85.4 & 94.7 & 95.8 & 96.1 \\
+    Thumbtack on wheel   & 46.0 & 97.8 & 92.5 & 93.8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Two points follow. First, their Top-1 varies from $97.0$ down to $46.0$,
+precisely for the faults whose signatures are distributed across several
+channels. The present results extend that observation rather than contradict
+it: where their unsupervised method scores \emph{poorly} on Top-1 for
+distributed faults, \kernelshap{} here scores \emph{perfectly} while being
+entirely insensitive to the fault class. Low Top-1 can indicate a distributed
+signature; high Top-1 does not establish that a method localized anything.
+
+Second, the two sets of numbers are not directly comparable, and no comparison
+should be drawn from them without three qualifications. Their scores are
+per-window hit rates expressed as percentages, whereas those in
+Table~\ref{tab:localization} are binary per fault class. Their method is
+unsupervised and trained on fault-free data only, whereas the classifier here
+is supervised with full labels. And their localization is produced by the
+detection mechanism itself, whereas this thesis applies post-hoc attribution to
+a separately trained model. Adopting their per-window scoring procedure, so
+that the two can be tabulated together, is identified as immediate further work
+in Section~\ref{sec:future}.
+
+\section{Agreement Between Methods}
+\label{sec:results-agreement}
+
+Table~\ref{tab:agreement} reports the mean Jaccard index between the top-10
+channel sets of each method pair.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Inter-method agreement]{Mean Jaccard index between top-10 channel
+           sets, averaged over the five classes.}
+  \label{tab:agreement}
+  \begin{tabular}{lc}
+    \toprule
+    Method pair & Mean $J$ \\
+    \midrule
+    \timeshap{} vs.\ following \winit{}      & \textbf{0.523} \\
+    Windowed SHAP vs.\ following \winit{}    & 0.418 \\
+    Windowed SHAP vs.\ \timeshap{}           & 0.362 \\
+    \kernelshap{} vs.\ \timeshap{}           & 0.319 \\
+    \kernelshap{} vs.\ Windowed SHAP         & 0.300 \\
+    \kernelshap{} vs.\ following \winit{}    & 0.275 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The ordering is consistent: every pair of methods that retains temporal
+structure agrees more closely than any pair involving flat \kernelshap{}. The
+three structure-preserving methods agree with one another at $J$ between
+$0.362$ and $0.523$, while flat \kernelshap{} agrees with each of them at
+between $0.275$ and $0.319$.
+
+This matters because the three are not variants of a single algorithm.
+\timeshap{} estimates Shapley values by coalition sampling over a pruned
+sequence; windowed SHAP estimates them over grouped coalition units; the
+perturbation method computes no Shapley values at all. Nothing in their
+construction compels agreement, and no tuning was performed to encourage it.
+That they converge, and that the one method discarding temporal structure
+diverges from all three, is the principal reason to treat the divergence as a
+property of the flattened representation rather than as noise in a single
+estimate.
+
+\section{Temporal Attribution}
+\label{sec:results-temporal}
+
+Methods that preserve the sequence can additionally report \emph{when} within a
+window the evidence for a class lies. Figure~\ref{fig:winit-temporal} shows the
+attribution profile across the 60 timesteps for each class, and
+Figure~\ref{fig:winit-heatmap} resolves it jointly over channels and timesteps.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/winit_temporal_importance.png}
+  \caption[Temporal attribution per class]{Attribution across the 60 timesteps
+           of a window, per class.}
+  \label{fig:winit-temporal}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/winit_heatmap.png}
+  \caption[Channel--timestep attribution]{Joint attribution over channels and
+           timesteps. Rows are channels, columns timesteps; asterisks mark
+           channels inside the declared domain.}
+  \label{fig:winit-heatmap}
+\end{figure}
+
+No equivalent figure can be produced for \kernelshap{}. Once the window is
+flattened the method retains no representation of ordering: its attributions can
+be reshaped to $(60, 26)$ and summed over channels, but the resulting profile
+reflects the index assigned to each cell rather than any temporal relationship
+the method modelled. This is a limitation of the representation, not of the
+implementation, and it cannot be remedied by increasing the coalition budget.
+
+\section{Preprocessing Effects on the Preliminary Dataset}
+\label{sec:results-leakage}
+
+The preliminary single-robot dataset yielded a methodological result worth
+recording, because the failure it exhibits is invisible to ordinary model
+diagnostics.
+
+In an initial configuration the classifier reached \SI{91}{\percent} accuracy on
+training data but only \SI{23}{\percent} on the held-out split --- below the
+majority-class rate. Two causes were identified. Twelve of the 62 channels were
+cumulative quantities (encoder counts, integrated odometry, absolute position)
+which increase monotonically through a recording and therefore encode
+\emph{when} a window was captured; since fault episodes were unevenly
+distributed, this alone sufficed to classify them. Separately, the split held
+out the final portion of the recording, and because battery charge drains
+monotonically, late fault-free windows resembled no training example --- while
+one fault class, occurring only early, was absent from the held-out portion
+entirely.
+
+Removing the cumulative channels and replacing the temporal split with a
+stratified one raised held-out accuracy to \SI{96}{\percent}, with no change to
+architecture, optimiser or training schedule.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Preprocessing effect]{Effect of preprocessing corrections on the
+           preliminary dataset. The model is unchanged between rows.}
+  \label{tab:leakage}
+  \begin{tabular}{lrrl}
+    \toprule
+    Configuration & Train acc. & Test acc. & Leading channels, all classes \\
+    \midrule
+    Temporal split, 62 channels     & \SI{91}{\percent} & \SI{23}{\percent} & \texttt{ticks\_left}, \texttt{ticks\_right} \\
+    Stratified split, 50 channels   & ---               & \SI{96}{\percent} & distinct per class \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The attribution result is the more important half. Before the correction, every
+method ranked the same cumulative channels highest for every class:
+\texttt{ticks\_left}, \texttt{ticks\_right}, \texttt{integrated\_x} and
+\texttt{integrated\_y} dominated all four. The explanations were stable across
+runs and confident in magnitude, yet entirely an artefact of time leakage. No
+loss curve or accuracy figure indicated a problem --- \SI{91}{\percent} training
+accuracy looked healthy --- and the fault was detectable only by inspecting what
+the attributions pointed at. Here the explanation \emph{was} the diagnostic.
+
+After correction the inferred domains of Equation~\eqref{eq:cohens-d} became
+interpretable and the methods separated, the perturbation method reaching top-1
+of $1.00$ against $0.00$ for \kernelshap{} with a random baseline of $0.07$.
+These are not comparable with the MoboFleet figures --- the ground truth is
+inferred rather than declared, and the domains are far narrower (one to five
+channels of 50 against seven to ten of 26, hence the fourfold difference in
+random baseline) --- and are reported for completeness rather than as
+confirmation.
+
+MoboFleet's channels are kinematic and actuation only, so this failure mode
+does not arise there. The recommendation generalises nonetheless: for robot
+telemetry, any channel that accumulates over a recording is a candidate proxy
+for elapsed time and should be excluded from attribution analysis, or reset per
+episode, before explanations are interpreted.
+
+\section{Summary of Findings}
+
+\begin{itemize}
+  \item A two-layer LSTM separates four physically induced faults and
+    fault-free operation at \SI{97.4}{\percent} accuracy, macro AUROC $0.999$
+    (RQ1).
+  \item Scored against declared domains by precision@5, \timeshap{} reaches
+    $0.65$, windowed SHAP and the perturbation method $0.60$ each, against
+    $0.40$ for flat \kernelshap{} and $0.31$ for random selection (RQ2).
+  \item Flat \kernelshap{} returns the same leading channel for all five
+    classes, including fault-free, in every one of eight estimation runs across
+    two training regimes, with zero variance. Every structure-preserving method
+    returns two or more distinct leaders (RQ3).
+  \item Grouping timesteps into blocks halves the cross-class correlation,
+    from $\rho = 0.524 \pm 0.091$ to $0.202 \pm 0.077$ over five estimator seeds,
+    and raises distinct leaders from $1.0 \pm 0.0$ to $2.4 \pm 0.8$. Three
+    differences between the two configurations remain uncontrolled, so the
+    finding is attributed to the representation rather than to grouping alone.
+  \item Training by federated averaging over the four robot clients costs
+    \SI{2.1}{\percent} of accuracy and leaves the attribution behaviour
+    unchanged, so the failure does not depend on having pooled the data.
+  \item Beyond the model, explanation required twenty-six channel means to
+    cross the network and no raw sensor window at any point. Windowed SHAP is
+    at least 
+um{25} times faster than the flat variant.
+  \item Top-$k$ localization is shown to be weak for broad, overlapping
+    domains: a method ignoring the class entirely achieves perfect top-1
+    accuracy.
+  \item The three structure-preserving methods, built on different
+    principles, agree with one another at $J$ between $0.362$ and $0.523$,
+    against $0.275$--$0.319$ with flat \kernelshap{}.
+  \item On a preliminary dataset, cumulative channels produced confident but
+    meaningless attributions that no training metric revealed.
+\end{itemize}

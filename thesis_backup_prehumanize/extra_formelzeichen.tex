@@ -1,0 +1,41 @@
+\chapter*{Symbols and Abbreviations}
+\addcontentsline{toc}{chapter}{Symbols and Abbreviations}
+
+\section*{Symbols}
+
+\begin{tabbing}
+\hspace*{30mm}\=\hspace{95mm}\=\kill
+$x$             \> input window, $x \in \mathbb{R}^{T \times F}$ \\
+$T$             \> number of timesteps in a window \\
+$F$             \> number of sensor channels \\
+$C$             \> number of classes \\
+$f(\cdot)$      \> trained classifier, returning class probabilities \\
+$f_c(\cdot)$    \> predicted probability of class $c$ \\
+$b$             \> baseline (reference) value used for masking \\
+$\tilde{x}_{t:T}$ \> window $x$ with timesteps $[t,T)$ replaced by the baseline \\
+$\phi_i$        \> attribution assigned to feature $i$ \\
+$S$             \> coalition, a subset of features \\
+$v(S)$          \> value function evaluated on coalition $S$ \\
+$d$             \> Cohen's $d$, standardised effect size \\
+$\mathcal{D}_c$ \> declared ground-truth sensor domain of fault class $c$ \\
+$k$             \> rank cut-off used in top-$k$ and precision@$k$ \\
+$\rho$          \> Spearman rank correlation \\
+$J$             \> Jaccard index between two feature sets \\
+\end{tabbing}
+
+\section*{Abbreviations}
+
+\begin{tabbing}
+\hspace*{30mm}\=\hspace{95mm}\=\kill
+ASM        \> Chair of Autonomous Systems and Mechatronics \\
+AUROC      \> Area Under the Receiver Operating Characteristic curve \\
+AUPRC      \> Area Under the Precision--Recall Curve \\
+CMAPSS     \> Commercial Modular Aero-Propulsion System Simulation \\
+IMU        \> Inertial Measurement Unit \\
+LSTM       \> Long Short-Term Memory network \\
+OLS        \> Ordinary Least Squares \\
+PWM        \> Pulse-Width Modulation \\
+RUL        \> Remaining Useful Life \\
+SHAP       \> SHapley Additive exPlanations \\
+XAI        \> Explainable Artificial Intelligence \\
+\end{tabbing}

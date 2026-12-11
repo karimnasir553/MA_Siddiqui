@@ -1,0 +1,97 @@
+﻿%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  Master Thesis — Chair of Autonomous Systems and Mechatronics (ASM), FAU
+%  Explainable Failure Analysis in Time-Series Data Using SHAP
+%  Abdul Karim Nasir Siddiqui
+%
+%  Built on the chair's asm_vorlage template (see chapters/vorlage/).
+%  Compile with pdflatex -> bibtex -> pdflatex -> pdflatex, or latexmk -pdf.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[12pt,headsepline,appendixprefix=false,DIV=14,BCOR=8mm,%
+               headinclude=false,footinclude=false]{scrreprt}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+%%%%%%%%%%%%%%%%  Packages from the chair template  %%%%%%%%%%%%%%%%%%
+\usepackage{amssymb,amsmath}
+\usepackage[numbers]{natbib}
+\usepackage{graphicx}
+\usepackage[parfill]{parskip}
+\usepackage[exponent-product=\cdot,per-mode=symbol,locale=US]{siunitx}
+\usepackage[colorlinks=false,bookmarks=false,
+  pdftitle={Explainable Failure Analysis in Time-Series Data Using SHAP},
+  pdfsubject={Master Thesis at the Chair of Autonomous Systems and Mechatronics,
+              Friedrich-Alexander University Erlangen-Nuremberg},
+  pdfkeywords={ASM, FAU, Master thesis, SHAP, explainable AI, time series,
+               fault localization, robot fleet},
+  pdfauthor={Abdul Karim Nasir Siddiqui},
+  urlcolor=blue,
+  pdfstartview=Fit
+  ]{hyperref}
+
+\usepackage{booktabs}
+\usepackage{csquotes}
+\usepackage{subfigure}
+\usepackage{soul}
+
+%%%%%%%%%%%%%%%%  Additions for this thesis  %%%%%%%%%%%%%%%%%%
+\usepackage{multirow}
+\usepackage{siunitx}
+\graphicspath{{figures/}}   % all figures live inside this folder — self-contained
+
+\setkomafont{disposition}{\normalcolor\rmfamily\bfseries}
+
+\DeclareMathAlphabet{\mathup}{OT1}{\familydefault}{m}{n}
+\newcommand*{\mup}[1]{\mathup{#1}}
+\newcommand{\transponiert}{\mathrm{T}}
+\DeclareMathOperator{\e}{e}
+
+% Shorthands used throughout
+\newcommand{\kernelshap}{KernelSHAP}
+\newcommand{\timeshap}{TimeSHAP}
+\newcommand{\winit}{WinIT}
+
+%%%%%%%%%%%%%%%%%%  Document  %%%%%%%%%%%%%%%%%%
+\begin{document}
+
+\pagenumbering{roman}
+\include{extra_titel}          % title page
+\include{extra_erklaerung}     % declaration of independent work
+\include{extra_abstract}       % English abstract
+\include{extra_kurzfassung}    % German summary
+
+\tableofcontents
+
+\include{extra_formelzeichen}  % symbols and abbreviations
+
+\pagestyle{headings}
+\pagenumbering{arabic}
+
+\include{chapters/01_introduction}
+\include{chapters/02_literature_review}
+\include{chapters/03_methodology}
+\include{chapters/04_results}
+\include{chapters/05_conclusion}
+
+\pagestyle{plain}
+
+%%%%%%%%%%%%%%%%%% Bibliography %%%%%%%%%%%%%%%%%%%%
+\bibliographystyle{unsrtdin}
+\bibliography{bibliography}
+\addcontentsline{toc}{chapter}{\bibname}
+
+\clearpage
+\addcontentsline{toc}{chapter}{\listfigurename}
+\listoffigures
+\clearpage
+\addcontentsline{toc}{chapter}{\listtablename}
+\listoftables
+
+\appendix
+\include{chapters/anhang_A}
+
+\end{document}
