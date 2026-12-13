@@ -283,18 +283,54 @@ separate the three is set out in Section~\ref{sec:future}.
 \subsection{TimeSHAP}
 \label{sec:method-timeshap}
 
-\timeshap{} \citep{bento2021timeshap} operates on the unflattened sequence. One
-adaptation was required: the reference implementation expects a scalar model
-output, whereas the classifier here produces a $C$-way softmax. The model is
-therefore wrapped once per class to expose $f_c(\cdot)$, and the method is run
-$C$ times, once per class.
+\timeshap{} \citep{bento2021timeshap} operates on the unflattened sequence and
+attacks the cost of Equation~\ref{eq:kernelshap} from a different direction
+than grouping does. Instead of coarsening the partition, it first discards the
+part of the sequence the model is insensitive to, and then explains what
+remains.
 
-For each explained window, \texttt{local\_pruning} is called with tolerance
-$0.025$ to establish the extent of the model's temporal sensitivity, and
-\texttt{local\_feat} then produces per-channel attributions with a coalition
-budget of 100 samples. The baseline is the mean window over the training set.
-Scores are accumulated in absolute value across the explained windows of each
-class.
+\paragraph{Pruning.} The method searches for the earliest timestep from which
+the prefix can be replaced by the baseline without materially changing the
+prediction. Writing $x_{t:T}$ for the window whose timesteps before $t$ carry
+the baseline, it finds
+
+\begin{equation}
+  t^{\star} = \min \bigl\{\, t : \lvert f_c(x_{t:T}) - f_c(x) \rvert
+              \leq \tau \,\bigr\},
+  \qquad \tau = 0.025,
+  \label{eq:timeshap-prune}
+\end{equation}
+
+and the $t^{\star}$ earliest timesteps are then held at the baseline for the
+rest of the procedure. This is a data-dependent reduction of $M$: the partition
+is still one unit per timestep, but the number of live units is whatever
+survives pruning. Across the thirty explained windows a mean of 21.1 of the 60
+timesteps survived, so pruning removed roughly two thirds of the players
+before any Shapley estimation began.
+
+The reduction is not free, and the cost falls in an unexpected place.
+Equation~\ref{eq:timeshap-prune} is a search, so it costs model evaluations of
+its own: of the \SI{12.3}{\second} \timeshap{} needs for thirty windows,
+\SI{10.0}{\second} is pruning and only \SI{2.4}{\second} is the attribution
+itself (Table~\ref{tab:fedcost}). The method spends four fifths of its budget
+deciding what not to explain.
+
+\paragraph{Attribution.} On the surviving timesteps, \texttt{local\_feat}
+estimates per-channel Shapley values by the same weighted regression of
+Equation~\ref{eq:kernelshap}, with a coalition budget of $n_{\text{s}} = 100$
+and the training-set mean window as baseline. Scores are accumulated in
+absolute value over the explained windows of each class.
+
+\paragraph{What was adapted.} The reference implementation expects a model
+returning a scalar, whereas the classifier here produces a $C$-way softmax.
+The model is therefore wrapped once per class to expose $f_c(\cdot)$ and the
+method is run $C$ times, once per class. This matters for interpretation
+rather than being a formality: pruning is performed per class, so
+Equation~\ref{eq:timeshap-prune} can retain a different $t^{\star}$ for each
+class on the same window, and the five explanations of one window need not
+rest on the same timesteps. On five of the thirty windows, all in the
+caster-wheel-jam class, the search returned no $t^{\star}$ satisfying the
+tolerance and the full window was retained.
 
 \subsection{Perturbation Method Following WinIT}
 \label{sec:method-winit}
@@ -355,6 +391,94 @@ following \winit{}} rather than as \winit{}, and results obtained with it
 characterise suffix-masking perturbation rather than reproducing the published
 method. A faithful implementation, or adoption of the authors' reference code,
 is identified as outstanding work in Section~\ref{sec:future}.
+
+\subsection{What Is Taken from a Library and What Is Not}
+\label{sec:method-implemented}
+
+Reproducibility and credit both require being explicit about which parts of the
+apparatus are existing software and which were written for this thesis.
+Table~\ref{tab:implemented} separates them.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Provenance of each component]{Provenance of each component. ``Own''
+           means written for this thesis; the repository paths are given in
+           Appendix~\ref{app:implementation}.}
+  \label{tab:implemented}
+  \begin{tabular}{p{4.6cm}p{3.0cm}p{4.6cm}}
+    \toprule
+    Component & Source & What was done here \\
+    \midrule
+    Shapley estimation
+      & \texttt{shap} library
+      & solver and budget configured; regularisation disabled, since the
+        default Lasso path cannot run at 1560 features \\
+    \addlinespace
+    Flat \kernelshap{}
+      & \texttt{shap} library
+      & standard use, at the settings a practitioner would reach for \\
+    \addlinespace
+    Windowed SHAP
+      & own
+      & masking function of Equation~\ref{eq:windowed-mask} over
+        $(\text{block}, \text{channel})$ units, driven through the same
+        estimator \\
+    \addlinespace
+    \timeshap{}
+      & \texttt{timeshap} library
+      & wrapped per class to expose $f_c(\cdot)$, since the reference
+        implementation assumes a scalar output \\
+    \addlinespace
+    Perturbation following \winit{}
+      & own
+      & no package exists; implemented from \citet{leung2023temporal}, with
+        the departure of Section~\ref{sec:method-winit} \\
+    \addlinespace
+    Federated averaging
+      & own
+      & \textsc{FedAvg} over the released client partition \\
+    \addlinespace
+    Block-aligned background
+      & own
+      & Section~\ref{sec:method-fedbg} \\
+    \addlinespace
+    Discrimination measures
+      & own
+      & distinct leading channels, cross-class $\rho$, and the lateralization
+        index of Equation~\ref{eq:li} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Three of these deserve a word, because they are where the thesis makes a claim
+rather than runs a tool.
+
+\paragraph{The windowed masking function is the experiment.} Nothing in the
+\texttt{shap} library offers a $(\text{block}, \text{channel})$ coalition unit
+for a sequence. Supplying one, while holding the estimator, the solver, the
+model, the test data and the explained windows fixed, is what turns ``flat
+\kernelshap{} behaves badly on time series'' from an observation into a
+controlled comparison. The confound that remains, and the ablation that
+removes it, are in Sections~\ref{sec:method-windowed}
+and~\ref{sec:results-ablation}.
+
+\paragraph{The measures decide what the experiment can see.} Precision@$k$
+against a declared domain is the measure the literature on this dataset uses,
+and Section~\ref{sec:discussion-topk} argues it is insufficient here. The count
+of distinct leading channels, the cross-class rank correlation and the
+lateralization index were added because each detects a failure precision@$k$
+scores as a success. Proposing a measure is a smaller contribution than
+proposing a method, and a more portable one: the lateralization index needs no
+new annotation, only a subgroup split that a recording protocol already
+provides.
+
+\paragraph{The block-aligned background is the one new construction.} It is
+small, and deliberately so. It changes what a client transmits from $F$ scalars
+to $B \cdot F$, requires no generative model and no clustering, and is
+evaluated in Section~\ref{sec:results-fedbg} against the cheaper baseline it
+replaces, including the case where it turns out not to help.
+
 
 \section{Federated Training}
 \label{sec:method-federated}

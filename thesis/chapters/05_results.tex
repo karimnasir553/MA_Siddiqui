@@ -209,14 +209,6 @@ channels rather than landing a single hit.
 Figure~\ref{fig:localization-precision} breaks precision@$k$ down by fault and
 method against that baseline.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{robo_fleet/localization_precision.png}
-  \caption[Localization precision by fault]{Precision@$k$ by method for each
-           fault. The dashed line marks the random baseline $g/F$.}
-  \label{fig:localization-precision}
-\end{figure}
-
 \section{A Failure of Discrimination}
 \label{sec:results-discrimination}
 
@@ -357,15 +349,6 @@ all.
   \label{fig:partition-features}
 \end{figure}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.9\textwidth]{robo_fleet/partitionshap_temporal.png}
-  \caption[Windowed SHAP temporal attribution]{Temporal attribution from
-           windowed SHAP at block resolution. Flat \kernelshap{} cannot produce
-           this figure, since it retains no representation of ordering.}
-  \label{fig:partition-temporal}
-\end{figure}
-
 \kernelshap{} therefore does not discriminate between fault types. It computes a
 single ranking and returns it regardless of which class it has been asked to
 explain. Figures~\ref{fig:kernelshap-features} and~\ref{fig:winit-features} show
@@ -381,26 +364,6 @@ Figure~\ref{fig:timeshap-features} adds \timeshap{} to the same comparison.
            domain. The highest-ranked channel is \texttt{pwm\_right} in every
            panel, including \texttt{normal}.}
   \label{fig:kernelshap-features}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{robo_fleet/winit_feature_importance.png}
-  \caption[Perturbation-method attributions per class]{Attributions from the
-           perturbation method following \winit{}, on the same model, same data
-           and same explained windows. Four of the five panels have a different
-           leading channel.}
-  \label{fig:winit-features}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{robo_fleet/timeshap_feature_importance.png}
-  \caption[TimeSHAP attributions per class]{\timeshap{} attributions. Despite
-           estimating Shapley values by coalition sampling rather than masking,
-           the result resembles Figure~\ref{fig:winit-features} far more than
-           Figure~\ref{fig:kernelshap-features}.}
-  \label{fig:timeshap-features}
 \end{figure}
 
 \subsection{The Failure Persists Under Federated Training}
@@ -721,7 +684,6 @@ contrast of this kind costs nothing to compute and asks a question that
 agreement with a declared domain cannot. Section~\ref{sec:discussion-topk}
 takes this up as a recommendation.
 
-
 \section{Agreement Between Methods}
 \label{sec:results-agreement}
 
@@ -770,14 +732,6 @@ Methods that preserve the sequence can additionally report \emph{when} within a
 window the evidence for a class lies. Figure~\ref{fig:winit-temporal} shows the
 attribution profile across the 60 timesteps for each class, and
 Figure~\ref{fig:winit-heatmap} resolves it jointly over channels and timesteps.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{robo_fleet/winit_temporal_importance.png}
-  \caption[Temporal attribution per class]{Attribution across the 60 timesteps
-           of a window, per class.}
-  \label{fig:winit-temporal}
-\end{figure}
 
 \begin{figure}[htbp]
   \centering

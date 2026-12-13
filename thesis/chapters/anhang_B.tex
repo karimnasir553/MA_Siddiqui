@@ -1,0 +1,53 @@
+\chapter{Supplementary Figures}
+\label{app:figures}
+
+The results chapter keeps one figure per finding. The remaining per-class
+attribution panels and temporal profiles are collected here, in the order they
+are first referenced. They are drawn from the same runs and with the same
+settings as the figures in Chapter~\ref{ch:results}; nothing in them is a
+separate experiment.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/localization_precision.png}
+  \caption[Localization precision by fault]{Precision@$k$ by method for each
+           fault. The dashed line marks the random baseline $g/F$.}
+  \label{fig:localization-precision}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{robo_fleet/partitionshap_temporal.png}
+  \caption[Windowed SHAP temporal attribution]{Temporal attribution from
+           windowed SHAP at block resolution. Flat \kernelshap{} cannot produce
+           this figure, since it retains no representation of ordering.}
+  \label{fig:partition-temporal}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/winit_feature_importance.png}
+  \caption[Perturbation-method attributions per class]{Attributions from the
+           perturbation method following \winit{}, on the same model, same data
+           and same explained windows. Four of the five panels have a different
+           leading channel.}
+  \label{fig:winit-features}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/timeshap_feature_importance.png}
+  \caption[TimeSHAP attributions per class]{\timeshap{} attributions. Despite
+           estimating Shapley values by coalition sampling rather than masking,
+           the result resembles Figure~\ref{fig:winit-features} far more than
+           Figure~\ref{fig:kernelshap-features}.}
+  \label{fig:timeshap-features}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/winit_temporal_importance.png}
+  \caption[Temporal attribution per class]{Attribution across the 60 timesteps
+           of a window, per class.}
+  \label{fig:winit-temporal}
+\end{figure}
