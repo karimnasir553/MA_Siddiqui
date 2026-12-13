@@ -451,3 +451,69 @@ configuration whose background is drawn from real samples (as the flat
 \kernelshap{} of Section~\ref{sec:method-kernelshap} does, using 40 training
 windows) would require those windows to be shared, or an alternative arranged.
 
+\subsection{A Block-Aligned Federated Background}
+\label{sec:method-fedbg}
+
+The construction above gives every absent coalition unit the per-channel
+training mean. Each client sends $F$ scalars, the server averages them weighted
+by sample count, and the baseline window is that vector repeated across all
+$T$ timesteps:
+
+\begin{equation}
+  b_{t,j} = \sum_{k=1}^{K} w_k \, \mu^{(k)}_{j},
+  \qquad
+  \mu^{(k)}_{j} = \frac{1}{n_k T} \sum_{x \in \mathcal{X}_k} \sum_{t=1}^{T}
+                  x_{t,j},
+  \qquad
+  w_k = \frac{n_k}{\sum_{l} n_l},
+  \label{eq:flat-baseline}
+\end{equation}
+
+where $\mathcal{X}_k$ is client $k$'s training partition and $n_k$ its size.
+This is the cheapest federated background available: $F = 26$ scalars per
+client, one round, no raw window, and none of the machinery the federated SHAP
+literature of Section~\ref{sec:lit-fedshap} needs.
+
+It is also mismatched to the partition it serves. The coalition unit of
+windowed SHAP is a $(\text{block}, \text{channel})$ pair, but
+Equation~\ref{eq:flat-baseline} is constant in $t$. A unit covering timesteps
+$0$ to $9$ and a unit covering timesteps $50$ to $59$ are therefore replaced by
+the same value, although the two positions in a window are not interchangeable:
+a robot entering a turn reads differently at the start of a window than at the
+end. The baseline carries less temporal structure than the partition does, and
+masking a late block with an early-window average substitutes a value the model
+would not have seen there.
+
+Aligning the two costs one number per block. Let each client send a $(B, F)$
+table rather than an $(F,)$ vector,
+
+\begin{equation}
+  \mu^{(k)}_{b,j} = \frac{1}{n_k \, (T/B)} \sum_{x \in \mathcal{X}_k}
+                    \sum_{t \in \text{block } b} x_{t,j},
+  \qquad
+  b_{t,j} = \sum_{k=1}^{K} w_k \, \mu^{(k)}_{\lfloor tB/T \rfloor,\, j},
+  \label{eq:block-baseline}
+\end{equation}
+
+so an absent unit $(b, j)$ is replaced by the fleet mean of channel $j$ over
+exactly the block it occupies. The aggregation is the same weighted average,
+over a table instead of a vector.
+
+The properties that make Equation~\ref{eq:flat-baseline} attractive all
+survive. Nothing but a summary statistic leaves a robot. The exchange is still
+one round, still independent of the model, and still computable before any
+explanation is requested. No generative model is trained and no clustering is
+run, which is what distinguishes this from the federated background
+constructions of \citet{ducange2026fedshap}. The disclosure grows from $F = 26$
+scalars per client to $B \cdot F = 156$ at $B = 6$, which is two orders of
+magnitude below the \num{212613} parameters already exchanged in every one of
+the fifty training rounds, so against the cost of training it is free.
+
+Whether the extra 130 numbers buy anything is an empirical question, and
+Section~\ref{sec:results-fedbg} answers it. Two outcomes are informative. If
+the block-aligned background changes the attribution, then the flat baseline
+was discarding temporal structure that the coalition unit was built to
+preserve, and matching the two is worth its cost. If it does not, then the
+cheaper baseline is sufficient for this fleet, which is itself worth recording,
+because the federated SHAP literature has so far assumed that a better
+background is always worth constructing.

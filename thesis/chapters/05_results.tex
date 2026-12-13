@@ -1,15 +1,24 @@
 \chapter{Results}
 \label{ch:results}
 
-This chapter reports the experimental findings. Section~\ref{sec:results-cmapss}
-establishes that the implementation behaves sensibly on an established
-benchmark. Sections~\ref{sec:results-detection} to~\ref{sec:results-temporal}
-present the substantive results on MoboFleet: detection performance,
-localization against declared fault domains, the discrimination failure that
-constitutes the central finding, the metric weakness it exposes, agreement
-between methods, and temporal attribution.
-Section~\ref{sec:results-leakage} reports the preprocessing findings obtained
-from the preliminary dataset.
+This chapter reports the findings of the seven experiments set out in
+Section~\ref{sec:exp-protocol}. Section~\ref{sec:results-cmapss} establishes
+that the implementation behaves sensibly on an established benchmark.
+Sections~\ref{sec:results-detection} to~\ref{sec:results-temporal} present the
+substantive results on MoboFleet: detection performance, localization against
+declared fault domains, the discrimination failure that constitutes the central
+finding, the metric weakness it exposes, agreement between methods, and
+temporal attribution.
+
+Two sections carry results that the earlier draft of this work did not have,
+and both exist because the comparison as first run could not support the
+conclusion drawn from it. Section~\ref{sec:results-ablation} separates the
+three things the windowed configuration changed at once, and revises the
+attribution of the effect accordingly. Section~\ref{sec:results-lateral} uses
+the left/right subgroups of Section~\ref{sec:data-subgroups} to ask whether a
+method tracks the side of the robot the fault was on, which no top-$k$ measure
+on these domains can detect. Section~\ref{sec:results-leakage} reports the
+preprocessing findings obtained from the preliminary dataset.
 
 \section{Validation on CMAPSS}
 \label{sec:results-cmapss}
@@ -540,12 +549,14 @@ unconditionally is scored correct on every fault. With $|\mathcal{D}_c|$
 between 7 and 10 of 26 channels, random selection already scores $0.31$ at
 $k=1$ and $0.68$ at $k=3$.
 
-The same blindness appears one level down. Section~ef{sec:results-lateral}
+The same blindness appears one level down. Section~
+ef{sec:results-lateral}
 shows that top-$k$ also cannot tell whether a method found the side of the
 robot the fault was on, because the declared domains are laterally symmetric.
 
 What this means for the measure, and what to report instead, is taken up in
-Section~ef{sec:discussion-topk}.
+Section~
+ef{sec:discussion-topk}.
 
 \subsection{Relation to Published Results on the Same Dataset}
 \label{sec:results-vs-published}
@@ -596,6 +607,120 @@ detection mechanism itself, whereas this thesis applies post-hoc attribution to
 a separately trained model. Adopting their per-window scoring procedure, so
 that the two can be tabulated together, is identified as immediate further work
 in Section~\ref{sec:future}.
+
+\section{Does the Attribution Follow the Side?}
+\label{sec:results-lateral}
+
+Three of the four faults were induced on both the left and the right of the
+robot and pooled under one class label
+(Section~\ref{sec:data-subgroups}). That pooling is correct for the classifier,
+which is asked to name the fault and not the side. It also creates a test the
+declared domains cannot provide, because those domains are laterally
+symmetric: each contains \texttt{pwm\_left} alongside \texttt{pwm\_right}, and
+both current channels. A method naming either member of a pair scores a hit on
+either side, so precision@$k$ is blind to side by construction.
+
+The held-out windows of those three classes were therefore split by side and
+explained separately, six windows per group, 36 in all. Over the three
+left/right channel pairs (wheel velocity, motor current, PWM) define the
+\emph{lateralization index}
+
+\begin{equation}
+  \mathrm{LI} =
+  \frac{\sum_{j \in R} \lvert \phi_j \rvert - \sum_{j \in L} \lvert \phi_j
+  \rvert}{\sum_{j \in R \cup L} \lvert \phi_j \rvert},
+  \label{eq:li}
+\end{equation}
+
+which is $+1$ if all of the paired attribution falls on right-hand channels and
+$-1$ if all of it falls on left-hand ones. A method that tracks the side should
+give $\mathrm{LI} < 0$ on left-side windows and $\mathrm{LI} > 0$ on right-side
+windows, so the quantity of interest is the difference
+
+\begin{equation}
+  \Delta\mathrm{LI} = \mathrm{LI}(\text{right-side}) -
+                      \mathrm{LI}(\text{left-side}),
+  \label{eq:dli}
+\end{equation}
+
+which is positive for a method that moves with the fault and zero for one that
+does not. Note that $\Delta\mathrm{LI}$ needs no new annotation: the side is
+already recorded in the session name of every window.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Lateralization]{Lateralization index per group, and the difference
+           between sides. Flat \kernelshap{} returns the same leading channel
+           for all six groups and its $\Delta\mathrm{LI}$ is indistinguishable
+           from zero. Windowed SHAP moves with the fault on the two
+           mechanically lateral faults.}
+  \label{tab:lateral}
+  \small
+  \begin{tabular}{llrrrr}
+    \toprule
+    & & \multicolumn{2}{c}{Flat \kernelshap{}}
+      & \multicolumn{2}{c}{Windowed SHAP} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    Fault & Side & $\mathrm{LI}$ & $\Delta\mathrm{LI}$
+          & $\mathrm{LI}$ & $\Delta\mathrm{LI}$ \\
+    \midrule
+    Added load        & left  & $+0.229$ &          & $-0.189$ & \\
+                      & right & $+0.165$ & $-0.064$ & $+0.198$ &
+                        $\mathbf{+0.386}$ \\
+    \addlinespace
+    Drive wheel cable & left  & $+0.247$ &          & $-0.067$ & \\
+                      & right & $+0.239$ & $-0.008$ & $+0.236$ &
+                        $\mathbf{+0.303}$ \\
+    \addlinespace
+    Thumbtack         & left  & $+0.301$ &          & $+0.017$ & \\
+                      & right & $+0.314$ & $+0.013$ & $+0.059$ & $+0.042$ \\
+    \midrule
+    Mean              &       &          & $-0.020$ &          &
+                        $\mathbf{+0.244}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:lateral} gives the result. Flat \kernelshap{} returns
+\texttt{wheel\_status\_pwm\_right} as the leading channel in all six groups,
+including both left-side faults, and its mean $\Delta\mathrm{LI}$ is $-0.020$.
+Its attribution does not move when the fault moves to the other side of the
+robot. Every one of those six answers is scored correct by precision@$k$,
+because \texttt{pwm\_right} sits in all three declared domains.
+
+Windowed SHAP separates the sides on the two faults that are mechanically
+lateral. For the added load it names \texttt{current\_ma\_left} on the left-side
+windows and \texttt{current\_ma\_right} on the right-side ones, with
+$\Delta\mathrm{LI} = +0.386$. For the drive wheel cable it names
+\texttt{current\_ma\_left} on the left and \texttt{pwm\_right} on the right,
+$\Delta\mathrm{LI} = +0.303$. In both cases the sign of $\mathrm{LI}$ flips
+with the side, which is the behaviour the index was constructed to detect.
+
+The thumbtack is the exception, at $\Delta\mathrm{LI} = +0.042$, and the
+physics explains it. A thumbtack affixed to one wheel produces a disturbance
+once per revolution whose signature is vibrational and spans all inertial axes
+(Section~\ref{sec:data-faults}); it is the only intrinsically periodic fault
+and has the broadest declared domain, at ten channels. Its effect on the
+left/right actuation pair is correspondingly weak, so there is little lateral
+signal for any method to find. Windowed SHAP accordingly names a velocity
+channel rather than an actuation one for both sides. A near-zero
+$\Delta\mathrm{LI}$ is the right answer here, not a failure, and the contrast
+with the two lateral faults is what makes the other two numbers interpretable.
+
+Two cautions. These are single runs per group, not repeated over estimator
+seeds, so the individual values carry no interval; what survives is the
+qualitative contrast, six identical answers against sign flips on two of three
+faults. And six windows per group is a small sample, chosen to keep the flat
+configuration affordable.
+
+The wider point is about measurement rather than about either method.
+$\Delta\mathrm{LI}$ detects a failure that precision@$k$ scores as a perfect
+success, and it does so using a split that the recording protocol already
+provides. Wherever a dataset carries subgroups within a class, a within-class
+contrast of this kind costs nothing to compute and asks a question that
+agreement with a declared domain cannot. Section~\ref{sec:discussion-topk}
+takes this up as a recommendation.
+
 
 \section{Agreement Between Methods}
 \label{sec:results-agreement}

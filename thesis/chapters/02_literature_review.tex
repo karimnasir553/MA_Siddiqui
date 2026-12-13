@@ -263,6 +263,64 @@ this thesis applies post-hoc attribution to a model trained independently. The
 two complement each other, and any number compared across them should be read as
 indicative, not like-for-like.
 
+\subsection{Explaining a Federated Model}
+\label{sec:lit-fedshap}
+
+Training without pooling solves one problem and creates another. SHAP needs a
+background distribution to say what an absent feature looks like
+(Section~\ref{sec:lit-independence}), and in a federated deployment no party
+holds one. Explaining the global model centrally means assembling that
+background from client data, which is the disclosure the training was arranged
+to avoid. The literature addressing this is recent, and nearly all of it has
+appeared since 2025.
+
+\citet{ducange2026fedshap} state the problem in these terms and solve it by
+constructing the background federatedly. For tabular data they run federated
+fuzzy C-means and use the resulting cluster centroids as the reference set; for
+images they train a federated GAN and generate one. Against SHAP values
+computed with a centralised background they report discrepancies smaller by up
+to a factor of three on tabular data and two on images, so the construction is
+presented as an approximation whose error can be bounded rather than as an
+exact substitute.
+
+\citet{bonsignori2026iflash} take the other route. Rather than federate the
+background, each client computes SHAP values locally on its own data and the
+server aggregates the explanations. They show that a plain average is the wrong
+aggregator when clients differ, and propose quality-weighted alternatives.
+\citet{bonsignori2025fastshap} pursue the same decentralisation under a formal
+privacy guarantee, training a differentially private amortised explainer that
+needs neither a shared background nor access to samples at explanation time.
+\citet{gholizade2026fedxai} survey the area and classify these approaches,
+noting explanation under non-IID clients and communication cost as the open
+problems.
+
+Three things about this body of work set the position of the present thesis.
+
+First, it is uniformly concerned with tabular and image data. None of the four
+addresses a sequence, and so none confronts the question of what a coalition
+unit should be when the input has a time axis. The partition
+$\mathcal{P}$ of Section~\ref{sec:method-shapley} simply does not arise when
+every feature is already a scalar.
+
+Second, the background problem they solve is a consequence of choosing a
+background drawn from real samples. The configuration used here takes the
+per-channel training mean instead, which federates as $F$ scalars per client
+and needs no clustering, no generative model and no privacy mechanism. That is
+a weaker construction in general, and Section~\ref{sec:method-shapley} is
+explicit that no baseline is neutral. It is also, for this fleet, free.
+
+Third, none of them asks whether the explanation is \emph{correct}. The metric
+throughout is agreement with the centralised SHAP values, which takes the
+centralised explanation as ground truth. That is a reasonable target for a
+paper about federated approximation, and it is a different question from the
+one asked here, where the yardstick is the physics of a fault induced by hand
+rather than what another SHAP run would have said.
+
+The gap this thesis occupies follows from the three: a federated setting, a
+time-series input where the coalition unit is a live choice, and a ground truth
+external to the attribution method.
+
+
 \section{Evaluating Explanations}
 \label{sec:lit-eval}
 
