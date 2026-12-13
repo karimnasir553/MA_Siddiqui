@@ -20,63 +20,87 @@ accuracy, however, \kernelshap{}, windowed SHAP and \timeshap{} are
 indistinguishable at $1.00$. The divergence between these two
 measures is itself a result, and is addressed below.
 
-On RQ3, keeping the temporal structure changes what the attribution says, not
-just by how much. \kernelshap{}, which flattens
-the window, returns \texttt{pwm\_right} as its highest-ranked channel for all
-five classes including the fault-free class, producing a single ranking that is
+On RQ3, how the window is presented to the method changes what the attribution
+says, not just by how much. Flat \kernelshap{} at the settings a practitioner
+would use returns \texttt{pwm\_right} as its highest-ranked channel for all
+five classes including the fault-free class, producing a single ranking
 insensitive to what it is asked to explain. The three structure-preserving
-methods
-return two to four distinct leading channels. They also agree with one another more closely ($J$ between
-$0.362$ and $0.523$) than any of them agrees with flat \kernelshap{} ($J$
-between $0.275$ and $0.319$), although they share no common algorithm: one
-prunes the sequence, one groups coalition units, and one computes no Shapley
-values at all.
+methods return two to four distinct leading channels. They also agree with one
+another more closely ($J$ between $0.362$ and $0.523$) than any of them agrees
+with flat \kernelshap{} ($J$ between $0.275$ and $0.319$), although they share
+no common algorithm: one prunes the sequence, one groups coalition units, and
+one computes no Shapley values at all.
+
+The ablation of Section~\ref{sec:results-ablation} locates the cause, and not
+where the first reading of RQ3 put it. The degeneracy is produced by the
+coalition budget rather than by flattening: on the flat partition,
+$n_{\text{s}} = 60$ gives one distinct leader and $n_{\text{s}} = 512$ gives
+four, while swapping the baseline at the original budget changes nothing. With
+budget and baseline held fixed, finer partitions discriminate better, not
+worse. Grouping remains the recommendation because it reaches a comparable
+estimate about thirty times faster and is the only route to temporal
+attribution, not because flattening violates an assumption.
+
+A further result concerns the measures themselves. Across the ablation sweep,
+discrimination and precision@5 move in opposite directions, and the setting
+with the most distinct leaders scores $0.20$ on precision@5, below the random
+baseline of $0.31$. Neither family of measure is sufficient alone. The
+lateralization test of Section~\ref{sec:results-lateral} adds a third view that
+neither provides: flat \kernelshap{} names the same right-side channel whether
+the fault was induced on the left wheel or the right, and scores full marks for
+both.
 
 \section{Interpretation}
 
-\subsection{Flattening and the Independence Assumption}
+\subsection{Conditioning, Not Representation}
 
-What \kernelshap{} does here matches the diagnosis of
-\citet{leung2023temporal}, and \citet{aas2021explaining} make the same point for
-static data. Flattening a window claims that every (sensor, timestep) cell is
-an independent player in the coalition game. At \SI{10}{\hertz} that claim is
-plainly wrong: a channel's value at one timestep all but determines its
-neighbours. Mask one cell and the model barely notices, because the information
-is still sitting next door. The attribution then slides toward whichever
-channel carries the most signal overall, which on this fleet is the right-wheel
-PWM, since every fault loads the drivetrain.
+The obvious reading of the central result is the one
+\citet{leung2023temporal} suggest and \citet{aas2021explaining} make for static
+data. Flattening a window claims that every (sensor, timestep) cell is an
+independent player. At \SI{10}{\hertz} that claim is plainly wrong: a channel's
+value at one timestep all but determines its neighbours, so masking one cell
+withholds almost nothing and the attribution slides toward whichever channel
+carries the most signal overall. On this fleet that is the right-wheel PWM,
+since every fault loads the drivetrain.
 
-The windowed variant sharpens this from an interpretation into a measurement.
-Flat and windowed \kernelshap{} are the same algorithm from the same library,
-applied to the same model, the same test data and the same thirty explained
-windows. Grouping the sixty timesteps into six blocks more than halves the
-cross-class
-correlation, from $\rho = 0.524 \pm 0.091$ to $0.202 \pm 0.077$, and raises the
-count of distinct leading channels from $1.0 \pm 0.0$ to $2.4 \pm 0.8$. The
-separation exceeds the spread of either estimate.
+That reading is wrong here, and the ablation of
+Section~\ref{sec:results-ablation} is what shows it. Holding the coalition
+budget and the baseline fixed and varying only the partition, discrimination
+gets \emph{better} as the partition gets finer: the cross-class correlation
+falls from $+0.359$ at $B = 1$ to $-0.029$ at $B = 60$, which is the flat
+partition. Coarsening the window does not repair discrimination.
 
-The failure is therefore a property of the representation handed to the
-method, not of Shapley attribution and not of \kernelshap{} as an algorithm,
-since the variant that does not exhibit it is the same algorithm. What the
-experiment does not establish is that grouping alone is responsible, because
-the two configurations also differ in coalition budget and in background, as
-the next paragraph sets out.
+What does repair it is the coalition budget. On the flat partition, with
+everything else held fixed, $n_{\text{s}} = 60$ returns one leading channel for
+all five classes and $n_{\text{s}} = 512$ returns four. Swapping the baseline
+at that same budget changes nothing: both backgrounds give a single leader.
+The degeneracy is a property of the sample-to-unit ratio, which at
+$60/1560 = 0.04$ leaves the weighted regression of
+Equation~\ref{eq:kernelshap} solving 1560 unknowns from 60 equations. The
+pseudoinverse closes that system with the minimum-norm solution, which is
+dominated by the highest-variance direction and barely moves with the class
+being explained.
 
-Three mechanisms are consistent with this and the experiment separates none of
-them. Grouping removes the recoverability problem: masking a whole block
-withholds information that masking a single cell does not, because the
-neighbours are masked too. Grouping also improves conditioning, since 512
-coalitions over 156 units is far better determined than 60 over 1560, and the
-dispersion measured over estimator seeds confirms that the flat estimate is
-the noisier. Finally the two configurations impute absent units differently,
-the flat variant from forty training windows and the windowed variant from a
-single mean window. Distinguishing them requires holding both the
-sample-to-unit ratio and the background fixed while varying only the grouping,
-and is noted in Section~\ref{sec:future}.
+Flattening is still what makes $M = 1560$, so it creates the conditions for the
+failure. But the failure is not caused by the independence assumption, and the
+thesis cannot claim that it is. Masking a block does withhold information that
+masking a cell does not, and that effect is presumably real; it is simply not
+what produced these numbers.
 
-What the repeats do settle is that the contrast is not an artefact of one
-estimate. Flat \kernelshap{} returned a single leading channel for all five
-classes in every one of eight runs, across two training regimes, with zero
+The practical recommendation survives the correction, with a different
+justification. A well-conditioned estimate on the flat partition is available,
+and it costs \SI{47}{\second} at $n_{\text{s}} = 512$ and
+\SI{1648}{\second} at $n_{\text{s}} = 2048$, against \SI{10.4}{\second} for
+$B = 6$. Grouping attacks the ratio from the denominator rather than the
+numerator and is roughly thirty times cheaper for a comparable result. It also
+yields the temporal attribution of Section~\ref{sec:results-temporal}, which no
+budget on the flat partition can produce. So: group, not because flattening
+violates an assumption, but because it is the cheap way to make the regression
+solvable and the only way to get a time axis.
+
+What the repeats do settle is that the degeneracy itself is not an artefact of
+one estimate. The flat configuration returned a single leading channel for all
+five classes in every one of eight runs, across two training regimes, with zero
 variance in that count.
 
 \subsection{Independence of the Training Regime}
@@ -185,12 +209,22 @@ there, a federated single run could not have been compared against a
 centralised single run with any confidence. Whether they behave the same way
 under federated averaging is therefore untested.
 
-\paragraph{Grouping, conditioning and baseline are confounded.} The windowed
-configuration changes the coalition unit, the sample-to-unit ratio and the
-background simultaneously, so Section~\ref{sec:results-windowed} cannot
-attribute the improvement to grouping alone. Running flat \kernelshap{} at a
-matched ratio and a matched background would separate them, and remains the
-single most valuable additional experiment.
+\paragraph{The ablation is a single run per cell.} Section~\ref{sec:results-ablation}
+varies the partition, the budget and the baseline one at a time, but each cell
+is one estimate rather than a mean over estimator seeds. The contrast it rests
+on is large and reproduces the eight-run behaviour of the original
+configuration at its own settings, so the direction of the finding is not in
+doubt. The smaller differences within the sweep, such as whether $\rho$ really
+rises again at $B = 20$, are not resolved, and repeating the sweep over seeds
+is the obvious next step.
+
+\paragraph{The remedy is justified by cost, not by principle.} Because the
+ablation attributes the degeneracy to conditioning rather than to the
+independence assumption, the case for grouping rests on it being about thirty
+times cheaper than the equivalent budget increase. That ratio is specific to
+this model and window length. On a shorter window, or a cheaper model, buying
+conditioning with coalitions could be the better trade, and nothing here
+establishes where the crossover lies.
 
 \paragraph{Ground truth and fault variants.} The declared domains are coarse,
 naming a mechanical subsystem rather than individual channels, and would not
@@ -222,12 +256,11 @@ each model still derives from a single training run. Repeating both the
 training and the remaining attribution methods would establish which of the
 smaller differences reported here are robust.
 
-\emph{Separating grouping, conditioning and baseline.} The windowed
-configuration alters three things at once. Running flat \kernelshap{} at a
-matched sample-to-unit ratio (several thousand coalitions over 1560 units) and
-against the same single mean-vector background would isolate grouping from the
-other two. A sweep over block count $B$ would likewise show whether there is
-an optimal granularity or whether any grouping suffices.
+\emph{Where the crossover lies.} Section~\ref{sec:results-ablation} shows that
+grouping and coalition budget are two routes to the same conditioning, and that
+on this model grouping is about thirty times cheaper. Mapping that ratio across
+window lengths and model costs would turn a recommendation specific to this
+fleet into a rule, and it needs no new data.
 
 \emph{Federated explanation under heterogeneity.} The clients of MoboFleet are
 close to identically distributed, so federated averaging converged to a model
@@ -253,12 +286,20 @@ not change with the fault being explained. They score perfectly on the
 localization metric most people use to report such results.
 
 The remedy is cheap. Grouping timesteps into blocks more than halves the
-cross-class
-correlation, yields temporal attribution that the flattened method cannot
-produce, and runs at least twenty-five times faster. The problem was never
-Shapley attribution; the windowed variant is the same algorithm from the same
-library. It was the decision to treat sixty consecutive readings of one sensor
-as sixty unrelated quantities.
+cross-class correlation, yields temporal attribution that the flattened method
+cannot produce, and runs at least twenty-five times faster. The problem was
+never Shapley attribution; the windowed variant is the same algorithm from the
+same library.
+
+Nor, the ablation shows, was the problem flattening as such. Give the flat
+configuration a larger coalition budget and it discriminates perfectly well;
+give the windowed one a budget of 60 and it degrades. What breaks the
+attribution is asking a weighted regression to solve for 1560 unknowns from 60
+equations, and flattening is simply what makes the count 1560. Grouping is the
+cheap way out of that, roughly thirty times cheaper than buying the same
+conditioning with coalitions, and it is the only route to a time axis. That is
+a narrower claim than the one this work set out to make, and it is the one the
+evidence supports.
 
 Neither finding depends on how the model was trained. A classifier obtained by
 federated averaging over the four robots, which never pooled their data,

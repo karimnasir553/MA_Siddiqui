@@ -501,6 +501,77 @@ more than the attribution it enables. The pruning routine also reported failure
 to reduce the sequence on five of the thirty windows, which were explained at
 full length.
 
+\subsection{Does a Block-Aligned Background Help?}
+\label{sec:results-fedbg}
+
+Section~\ref{sec:method-fedbg} proposed matching the federated background to
+the coalition unit: each client sends a $(B, F)$ table of per-block channel
+means rather than an $(F,)$ vector, so an absent unit is replaced by the fleet
+mean of its own channel over its own block. Disclosure rises from 26 scalars
+per client to 156, still one round and still no raw window.
+
+It makes no difference on this fleet. Table~\ref{tab:fedbg} gives both
+baselines on both models over three estimator seeds.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Block-aligned background]{Windowed SHAP under the two federated
+           backgrounds, three estimator seeds each. Every difference is an
+           order of magnitude below the seed-to-seed spread.}
+  \label{tab:fedbg}
+  \begin{tabular}{llrrr}
+    \toprule
+    Model & Background & Distinct & $\rho$ & P@5 \\
+    \midrule
+    Centralised & flat mean     & $3.7 \pm 0.5$ & $+0.230 \pm 0.043$ &
+      $0.60 \pm 0.04$ \\
+                & block-aligned & $3.7 \pm 0.5$ & $+0.229 \pm 0.041$ &
+      $0.58 \pm 0.02$ \\
+    \addlinespace
+    FedAvg      & flat mean     & $3.7 \pm 0.5$ & $+0.167 \pm 0.034$ &
+      $0.55 \pm 0.04$ \\
+                & block-aligned & $3.7 \pm 0.5$ & $+0.168 \pm 0.031$ &
+      $0.55 \pm 0.04$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The distinct-leader counts are identical, and the correlations differ by
+$0.001$ against a seed-to-seed standard deviation of $0.04$. The construction
+is sound and the extra disclosure is affordable; it simply buys nothing here.
+
+The reason is measurable, and it is a property of this dataset rather than of
+the idea. Averaged over the window, the block-aligned baseline differs from the
+flat one by $0.0032$ in standardised units. The fleet mean of a channel over
+timesteps $0$ to $9$ is, to three decimal places, its mean over timesteps $50$
+to $59$. That follows from how the windows were cut: with a stride of 32 across
+continuous recording sessions, a window's start is not aligned to anything the
+robot does, so block $b$ of a randomly drawn window carries no systematic
+offset from the window's grand mean. The two baselines are nearly the same
+array, and no attribution could distinguish them.
+
+This is informative rather than merely negative, and in two directions.
+
+For this thesis it closes a loose end. Section~\ref{sec:results-ablation}
+showed the baseline matters at an adequate budget, where swapping the mean
+window for the 40-window sampled background halved the distinct-leader count.
+That effect comes from the background being drawn from real windows, with their
+correlations intact, not from its temporal resolution. Adding time structure to
+a mean baseline does not recover it.
+
+For the federated setting it is a caution worth recording. The federated SHAP
+literature of Section~\ref{sec:lit-fedshap} is built on the premise that a
+better-constructed background yields better explanations, and invests
+accordingly: \citet{ducange2026fedshap} run federated fuzzy C-means or train a
+federated GAN to obtain one. Here the cheapest possible background, 26 numbers
+per client, is not improved on by a six-fold increase in disclosure. The
+premise is reasonable but it is not automatic, and a deployment should measure
+the gain before paying for it. A dataset whose windows are aligned to a cycle,
+such as one window per revolution or per traversal, is where the block-aligned
+construction would be expected to earn its cost, and MoboFleet is not one.
+
+
 \section{Top-$k$ Does Not Separate These Methods}
 \label{sec:results-metric}
 
@@ -570,6 +641,184 @@ detection mechanism itself, whereas this thesis applies post-hoc attribution to
 a separately trained model. Adopting their per-window scoring procedure, so
 that the two can be tabulated together, is identified as immediate further work
 in Section~\ref{sec:future}.
+
+\section{Separating Grouping, Budget and Baseline}
+\label{sec:results-ablation}
+
+Section~\ref{sec:results-windowed} compared two configurations that differ in
+three respects at once: the partition, the coalition budget and the baseline.
+This section varies them one at a time. It revises the explanation given there,
+and the revision is the more interesting result.
+
+Because the block length is $T/B$, setting $B = 60$ reproduces the flat
+partition exactly. The sweep is therefore continuous between the two
+configurations rather than a comparison of two points.
+
+\subsection{Grouping Alone}
+
+Table~\ref{tab:ablation-blocks} and Figure~\ref{fig:ablation-blocks} vary $B$
+at a fixed budget of $n_{\text{s}} = 512$ and a fixed mean-window baseline.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Block sweep]{Grouping at fixed budget and fixed baseline. $B = 60$
+           is the flat partition. Discrimination improves as the partition gets
+           finer; precision@5 against the declared domains gets worse.}
+  \label{tab:ablation-blocks}
+  \begin{tabular}{rrrrrr}
+    \toprule
+    $B$ & $M$ & $n_{\text{s}}/M$ & Distinct & $\rho$ & P@5 \\
+    \midrule
+     1 &   26 & 19.69 & 3 & $+0.359$ & $0.75$ \\
+     2 &   52 &  9.85 & 2 & $+0.345$ & $0.70$ \\
+     3 &   78 &  6.56 & 2 & $+0.252$ & $0.65$ \\
+     6 &  156 &  3.28 & 4 & $+0.184$ & $0.55$ \\
+    10 &  260 &  1.97 & 4 & $+0.029$ & $0.35$ \\
+    20 &  520 &  0.98 & 4 & $+0.137$ & $0.40$ \\
+    30 &  780 &  0.66 & 5 & $+0.031$ & $0.35$ \\
+    60 & 1560 &  0.33 & 4 & $-0.029$ & $0.45$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/ablation_blocks.png}
+  \caption[Block sweep]{Grouping at fixed coalition budget and fixed baseline.
+           The two criteria move in opposite directions across the sweep.}
+  \label{fig:ablation-blocks}
+\end{figure}
+
+Grouping alone does not behave as Section~\ref{sec:results-windowed} supposed.
+Holding the budget and the baseline fixed, the cross-class correlation
+\emph{falls} as the partition gets finer, from $+0.359$ at $B = 1$ to $-0.029$
+at $B = 60$, and the flat partition is the best cell in the sweep on that
+measure. Coarsening the window does not repair discrimination. It degrades it.
+
+Precision@5 runs the other way, from $0.75$ at $B = 1$ down to $0.35$ at
+$B = 10$. The two criteria disagree systematically, and
+Section~\ref{sec:discussion-topk} returns to why.
+
+\subsection{The Coalition Budget}
+
+Table~\ref{tab:ablation-budget} holds the partition and the baseline fixed and
+varies $n_{\text{s}}$.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Budget sweep]{Coalition budget at a fixed partition and a fixed
+           mean-window baseline. The row in bold is the flat configuration used
+           throughout Sections~\ref{sec:results-localization}
+           to~\ref{sec:results-federated}.}
+  \label{tab:ablation-budget}
+  \begin{tabular}{rrrrrr}
+    \toprule
+    $B$ & $M$ & $n_{\text{s}}$ & $n_{\text{s}}/M$ & Distinct & $\rho$ \\
+    \midrule
+     6 &  156 &   60 & 0.38 & 3 & $+0.091$ \\
+     6 &  156 &  512 & 3.28 & 4 & $+0.184$ \\
+     6 &  156 & 2048 & 13.13 & 2 & $+0.245$ \\
+    \addlinespace
+    \textbf{60} & \textbf{1560} & \textbf{60} & \textbf{0.04} &
+      $\mathbf{1}$ & $\mathbf{+0.214}$ \\
+    60 & 1560 &  512 & 0.33 & 4 & $-0.029$ \\
+    60 & 1560 & 2048 & 1.31 & 5 & $-0.036$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+This is the decisive comparison. On the flat partition, at the budget of 60
+that the thesis used throughout, the method returns a single leading channel
+for all five classes. On the same partition, the same model, the same data and
+the same explained windows, raising the budget to 512 returns four distinct
+channels and drives $\rho$ to $-0.029$.
+
+The degeneracy reported in Section~\ref{sec:results-discrimination} is
+therefore a consequence of the sample-to-unit ratio, not of flattening. At
+$n_{\text{s}}/M = 0.04$ the weighted regression of
+Equation~\ref{eq:kernelshap} is solving for 1560 unknowns from 60 equations,
+and the pseudoinverse closes the system by returning the minimum-norm
+solution. That solution is dominated by whichever direction carries the most
+variance, which on this fleet is the right-wheel PWM, and it is nearly the same
+whatever class is being explained. Flattening is what makes $M = 1560$, so it
+creates the conditions for the failure, but it is not itself the mechanism.
+
+\subsection{The Baseline}
+
+Table~\ref{tab:ablation-baseline} swaps the mean window for the 40-window
+sampled background at two fixed partitions and budgets.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Baseline swap]{Baseline at a fixed partition and a fixed budget.
+           The baseline matters where the system is well determined and makes
+           no difference where it is not.}
+  \label{tab:ablation-baseline}
+  \begin{tabular}{rrlrrr}
+    \toprule
+    $B$ & $n_{\text{s}}$ & Baseline & Distinct & $\rho$ & P@5 \\
+    \midrule
+     6 &  512 & mean window & 4 & $+0.184$ & $0.55$ \\
+     6 &  512 & 40 samples  & 2 & $+0.340$ & $0.75$ \\
+    \addlinespace
+    60 &   60 & mean window & 1 & $+0.214$ & $0.45$ \\
+    60 &   60 & 40 samples  & 1 & $+0.242$ & $0.40$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The baseline has a real effect, and it is not the one that explains the
+headline result. At $B = 6$ with an adequate budget, moving from the mean
+window to the sampled background halves the distinct-leader count and nearly
+doubles $\rho$. At $B = 60$ with the original budget of 60 it changes nothing:
+both baselines return one leading channel for every class. Where the system is
+underdetermined, the baseline cannot rescue it.
+
+\subsection{What the Ablation Changes}
+
+Three claims from Section~\ref{sec:results-windowed} have to be restated.
+
+\paragraph{The mechanism is conditioning, not representation.}
+Section~\ref{sec:results-windowed} offered three candidate mechanisms and said
+the experiment separated none of them. It does now, and the answer is the
+second: the sample-to-unit ratio. The failure is reproduced at $B = 60$
+regardless of baseline and removed at $B = 60$ by budget alone. The sentence
+that grouping repairs a failure caused by flattening is not supported.
+
+\paragraph{Grouping is still the right practical recommendation, for a
+different reason.} The flat partition reaches four distinct leaders at
+$n_{\text{s}} = 512$, but Table~\ref{tab:fedcost} puts that run at
+\SI{47}{\second} against \SI{10.4}{\second} for $B = 6$, and the
+$n_{\text{s}} = 2048$ run at \SI{1648}{\second}. Grouping attacks the ratio
+from the denominator and is roughly thirty times cheaper than attacking it from
+the numerator. A practitioner who wants a well-conditioned estimate on a
+sequence should group, not because flattening is wrong in principle, but
+because fixing the budget instead is expensive. The temporal attribution of
+Section~\ref{sec:results-temporal} remains available only under grouping, and
+that is unaffected.
+
+\paragraph{More distinct answers is not the same as better answers.} The
+highest discrimination in the sweep, five distinct leaders at $B = 60$ and
+$n_{\text{s}} = 2048$, comes with a precision@5 of $0.20$, below the random
+baseline of $0.31$. Its five leading channels are odometry and inertial
+orientation quantities that the declared domains do not implicate. At the other
+end, $B = 1$ scores precision@5 of $0.75$, the best in the sweep, while
+returning only three distinct leaders drawn from the actuation channels that
+sit in every domain, which is the degenerate strategy of
+Section~\ref{sec:results-metric} in milder form.
+
+Neither family of measure is sufficient alone, and this is the strongest
+evidence in the thesis for that claim. Discrimination measures reward variety
+and cannot tell a class-sensitive attribution from a noisy one. Localization
+measures reward hitting a broad domain and cannot tell a correct attribution
+from a constant one. The configuration that scores reasonably on both,
+$B = 6$ at $n_{\text{s}} = 512$, with four distinct leaders, $\rho = 0.184$ and
+precision@5 of $0.55$, is the one a reader should prefer, and it can only be
+identified by reading the two together.
+
 
 \section{Does the Attribution Follow the Side?}
 \label{sec:results-lateral}

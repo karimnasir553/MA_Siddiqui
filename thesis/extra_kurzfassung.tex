@@ -45,11 +45,20 @@ Schätzer-Startwerte hinweg sinkt die klassenübergreifende Rangkorrelation
 dadurch um mehr als die Hälfte, von $0{,}524 \pm 0{,}091$ auf
 $0{,}202 \pm 0{,}077$, und die Zahl der unterschiedlichen führenden Sensoren
 steigt von $1{,}0 \pm 0{,}0$ auf $2{,}4 \pm 0{,}8$, bei etwa
-fünfundzwanzigfach geringerem Rechenaufwand. Das
-Versagen ist somit eine Eigenschaft der Eingabedarstellung und nicht der
-Shapley-Attribution als solcher. Der Versuch trennt die Blockbildung jedoch
-nicht vom Koalitionsbudget und von der Wahl des Referenzwerts, die sich
-ebenfalls unterscheiden.
+fünfundzwanzigfach geringerem Rechenaufwand.
+
+Eine Ablationsstudie trennt anschließend die drei Faktoren, die sich in diesem
+Vergleich gleichzeitig ändern, und verschiebt die Erklärung. Hält man
+Koalitionsbudget und Referenzwert fest und variiert allein die Blockbildung, so
+unterscheiden feinere Partitionen \emph{besser} statt schlechter. Verursacht
+wird die Entartung vom Koalitionsbudget: Auf dem flachgeklopften Eingabefenster
+liefern 60 Koalitionen für jede Klasse denselben führenden Sensor, 512
+dagegen vier, während ein Wechsel des Referenzwerts bei 60 nichts ändert. Das
+Flachklopfen erhöht die Zahl der Unbekannten auf 1560 und schafft damit die
+Bedingungen für das Versagen, ist aber nicht dessen Mechanismus. Die
+Blockbildung bleibt dennoch die praktische Empfehlung, weil sie eine
+vergleichbare Schätzung etwa dreißigmal schneller erreicht und als Einzige
+eine zeitliche Attribution ermöglicht.
 
 Ein zweites Modell, das mittels föderierten Mittelns über die vier Roboter ohne
 Zusammenführung der Daten trainiert wurde, zeigt dasselbe Verhalten. Es verliert

@@ -26,15 +26,23 @@ fault-free class included, so it does not distinguish between fault types at
 all. Its top-1 localization accuracy is still perfect, because the sensor it
 always picks sits inside every declared fault domain.
 
-Windowed SHAP narrows the cause. It is the same algorithm on the same model, the
-same test data and the same explained windows, with the sixty timesteps entering
-in six blocks instead of one at a time. Over five estimator seeds that more than halves
-the cross-class rank correlation, from $0.524 \pm 0.091$ to $0.202 \pm 0.077$,
-and lifts the count of distinct leading sensors from $1.0 \pm 0.0$ to
-$2.4 \pm 0.8$, at twenty-five times less compute. So the problem is in how the
-input reaches the method. Shapley attribution itself is intact. The experiment
-does not separate grouping from the coalition budget and the choice of
-background, which change alongside it.
+Windowed SHAP repairs it. It is the same algorithm on the same model, the same
+test data and the same explained windows, with the sixty timesteps entering in
+six blocks instead of one at a time. Over five estimator seeds that more than
+halves the cross-class rank correlation, from $0.524 \pm 0.091$ to
+$0.202 \pm 0.077$, and lifts the count of distinct leading sensors from
+$1.0 \pm 0.0$ to $2.4 \pm 0.8$, at twenty-five times less compute.
+
+An ablation then separates what that comparison changed at once, and moves the
+explanation. Holding the coalition budget and the background fixed and varying
+only the grouping, finer partitions discriminate better rather than worse. What
+produces the degeneracy is the coalition budget: on the flattened input, 60
+sampled coalitions give one leading sensor for every class and 512 give four,
+while swapping the background at 60 changes nothing. Flattening is what raises
+the unknown count to 1560, so it creates the conditions for the failure, but it
+is not the mechanism. Grouping stays the recommendation because it reaches a
+comparable estimate about thirty times faster and is the only route to
+attribution over time.
 
 A second model, trained by federated averaging over the four robots without
 pooling their data, behaves the same way. It gives up \SI{2.1}{\percent} of
@@ -43,9 +51,16 @@ Over eight estimation runs covering both training regimes that count never
 varied once. Explaining the federated model took twenty-six channel means across
 the network and no raw sensor window at any point.
 
-Two further results. Top-$k$ localization accuracy turns out to be weak when the
-ground-truth fault domains are broad: a method that keeps naming one commonly
-implicated sensor scores perfectly and explains nothing. And on a preliminary
+Three further results. Top-$k$ localization accuracy turns out to be weak when
+the ground-truth fault domains are broad: a method that keeps naming one
+commonly implicated sensor scores perfectly and explains nothing. The same
+blindness appears within a class. Three of the four faults were induced on both
+sides of the robot and pooled under one label, and because the declared domains
+contain both the left and the right member of every sensor pair, no top-$k$
+score registers which side a method found. Splitting the held-out windows by
+side, flat \kernelshap{} names the same right-side sensor whether the fault was
+on the left wheel or the right, while windowed SHAP changes sides with the
+fault on the two faults that are mechanically lateral. And on a preliminary
 single-robot dataset, cumulative sensor channels such as wheel-encoder counts
 stand in for elapsed time and swamp every attribution. The explanations look
 confident. No training metric catches them.

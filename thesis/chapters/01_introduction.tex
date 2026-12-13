@@ -95,24 +95,37 @@ timesteps enter the coalition game one at a time or in blocks.
     separate findings that follow from Shapley attribution specifically from
     those that follow from perturbation in general.
 
-  \item \textbf{Evidence that flattening destroys class discrimination.}
-    \kernelshap{} returns the same highest-ranked sensor for every class,
-    including the fault-free class, while attaining perfect top-1 localization
-    accuracy. This simultaneously demonstrates a failure mode of the method and
-    a weakness of the metric most often used to report localization performance.
+  \item \textbf{A degenerate attribution that the standard metric rewards.}
+    At the settings a practitioner would use, flat \kernelshap{} returns the
+    same highest-ranked sensor for every class, including the fault-free class,
+    while attaining perfect top-1 localization accuracy. This simultaneously
+    demonstrates a failure mode of the method and a weakness of the metric most
+    often used to report localization performance.
 
-  \item \textbf{Evidence that the representation is the cause.}
-    Grouping the sixty timesteps into six blocks before estimating Shapley
-    values more than halves the cross-class rank correlation, from
-    $0.524 \pm 0.091$ to
+  \item \textbf{An ablation that locates the cause, and corrects the obvious
+    diagnosis.} Grouping the sixty timesteps into six blocks more than halves
+    the cross-class rank correlation, from $0.524 \pm 0.091$ to
     $0.202 \pm 0.077$ over five estimator seeds, and raises the count of
-    distinct leading sensors from $1.0 \pm 0.0$ to $2.4 \pm 0.8$. The failure
-    is therefore a property of how the input is presented to the method rather
-    than of Shapley attribution as such, and is mitigated by a change of
-    representation rather than a change of algorithm. The coalition budget and
-    the baseline change alongside the grouping, so the experiment localizes the
-    cause to the representation without isolating which of the three is
-    responsible.
+    distinct leading sensors from $1.0 \pm 0.0$ to $2.4 \pm 0.8$. The natural
+    reading, that flattening violates the independence assumption, turns out to
+    be wrong. Varying the partition, the coalition budget and the background
+    one at a time shows that finer partitions discriminate \emph{better} at a
+    fixed budget, and that the degeneracy is produced by the sample-to-unit
+    ratio alone: on the flattened input, 60 coalitions give one leading sensor
+    for every class and 512 give four, while the background makes no difference
+    at 60. Grouping remains the right practice because it reaches a comparable
+    estimate roughly thirty times faster, and because it is the only one of the
+    two routes that also yields attribution over time.
+
+  \item \textbf{A within-class test that top-$k$ cannot perform.} Three of the
+    four faults were induced on both sides of the robot and pooled under one
+    label, and the declared domains contain both members of every left/right
+    sensor pair, so no top-$k$ score registers which side a method found.
+    Scoring attribution by a lateralization index over those pairs separates
+    the methods where precision@5 cannot: flat \kernelshap{} names the same
+    right-side sensor whether the fault was on the left wheel or the right,
+    while windowed SHAP changes sides with the fault on both faults that are
+    mechanically lateral.
 
   \item \textbf{A robustness check under federated training.} A second
     classifier trained by federated averaging over the four robot clients,
@@ -121,7 +134,11 @@ timesteps enter the coalition game one at a time or in blocks.
     spanning both training regimes, flat \kernelshap{} named the same sensor
     for all five classes every time, with zero variance. The disclosure cost of
     explaining the federated model is also quantified: beyond the model itself,
-    twenty-six channel means and no raw sensor window.
+    twenty-six channel means and no raw sensor window. A block-aligned
+    background that would raise that to 156 numbers per client, matching the
+    baseline to the coalition unit, is constructed and evaluated, and makes no
+    measurable difference on this fleet. That is recorded because the federated
+    SHAP literature assumes a better background is always worth building.
 
   \item \textbf{A documented preprocessing hazard.} On a preliminary dataset,
     cumulative sensor channels such as wheel-encoder counts act as proxies for
@@ -137,10 +154,13 @@ set out in Section~\ref{sec:method-data}.
 \section{Structure of this Thesis}
 
 Chapter~\ref{ch:literature} reviews Shapley-value attribution, its extensions to
-sequential data, and existing evaluation practice in explainable fault
-diagnosis. Chapter~\ref{ch:methodology} describes the datasets, the classifier,
-the four attribution methods as implemented here, and the evaluation procedure.
-Chapter~\ref{ch:results} reports detection performance, localization accuracy,
-the agreement between methods, and the behaviour of the attribution methods
-under federated training. Chapter~\ref{ch:conclusion} summarises the
+sequential data, work on explaining federated models, and existing evaluation
+practice in explainable fault diagnosis. Chapter~\ref{ch:methodology} sets out
+the theory: the Shapley construction, the four attribution methods derived from
+it, and the federated setting. Chapter~\ref{ch:experimental} describes the
+datasets, the classifier, the experiments run and the measures used to score
+them. Chapter~\ref{ch:results} reports detection performance, localization
+accuracy, the ablation, the lateralization test, the agreement between methods,
+and the behaviour of the attribution methods under federated training.
+Chapter~\ref{ch:conclusion} summarises the
 findings, states the limitations of the study, and outlines further work.

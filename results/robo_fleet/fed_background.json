@@ -1,0 +1,208 @@
+{
+  "disclosure": {
+    "flat_scalars_per_client": 26,
+    "block_scalars_per_client": 156,
+    "clients": 4,
+    "client_window_counts": [
+      2023,
+      1951,
+      1987,
+      1901
+    ]
+  },
+  "drift": 0.0031631796155124903,
+  "runs": [
+    {
+      "model": "central",
+      "baseline": "flat_mean",
+      "seed": 0,
+      "distinct": 4,
+      "rho": 0.27589743589743587,
+      "p5": 0.65,
+      "seconds": 12.052910804748535,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "odom_odo_lintw_x",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right",
+        "odom_odo_angtw_x"
+      ]
+    },
+    {
+      "model": "central",
+      "baseline": "flat_mean",
+      "seed": 1,
+      "distinct": 3,
+      "rho": 0.17210256410256405,
+      "p5": 0.6000000000000001,
+      "seconds": 11.153288125991821,
+      "leaders": [
+        "wheel_vels_velocity_right",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "model": "central",
+      "baseline": "flat_mean",
+      "seed": 2,
+      "distinct": 4,
+      "rho": 0.2427350427350427,
+      "p5": 0.55,
+      "seconds": 13.055337905883789,
+      "leaders": [
+        "odom_odo_lintw_x",
+        "wheel_vels_velocity_left",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "model": "central",
+      "baseline": "block_aligned",
+      "seed": 0,
+      "distinct": 4,
+      "rho": 0.26789743589743586,
+      "p5": 0.6,
+      "seconds": 13.330467462539673,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "odom_odo_lintw_x",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right",
+        "odom_odo_angtw_x"
+      ]
+    },
+    {
+      "model": "central",
+      "baseline": "block_aligned",
+      "seed": 1,
+      "distinct": 3,
+      "rho": 0.17203418803418802,
+      "p5": 0.6000000000000001,
+      "seconds": 11.417542934417725,
+      "leaders": [
+        "wheel_vels_velocity_right",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "model": "central",
+      "baseline": "block_aligned",
+      "seed": 2,
+      "distinct": 4,
+      "rho": 0.2462222222222222,
+      "p5": 0.55,
+      "seconds": 12.738925457000732,
+      "leaders": [
+        "odom_odo_lintw_x",
+        "wheel_vels_velocity_left",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "model": "fedavg",
+      "baseline": "flat_mean",
+      "seed": 0,
+      "distinct": 4,
+      "rho": 0.18769230769230766,
+      "p5": 0.55,
+      "seconds": 11.994014501571655,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_current_ma_left",
+        "odom_odo_angtw_x"
+      ]
+    },
+    {
+      "model": "fedavg",
+      "baseline": "flat_mean",
+      "seed": 1,
+      "distinct": 3,
+      "rho": 0.1937094017094017,
+      "p5": 0.6000000000000001,
+      "seconds": 11.59922170639038,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_left",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "model": "fedavg",
+      "baseline": "flat_mean",
+      "seed": 2,
+      "distinct": 4,
+      "rho": 0.11938461538461538,
+      "p5": 0.5,
+      "seconds": 15.187895059585571,
+      "leaders": [
+        "wheel_vels_velocity_left",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_current_ma_left",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "model": "fedavg",
+      "baseline": "block_aligned",
+      "seed": 0,
+      "distinct": 4,
+      "rho": 0.19097435897435894,
+      "p5": 0.55,
+      "seconds": 12.724780321121216,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_current_ma_left",
+        "odom_odo_angtw_x"
+      ]
+    },
+    {
+      "model": "fedavg",
+      "baseline": "block_aligned",
+      "seed": 1,
+      "distinct": 3,
+      "rho": 0.18878632478632476,
+      "p5": 0.6000000000000001,
+      "seconds": 13.46853518486023,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_left",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "model": "fedavg",
+      "baseline": "block_aligned",
+      "seed": 2,
+      "distinct": 4,
+      "rho": 0.12478632478632476,
+      "p5": 0.5,
+      "seconds": 12.27931809425354,
+      "leaders": [
+        "wheel_vels_velocity_left",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_current_ma_left",
+        "wheel_status_pwm_right"
+      ]
+    }
+  ]
+}

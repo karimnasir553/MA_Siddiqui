@@ -1,0 +1,332 @@
+{
+  "A_blocks": [
+    {
+      "blocks": 1,
+      "units": 26,
+      "nsamples": 512,
+      "baseline": "mean",
+      "ratio": 19.692307692307693,
+      "distinct": 3,
+      "rho": 0.35904273504273504,
+      "p5": 0.75,
+      "seconds": 9.534090042114258,
+      "leaders": [
+        "wheel_vels_velocity_right",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "blocks": 2,
+      "units": 52,
+      "nsamples": 512,
+      "baseline": "mean",
+      "ratio": 9.846153846153847,
+      "distinct": 2,
+      "rho": 0.34516239316239317,
+      "p5": 0.7,
+      "seconds": 13.781421661376953,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "blocks": 3,
+      "units": 78,
+      "nsamples": 512,
+      "baseline": "mean",
+      "ratio": 6.564102564102564,
+      "distinct": 2,
+      "rho": 0.2517606837606837,
+      "p5": 0.65,
+      "seconds": 23.640625715255737,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "blocks": 6,
+      "units": 156,
+      "nsamples": 512,
+      "baseline": "mean",
+      "ratio": 3.282051282051282,
+      "distinct": 4,
+      "rho": 0.18352136752136752,
+      "p5": 0.55,
+      "seconds": 32.97911214828491,
+      "leaders": [
+        "wheel_vels_velocity_right",
+        "wheel_vels_velocity_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_left"
+      ]
+    },
+    {
+      "blocks": 10,
+      "units": 260,
+      "nsamples": 512,
+      "baseline": "mean",
+      "ratio": 1.9692307692307693,
+      "distinct": 4,
+      "rho": 0.029196581196581195,
+      "p5": 0.35,
+      "seconds": 33.590914249420166,
+      "leaders": [
+        "imu_imu_acc_y",
+        "odom_odo_orient_z",
+        "odom_odo_orient_x",
+        "wheel_status_pwm_right",
+        "imu_imu_acc_y"
+      ]
+    },
+    {
+      "blocks": 20,
+      "units": 520,
+      "nsamples": 512,
+      "baseline": "mean",
+      "ratio": 0.9846153846153847,
+      "distinct": 4,
+      "rho": 0.13668376068376067,
+      "p5": 0.4,
+      "seconds": 52.73086595535278,
+      "leaders": [
+        "imu_imu_angvel_z",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "odom_odo_orient_w",
+        "wheel_vels_velocity_left"
+      ]
+    },
+    {
+      "blocks": 30,
+      "units": 780,
+      "nsamples": 512,
+      "baseline": "mean",
+      "ratio": 0.6564102564102564,
+      "distinct": 5,
+      "rho": 0.031179487179487174,
+      "p5": 0.35,
+      "seconds": 62.164711475372314,
+      "leaders": [
+        "imu_imu_angvel_z",
+        "odom_odo_lintw_x",
+        "odom_odo_lintw_y",
+        "odom_odo_lintw_z",
+        "imu_imu_orient_x"
+      ]
+    },
+    {
+      "blocks": 60,
+      "units": 1560,
+      "nsamples": 512,
+      "baseline": "mean",
+      "ratio": 0.3282051282051282,
+      "distinct": 4,
+      "rho": -0.029333333333333333,
+      "p5": 0.44999999999999996,
+      "seconds": 59.84156847000122,
+      "leaders": [
+        "imu_imu_acc_z",
+        "wheel_status_pwm_right",
+        "odom_odo_orient_z",
+        "imu_imu_orient_z",
+        "imu_imu_orient_z"
+      ]
+    }
+  ],
+  "B_budget": [
+    {
+      "blocks": 6,
+      "units": 156,
+      "nsamples": 60,
+      "baseline": "mean",
+      "ratio": 0.38461538461538464,
+      "distinct": 3,
+      "rho": 0.09073504273504271,
+      "p5": 0.5,
+      "seconds": 10.68988561630249,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right",
+        "odom_odo_lintw_y"
+      ]
+    },
+    {
+      "blocks": 6,
+      "units": 156,
+      "nsamples": 512,
+      "baseline": "mean",
+      "ratio": 3.282051282051282,
+      "distinct": 4,
+      "rho": 0.18352136752136752,
+      "p5": 0.55,
+      "seconds": 13.397244930267334,
+      "leaders": [
+        "wheel_vels_velocity_right",
+        "wheel_vels_velocity_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_left"
+      ]
+    },
+    {
+      "blocks": 6,
+      "units": 156,
+      "nsamples": 2048,
+      "baseline": "mean",
+      "ratio": 13.128205128205128,
+      "distinct": 2,
+      "rho": 0.24464957264957263,
+      "p5": 0.55,
+      "seconds": 23.30984663963318,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "blocks": 60,
+      "units": 1560,
+      "nsamples": 60,
+      "baseline": "mean",
+      "ratio": 0.038461538461538464,
+      "distinct": 1,
+      "rho": 0.2135384615384615,
+      "p5": 0.44999999999999996,
+      "seconds": 357.09319019317627,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "blocks": 60,
+      "units": 1560,
+      "nsamples": 512,
+      "baseline": "mean",
+      "ratio": 0.3282051282051282,
+      "distinct": 4,
+      "rho": -0.029333333333333333,
+      "p5": 0.44999999999999996,
+      "seconds": 47.30438709259033,
+      "leaders": [
+        "imu_imu_acc_z",
+        "wheel_status_pwm_right",
+        "odom_odo_orient_z",
+        "imu_imu_orient_z",
+        "imu_imu_orient_z"
+      ]
+    },
+    {
+      "blocks": 60,
+      "units": 1560,
+      "nsamples": 2048,
+      "baseline": "mean",
+      "ratio": 1.3128205128205128,
+      "distinct": 5,
+      "rho": -0.036307692307692305,
+      "p5": 0.2,
+      "seconds": 1647.5200083255768,
+      "leaders": [
+        "odom_odo_orient_z",
+        "odom_odo_orient_x",
+        "odom_odo_orient_y",
+        "odom_odo_lintw_y",
+        "imu_imu_orient_x"
+      ]
+    }
+  ],
+  "C_baseline": [
+    {
+      "blocks": 6,
+      "units": 156,
+      "nsamples": 512,
+      "baseline": "mean",
+      "ratio": 3.282051282051282,
+      "distinct": 4,
+      "rho": 0.18352136752136752,
+      "p5": 0.55,
+      "seconds": 12.466565608978271,
+      "leaders": [
+        "wheel_vels_velocity_right",
+        "wheel_vels_velocity_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_left"
+      ]
+    },
+    {
+      "blocks": 6,
+      "units": 156,
+      "nsamples": 512,
+      "baseline": "sample40",
+      "ratio": 3.282051282051282,
+      "distinct": 2,
+      "rho": 0.34044444444444444,
+      "p5": 0.75,
+      "seconds": 119.60535216331482,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "blocks": 60,
+      "units": 1560,
+      "nsamples": 60,
+      "baseline": "mean",
+      "ratio": 0.038461538461538464,
+      "distinct": 1,
+      "rho": 0.2135384615384615,
+      "p5": 0.44999999999999996,
+      "seconds": 294.249125957489,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right"
+      ]
+    },
+    {
+      "blocks": 60,
+      "units": 1560,
+      "nsamples": 60,
+      "baseline": "sample40",
+      "ratio": 0.038461538461538464,
+      "distinct": 1,
+      "rho": 0.24211965811965813,
+      "p5": 0.4,
+      "seconds": 319.2548232078552,
+      "leaders": [
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_right"
+      ]
+    }
+  ]
+}

@@ -232,6 +232,60 @@ def confusion(names):
     save(fig, FIGS / "confusion_matrix.png")
 
 
+
+# ---- ablation: the grouping / budget trade-off ----------------------------
+
+def ablation(names):
+    """Block sweep at fixed budget and baseline, plus the budget contrast.
+
+    Two y-axes because the point of the figure is that they move apart:
+    discrimination improves with finer partitions while precision@5 against
+    the declared domains gets worse.
+    """
+    import json
+    f = RES / "ablation.json"
+    if not f.exists():
+        print("  ablation.json missing, skipping")
+        return
+    d = json.loads(f.read_text())
+    A = sorted(d["A_blocks"], key=lambda r: r["blocks"])
+    B = [r["blocks"] for r in A]
+    rho = [r["rho"] for r in A]
+    p5 = [r["p5"] for r in A]
+    dist = [r["distinct"] for r in A]
+
+    fig, axes = plt.subplots(1, 2, figsize=(FIGW_WIDE, 3.3))
+
+    ax = axes[0]
+    ax.plot(B, rho, marker="o", color="#c44e52", label=r"cross-class $\rho$")
+    ax.plot(B, p5, marker="s", color="#4c72b0", label="precision@5")
+    ax.axhline(0.31, ls="--", c="black", lw=1.1)
+    ax.text(11, 0.325, "random baseline for P@5", fontsize=8)
+    ax.set_xscale("log")
+    ax.set_xticks(B)
+    ax.set_xticklabels([str(b) for b in B])
+    ax.set_xlabel("blocks $B$  (60 = one unit per timestep)")
+    ax.set_ylabel("score")
+    ax.set_title("The two criteria disagree")
+    ax.legend(loc="upper right")
+
+    ax = axes[1]
+    ax.plot(B, dist, marker="o", color="#55a868")
+    ax.axhline(1, ls=":", c="#c44e52", lw=1.2)
+    ax.text(1.1, 1.08, "degenerate: one channel for every class", fontsize=8,
+            color="#c44e52")
+    ax.set_xscale("log")
+    ax.set_xticks(B)
+    ax.set_xticklabels([str(b) for b in B])
+    ax.set_ylim(0.5, 5.5)
+    ax.set_yticks(range(1, 6))
+    ax.set_xlabel("blocks $B$")
+    ax.set_ylabel("distinct leading channels")
+    ax.set_title("Discrimination, $n_s$ = 512 throughout")
+
+    fig.suptitle("Grouping at fixed coalition budget and fixed baseline")
+    save(fig, FIGS / "ablation_blocks.png")
+
 FIGURES = {
     "kernelshap": lambda n, c, g: feature_panel(
         "kernelshap", "kernelshap_feature_importance.png",
@@ -250,6 +304,7 @@ FIGURES = {
     "kernelshap_temporal": lambda n, c, g: kernelshap_temporal(n),
     "localization": lambda n, c, g: localization(n, c, g),
     "confusion": lambda n, c, g: confusion(n),
+    "ablation": lambda n, c, g: ablation(n),
 }
 
 
