@@ -56,28 +56,18 @@ symmetry, the null-player property and additivity at once, and that uniqueness
 is where its authority comes from.
 
 \citet{lundberg2017unified} carried it over to machine learning by treating
-input features as players and the model output as the payoff. For a model $f$,
-an input $x$ and features indexed $N = \{1,\dots,n\}$, feature $i$ gets
-
-\begin{equation}
-  \phi_i = \sum_{S \subseteq N \setminus \{i\}}
-           \frac{|S|!\,(n - |S| - 1)!}{n!}
-           \bigl[v(S \cup \{i\}) - v(S)\bigr],
-  \label{eq:shapley}
-\end{equation}
-
-where the \emph{value function} $v(S)$ is the model's output when only the
-features in coalition $S$ are known. The weights average feature $i$'s marginal
-contribution over every order in which the coalition could have been built. In
-machine learning the axioms become local accuracy
-($\sum_i \phi_i = f(x) - \mathbb{E}[f]$), missingness and consistency. The
-unifying claim of \citet{lundberg2017unified} is that several earlier methods
-approximate this same quantity.
+input features as players and the model output as the payoff. Each feature is
+then credited with its marginal contribution to the prediction, averaged over
+every order in which the features could have been added, and the axioms become
+local accuracy ($\sum_i \phi_i = f(x) - \mathbb{E}[f]$), missingness and
+consistency. The unifying claim of \citet{lundberg2017unified} is that several
+earlier methods approximate this same quantity. Section~\ref{sec:method-shapley}
+states the construction formally, in the notation used throughout this thesis.
 
 \subsection{Approximation and KernelSHAP}
 
-Equation~\eqref{eq:shapley} sums over $2^{n-1}$ coalitions, so it cannot be
-computed for any realistic $n$. \kernelshap{} turns it into a weighted
+The exact sum runs over $2^{n-1}$ coalitions, so it cannot be computed for
+any realistic $n$. \kernelshap{} turns it into a weighted
 least-squares problem: sample coalitions, weight them by the Shapley kernel, fit
 a linear model, and read $\phi$ off the coefficients. The coalition budget
 needed for a stable estimate grows with $n$, and that is the binding constraint
@@ -88,7 +78,7 @@ architectures, so the model-agnostic \kernelshap{} stays the baseline here.
 \subsection{The Independence Assumption}
 \label{sec:lit-independence}
 
-One detail in Equation~\eqref{eq:shapley} has large consequences later. The
+One detail in that construction has large consequences later. The
 value function $v(S)$ has to say what the model sees for the features
 \emph{outside} $S$. The standard implementation marginalises them out against a
 background distribution, filling absent features with values drawn from observed

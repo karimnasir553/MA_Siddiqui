@@ -99,6 +99,7 @@ a method whose background has to be drawn from real samples would not get it
 for free.
 
 \subsection{The Weakness of Top-$k$ Localization}
+\label{sec:discussion-topk}
 
 The most portable finding in this thesis is that \kernelshap{} scores perfect
 top-1 accuracy while telling the faults apart not at all. The mechanism is
@@ -106,6 +107,22 @@ simple. The channel it always names sits in every declared domain, because all
 four faults load the drivetrain. Top-$k$ localization asks whether a method's
 leading channels land inside a domain. It never asks whether the method
 reacted to the fault.
+
+Two conditions make the measure weak here, and both are ordinary rather than
+contrived. The domains are \emph{broad}: with $|\mathcal{D}_c|$ between 7 and
+10 of 26 channels, random selection already scores $0.31$ at $k=1$ and $0.68$
+at $k=3$. And they \emph{overlap}: a channel in the intersection of all four
+domains is a correct answer for every fault at once. Under those two
+conditions a degenerate strategy, always naming the most commonly implicated
+channel, attains a perfect score. That flat \kernelshap{} arrives at that
+strategy by accident rather than by design makes the point sharper, not
+weaker.
+
+Section~\ref{sec:results-lateral} shows the same blindness one level down.
+Because the declared domains are laterally symmetric, containing both the left
+and the right channel of every pair, top-$k$ cannot register whether a method
+found the side of the robot the fault was actually on. Flat \kernelshap{}
+names \texttt{pwm\_right} for a left-wheel fault and scores full marks for it.
 
 This is not a criticism of any published result. \citet{ren2026fedrlmem}
 already report a hypergeometric random baseline alongside their localization
@@ -116,11 +133,18 @@ theirs and sharpens it: a low Top-1 score may indicate a distributed
 signature, but a high one does not establish that a method localized anything,
 because a constant answer suffices when domains overlap.
 
-The recommendation is narrow. Where the domains are broad, report top-$k$ with
-the random baseline beside it and with some measure of class sensitivity, such
-as the count of distinct leading channels in
-Table~\ref{tab:discrimination}. Leave that out and a method ignoring the class
-entirely looks the same as one that localizes correctly.
+The recommendation is narrow, and three parts of it are adopted here. Report
+the random baseline alongside every score. Prefer precision@$k$ over top-$k$
+accuracy, since it rewards filling the ranking rather than landing one hit.
+And report a measure of class sensitivity, such as the count of distinct
+leading channels in Table~\ref{tab:discrimination}, because that is the only
+one of the three that directly detects a method ignoring the class. Where a
+dataset carries subgroups within a class, as MoboFleet does with the side of
+the robot, a within-class contrast of the kind used in
+Section~\ref{sec:results-lateral} is stronger still: it needs no extra
+annotation, only a split that the recording protocol already provides. Leave
+all of this out and a method ignoring the class entirely looks the same as one
+that localizes correctly.
 
 \subsection{Preprocessing as a Confounder}
 

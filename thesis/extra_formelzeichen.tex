@@ -14,8 +14,17 @@ $f_c(\cdot)$    \> predicted probability of class $c$ \\
 $b$             \> baseline (reference) value used for masking \\
 $\tilde{x}_{t:T}$ \> window $x$ with timesteps $[t,T)$ replaced by the baseline \\
 $\phi_i$        \> attribution assigned to feature $i$ \\
-$S$             \> coalition, a subset of features \\
+$N$             \> player set of the cooperative game, $N = \{1,\dots,M\}$ \\
+$M$             \> number of players, that is, of coalition units \\
+$S$             \> coalition, a subset of the players \\
 $v(S)$          \> value function evaluated on coalition $S$ \\
+$\mathcal{P}$   \> partition of the input into coalition units \\
+$u$             \> one coalition unit, an element of $\mathcal{P}$ \\
+$B$             \> number of time blocks a window is divided into \\
+$z$             \> binary coalition indicator, $z \in \{0,1\}^{M}$ \\
+$\pi(z)$        \> Shapley kernel weighting coalition $z$ \\
+$n_{\text{s}}$  \> coalition budget, the number of sampled coalitions \\
+$\mathrm{LI}$   \> lateralization index, Section~\ref{sec:results-lateral} \\
 $d$             \> Cohen's $d$, standardised effect size \\
 $\mathcal{D}_c$ \> declared ground-truth sensor domain of fault class $c$ \\
 $k$             \> rank cut-off used in top-$k$ and precision@$k$ \\

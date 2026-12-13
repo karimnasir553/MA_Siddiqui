@@ -68,3 +68,6 @@ notebooks/*.html
 *.out
 *.bbl
 *.blg
+
+# local backup of pre-regeneration figures
+thesis/figures/robo_fleet/_old/

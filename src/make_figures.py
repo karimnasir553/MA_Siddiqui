@@ -1,0 +1,275 @@
+"""Regenerate the thesis figures at readable font sizes.
+
+Every attribution array is already saved under results/robo_fleet/, so this
+re-draws the figures without re-running any SHAP estimation. The one exception
+is winit_heatmap.png, which needs the joint (channel, timestep) array that
+notebook 12 never saved; see NOTE at the bottom.
+
+Usage:
+    python src/make_figures.py            # all figures
+    python src/make_figures.py kernelshap # one, by name prefix
+"""
+
+import json
+import pathlib
+import sys
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+_VENV = r"C:\venv\Lib\site-packages"
+if _VENV not in sys.path:
+    sys.path.insert(0, _VENV)
+
+import matplotlib  # noqa: E402
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+from src.figstyle import (CLASS_COLOURS, FIGW, FIGW_WIDE, IN_DOMAIN,  # noqa: E402
+                          OUT_DOMAIN, apply, save, short)
+
+RES = ROOT / "results" / "robo_fleet"
+FIGS = ROOT / "thesis" / "figures" / "robo_fleet"
+META = ROOT / "data" / "FLMemGraph-main" / "data" / "robo_fleet" / "metadata.json"
+
+# Declared domains are keyed by their own names in the metadata, not by class
+# index. This maps class index to the right domain, and class 0 (normal) has
+# no domain at all.
+DOMAIN_FOR_CLASS = {
+    1: "caster_wheel_jam",
+    2: "right_side_added_load_2.5kg",
+    3: "right_drive_wheel_cable",
+    4: "thumbtack_fault",
+}
+
+TOP_K = 12          # channels shown per panel
+BLOCK_LEN = 10      # windowed SHAP block length
+N_BLOCKS = 6
+
+
+def load_meta():
+    m = json.loads(META.read_text())
+    names = [m["class_names"][str(i)] for i in range(m["num_classes"])]
+    cols = m["feature_columns"]
+    doms = m["fault_localization_domains"]["domains"]
+    gt = {c: set(doms[k]) for c, k in DOMAIN_FOR_CLASS.items()}
+    gt[0] = set()
+    return names, cols, gt
+
+
+def pretty(name):
+    return name.replace("_", " ")
+
+
+# ---- per-class channel importance (4 figures, one per method) --------------
+
+def feature_panel(prefix, out, title, names, cols, gt):
+    """2x3 grid of horizontal bars, one panel per class."""
+    fig, axes = plt.subplots(2, 3, figsize=(FIGW_WIDE, 6.2))
+    for c, ax in enumerate(axes.flat):
+        if c >= len(names):
+            ax.axis("off")
+            continue
+        f = RES / ("%s_feat_cls%d.npy" % (prefix, c))
+        if not f.exists():
+            ax.axis("off")
+            continue
+        v = np.load(f)
+        idx = np.argsort(v)[-TOP_K:]
+        cols_bar = [IN_DOMAIN if cols[i] in gt[c] else OUT_DOMAIN
+                    for i in idx]
+        ax.barh([short(cols[i]) for i in idx], v[idx], color=cols_bar)
+        ax.set_title(pretty(names[c]))
+        ax.set_xlabel("mean |Shapley value|")
+        ax.grid(axis="y", visible=False)
+        ax.tick_params(axis="x", labelrotation=0)
+        ax.xaxis.get_offset_text().set_size(8)
+    # Legend goes in the empty sixth panel, so it never covers a bar.
+    spare = axes.flat[len(names)] if len(names) < 6 else None
+    if spare is not None:
+        spare.axis("off")
+        spare.barh([0], [0], color=IN_DOMAIN, label="inside declared domain")
+        spare.barh([0], [0], color=OUT_DOMAIN, label="outside it")
+        spare.legend(loc="center", fontsize=10)
+        spare.set_xlim(1, 2)   # keep the dummy bars off-screen
+    fig.suptitle(title)
+    save(fig, FIGS / out)
+
+
+# ---- temporal profiles -----------------------------------------------------
+
+def windowed_temporal(names):
+    fig, ax = plt.subplots(figsize=(FIGW, 3.3))
+    centres = (np.arange(N_BLOCKS) + 0.5) * BLOCK_LEN
+    for c in range(len(names)):
+        f = RES / ("partitionshap_temporal_cls%d.npy" % c)
+        if not f.exists():
+            continue
+        ax.plot(centres, np.load(f), marker="o", label=pretty(names[c]),
+                color=CLASS_COLOURS[c])
+    ax.set_xlabel("timestep (block centres, %d steps per block)" % BLOCK_LEN)
+    ax.set_ylabel("summed |Shapley value|")
+    ax.set_title("Windowed SHAP: temporal attribution")
+    ax.legend(ncol=2)
+    save(fig, FIGS / "partitionshap_temporal.png")
+
+
+def winit_temporal(names):
+    fig, ax = plt.subplots(figsize=(FIGW, 3.3))
+    for c in range(len(names)):
+        f = RES / ("winit_temporal_cls%d.npy" % c)
+        if not f.exists():
+            continue
+        ax.plot(np.arange(60), np.load(f), label=pretty(names[c]),
+                color=CLASS_COLOURS[c])
+    ax.set_xlabel("timestep within the 60-step window")
+    ax.set_ylabel("attribution")
+    ax.set_title("Perturbation method: attribution over time")
+    ax.legend(ncol=2)
+    save(fig, FIGS / "winit_temporal_importance.png")
+
+
+def kernelshap_temporal(names):
+    """Kept deliberately: it shows that the flat profile means nothing."""
+    fig, ax = plt.subplots(figsize=(FIGW, 3.3))
+    for c in range(len(names)):
+        f = RES / ("kernelshap_temporal_cls%d.npy" % c)
+        if not f.exists():
+            continue
+        ax.plot(np.arange(60), np.load(f), label=pretty(names[c]),
+                color=CLASS_COLOURS[c])
+    ax.set_xlabel("timestep index after flattening (NOT a temporal ordering)")
+    ax.set_ylabel("mean |SHAP|")
+    ax.set_title("Flat KernelSHAP reshaped to (60, 26): an artefact, not a "
+                 "profile")
+    ax.legend(ncol=2)
+    save(fig, FIGS / "kernelshap_temporal.png")
+
+
+# ---- localization precision ------------------------------------------------
+
+def localization(names, cols, gt):
+    methods = [("Flat KernelSHAP", "kernelshap"),
+               ("Windowed SHAP", "partitionshap"),
+               ("TimeSHAP", "timeshap"),
+               ("Following WinIT", "winit")]
+    faults = [c for c in range(1, len(names))]
+    ks = (1, 3, 5, 10)
+    n_feat = len(cols)
+
+    fig, axes = plt.subplots(1, len(faults), figsize=(FIGW_WIDE, 3.1),
+                             sharey=True, squeeze=False)
+    width = 0.8 / len(methods)
+    for ax, c in zip(axes[0], faults):
+        g = gt[c]
+        for mi, (label, pre) in enumerate(methods):
+            f = RES / ("%s_feat_cls%d.npy" % (pre, c))
+            if not f.exists():
+                continue
+            v = np.load(f)
+            prec = [len(set(np.argsort(v)[-k:]) &
+                        {cols.index(x) for x in g}) / k for k in ks]
+            ax.bar(np.arange(len(ks)) + mi * width - 0.4 + width / 2, prec,
+                   width, label=label)
+        ax.axhline(len(g) / n_feat, ls="--", c="black", lw=1.2,
+                   label="random baseline")
+        ax.set_xticks(range(len(ks)))
+        ax.set_xticklabels(["@%d" % k for k in ks])
+        ax.set_ylim(0, 1.05)
+        ax.set_title(pretty(names[c]), fontsize=10)
+        ax.grid(axis="x", visible=False)
+    axes[0][0].set_ylabel("Precision@k")
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=5,
+               bbox_to_anchor=(0.5, -0.09))
+    fig.suptitle("Localization precision against the declared fault domains")
+    save(fig, FIGS / "localization_precision.png")
+
+
+# ---- confusion matrix ------------------------------------------------------
+
+def confusion(names):
+    import torch
+
+    from src.models.lstm_classifier import LSTMClassifier
+
+    X = np.load(RES / "X_test.npy")
+    y = np.load(RES / "y_test.npy")
+    model = LSTMClassifier(X.shape[2], 128, 2, len(names), 0.3)
+    model.load_state_dict(torch.load(RES / "lstm_weights.pth"))
+    model.eval()
+    preds = []
+    with torch.no_grad():
+        for i in range(0, len(X), 256):
+            b = torch.tensor(X[i:i + 256], dtype=torch.float32)
+            preds.append(model(b).argmax(1).numpy())
+    pred = np.concatenate(preds)
+
+    n = len(names)
+    cm = np.zeros((n, n), dtype=int)
+    for t, p in zip(y, pred):
+        cm[int(t), int(p)] += 1
+
+    fig, ax = plt.subplots(figsize=(FIGW * 0.82, FIGW * 0.76))
+    im = ax.imshow(cm, cmap="Blues")
+    ax.set_xticks(range(n))
+    ax.set_xticklabels([pretty(x) for x in names], rotation=35, ha="right")
+    ax.set_yticks(range(n))
+    ax.set_yticklabels([pretty(x) for x in names])
+    ax.set_xlabel("Predicted")
+    ax.set_ylabel("True")
+    ax.set_title("Confusion matrix, %d held-out windows (%.1f %% accuracy)"
+                 % (len(y), 100.0 * (pred == y).mean()))
+    ax.grid(visible=False)
+    for i in range(n):
+        for j in range(n):
+            ax.text(j, i, cm[i, j], ha="center", va="center", fontsize=9,
+                    fontweight="bold",
+                    color="white" if cm[i, j] > cm.max() / 2 else "black")
+    fig.colorbar(im, ax=ax, fraction=0.046)
+    save(fig, FIGS / "confusion_matrix.png")
+
+
+FIGURES = {
+    "kernelshap": lambda n, c, g: feature_panel(
+        "kernelshap", "kernelshap_feature_importance.png",
+        "Flat KernelSHAP: channel importance per class", n, c, g),
+    "partitionshap": lambda n, c, g: feature_panel(
+        "partitionshap", "partitionshap_feature_importance.png",
+        "Windowed (Partition) SHAP: channel importance per class", n, c, g),
+    "timeshap": lambda n, c, g: feature_panel(
+        "timeshap", "timeshap_feature_importance.png",
+        "TimeSHAP: channel importance per class", n, c, g),
+    "winit": lambda n, c, g: feature_panel(
+        "winit", "winit_feature_importance.png",
+        "Perturbation method: channel importance per class", n, c, g),
+    "partitionshap_temporal": lambda n, c, g: windowed_temporal(n),
+    "winit_temporal": lambda n, c, g: winit_temporal(n),
+    "kernelshap_temporal": lambda n, c, g: kernelshap_temporal(n),
+    "localization": lambda n, c, g: localization(n, c, g),
+    "confusion": lambda n, c, g: confusion(n),
+}
+
+
+def main():
+    apply()
+    names, cols, gt = load_meta()
+    want = sys.argv[1:] or list(FIGURES)
+    for key in want:
+        if key not in FIGURES:
+            print("no figure named %r; options: %s"
+                  % (key, ", ".join(FIGURES)))
+            continue
+        print("%s:" % key)
+        FIGURES[key](names, cols, gt)
+    print()
+    print("NOTE: winit_heatmap.png is not regenerated here. It needs the joint")
+    print("(26, 60) array, which notebook 12 never saved; only the two")
+    print("marginals were. Re-run notebook 12 with a np.save of the joint grid")
+    print("to rebuild it at the new font sizes.")
+
+
+if __name__ == "__main__":
+    main()
