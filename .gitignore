@@ -71,3 +71,6 @@ notebooks/*.html
 
 # local backup of pre-regeneration figures
 thesis/figures/robo_fleet/_old/
+
+# Paderborn raw bearing data (9.7 GB, downloaded from uni-paderborn.de)
+data/paderborn_bearing_data/
