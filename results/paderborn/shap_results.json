@@ -1,0 +1,148 @@
+{
+  "accuracy": 0.9953334850899158,
+  "M": 360,
+  "n_channels": 6,
+  "domain": [
+    "vibration_1",
+    "phase_current_1",
+    "phase_current_2"
+  ],
+  "random_p3": 0.5,
+  "results": [
+    {
+      "method": "flat",
+      "nsamples": 60,
+      "seed": 0,
+      "ratio": 0.16666666666666666,
+      "distinct": 2,
+      "rho": 0.561904761904762,
+      "p3": 0.3333333333333333,
+      "leaders": [
+        "speed",
+        "torque",
+        "torque"
+      ],
+      "seconds": 25.508113145828247
+    },
+    {
+      "method": "flat",
+      "nsamples": 60,
+      "seed": 1,
+      "ratio": 0.16666666666666666,
+      "distinct": 1,
+      "rho": 0.8476190476190477,
+      "p3": 0.6666666666666666,
+      "leaders": [
+        "torque",
+        "torque",
+        "torque"
+      ],
+      "seconds": 26.27546763420105
+    },
+    {
+      "method": "flat",
+      "nsamples": 60,
+      "seed": 2,
+      "ratio": 0.16666666666666666,
+      "distinct": 1,
+      "rho": 0.961904761904762,
+      "p3": 0.5,
+      "leaders": [
+        "torque",
+        "torque",
+        "torque"
+      ],
+      "seconds": 25.56859517097473
+    },
+    {
+      "method": "flat",
+      "nsamples": 512,
+      "seed": 0,
+      "ratio": 1.4222222222222223,
+      "distinct": 1,
+      "rho": 0.923809523809524,
+      "p3": 0.5,
+      "leaders": [
+        "phase_current_2",
+        "phase_current_2",
+        "phase_current_2"
+      ],
+      "seconds": 6996.722103357315
+    },
+    {
+      "method": "flat",
+      "nsamples": 512,
+      "seed": 1,
+      "ratio": 1.4222222222222223,
+      "distinct": 2,
+      "rho": 0.7142857142857144,
+      "p3": 1.0,
+      "leaders": [
+        "phase_current_1",
+        "phase_current_1",
+        "phase_current_2"
+      ],
+      "seconds": 77.57929992675781
+    },
+    {
+      "method": "flat",
+      "nsamples": 512,
+      "seed": 2,
+      "ratio": 1.4222222222222223,
+      "distinct": 1,
+      "rho": 0.923809523809524,
+      "p3": 0.5,
+      "leaders": [
+        "phase_current_2",
+        "phase_current_2",
+        "phase_current_2"
+      ],
+      "seconds": 67.46142363548279
+    },
+    {
+      "method": "windowed",
+      "nsamples": 512,
+      "seed": 0,
+      "ratio": 14.222222222222221,
+      "distinct": 2,
+      "rho": 0.31428571428571433,
+      "p3": 0.3333333333333333,
+      "leaders": [
+        "vibration_1",
+        "vibration_1",
+        "speed"
+      ],
+      "seconds": 3.932819128036499
+    },
+    {
+      "method": "windowed",
+      "nsamples": 512,
+      "seed": 1,
+      "ratio": 14.222222222222221,
+      "distinct": 2,
+      "rho": 0.8476190476190477,
+      "p3": 0.3333333333333333,
+      "leaders": [
+        "vibration_1",
+        "vibration_1",
+        "speed"
+      ],
+      "seconds": 3.9005908966064453
+    },
+    {
+      "method": "windowed",
+      "nsamples": 512,
+      "seed": 2,
+      "ratio": 14.222222222222221,
+      "distinct": 2,
+      "rho": 0.6952380952380953,
+      "p3": 0.3333333333333333,
+      "leaders": [
+        "vibration_1",
+        "vibration_1",
+        "speed"
+      ],
+      "seconds": 3.5762569904327393
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "source": "Paderborn KAt BearingDataCenter (Lessmeier et al. 2016)",
+  "classes": {
+    "0": "healthy",
+    "1": "outer_ring",
+    "2": "inner_ring"
+  },
+  "codes": {
+    "healthy": [
+      "K001",
+      "K002",
+      "K003",
+      "K004"
+    ],
+    "outer_ring": [
+      "KA04",
+      "KA15",
+      "KA16",
+      "KA22"
+    ],
+    "inner_ring": [
+      "KI04",
+      "KI14",
+      "KI16",
+      "KI17"
+    ]
+  },
+  "channels": [
+    "vibration_1",
+    "phase_current_1",
+    "phase_current_2",
+    "force",
+    "speed",
+    "torque"
+  ],
+  "window": 60,
+  "stride": 32,
+  "decimation": {
+    "high_rate": 160,
+    "low_rate": 10,
+    "method_high": "rms",
+    "method_low": "mean",
+    "effective_hz": 400
+  },
+  "domains": {
+    "direct": [
+      "vibration_1"
+    ],
+    "indirect": [
+      "phase_current_1",
+      "phase_current_2"
+    ],
+    "other": [
+      "force",
+      "speed",
+      "torque"
+    ]
+  },
+  "fault_domain": [
+    "vibration_1",
+    "phase_current_1",
+    "phase_current_2"
+  ],
+  "split": "grouped by recording file, 20 percent of files held out",
+  "n_train": 35144,
+  "n_test": 8786,
+  "n_files": 955,
+  "windows_per_code": {
+    "K001": 3680,
+    "K002": 3680,
+    "K003": 3680,
+    "K004": 3680,
+    "KA04": 3680,
+    "KA15": 3680,
+    "KA16": 3680,
+    "KA22": 3680,
+    "KI04": 3680,
+    "KI14": 3450,
+    "KI16": 3680,
+    "KI17": 3680
+  },
+  "class_counts_train": {
+    "0": 11776,
+    "1": 11776,
+    "2": 11592
+  },
+  "class_counts_test": {
+    "0": 2944,
+    "1": 2944,
+    "2": 2898
+  },
+  "M_at_T60": 360
+}
