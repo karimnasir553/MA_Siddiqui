@@ -186,6 +186,7 @@ Equation~\eqref{eq:random-baseline} stated for each fault.
     \midrule
     Following \winit{}  & 0.50 & 0.75 & 0.60 \\
     \midrule
+    Constant ranking    & \textbf{1.00} & \textbf{1.00} & \textbf{0.95} \\
     Random baseline     & 0.31 & 0.68 & 0.31 \\
     \bottomrule
   \end{tabular}
@@ -206,8 +207,164 @@ Random selection already achieves $0.68$ at $k=3$; a method scoring $1.00$ has
 improved on chance by less than a third of the available range. Precision@5 is
 more discriminating because it rewards populating the ranking with domain
 channels rather than landing a single hit.
+
+The last row of Table~\ref{tab:localization-summary} is the one that matters,
+and it is not a method. The \emph{constant ranking} orders the 26 channels by
+how many of the four declared domains contain each one, and returns that same
+order for every window of every class. It reads no input and uses no model. It
+scores $1.00$ at both top-1 and top-3, and $0.95$ at $k=5$, which is higher
+than any of the four methods at every cut-off tested.
+
+This is not an accident of this dataset's particular numbers. All four faults
+load the drivetrain, so motor current and PWM lie in the intersection of every
+declared domain, and a ranking that places those four channels first is correct
+for every class by construction. Section~\ref{sec:results-validity} states the
+condition formally and computes it for both datasets. The consequence for this
+table is that the random baseline, although conventional and reported here, is
+the wrong comparator: it detects a method performing at chance, whereas the
+failure that actually occurs is a method performing at the \emph{maximum}
+without reading its input.
 Figure~\ref{fig:localization-precision} breaks precision@$k$ down by fault and
 method against that baseline.
+
+\section{When Precision@$k$ Can Say Nothing}
+\label{sec:results-validity}
+
+The constant ranking in Table~\ref{tab:localization-summary} is not a quirk of
+these particular domains. It follows from a property that can be checked before
+any method is run, on any dataset that scores localization this way.
+
+\subsection{The Condition}
+
+Let $F$ be the set of channels, $\mathcal{D}_c \subseteq F$ the declared domain
+of class $c$, and
+
+\begin{equation}
+  \mathcal{I} = \bigcap_{c} \mathcal{D}_c
+  \label{eq:intersection}
+\end{equation}
+
+the set of channels common to every domain.
+
+\paragraph{Claim.} A constant ranking that places the channels of $\mathcal{I}$
+highest attains $\text{precision@}k = 1$ for every class and every
+$k \leq \lvert \mathcal{I} \rvert$, without reading its input.
+
+\paragraph{Proof.} For $k \leq \lvert \mathcal{I} \rvert$ the top-$k$ set is
+contained in $\mathcal{I}$, and $\mathcal{I} \subseteq \mathcal{D}_c$ for every
+$c$, so each of the $k$ channels lies inside the domain of whichever class is
+being explained. \(\square\)
+
+The proof is immediate. What matters is the consequence: below
+$\lvert \mathcal{I} \rvert$ the measure cannot distinguish a class-sensitive
+method from a class-blind one, because both attain the maximum.
+
+\subsection{Both Datasets Fall Inside the Dead Zone}
+
+Table~\ref{tab:validity} computes $\mathcal{I}$ for the two datasets used here.
+Neither computation needs a model, an explanation or a single window of data,
+only the domain definitions distributed with the dataset.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Metric validity]{The intersection of the declared domains, and the
+           smallest cut-off at which precision@$k$ can distinguish anything.
+           Every $k$ reported in published work on these two datasets, this
+           thesis included, falls inside the dead zone.}
+  \label{tab:validity}
+  \begin{tabular}{lrrl}
+    \toprule
+    Dataset & $\lvert F \rvert$ & $\lvert \mathcal{I} \rvert$ &
+      Uninformative for \\
+    \midrule
+    MoboFleet & 26 & 4 & $k \leq 4$ \\
+    Paderborn &  6 & 3 & $k \leq 3$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On MoboFleet the intersection is
+\texttt{current\_ma\_left}, \texttt{current\_ma\_right},
+\texttt{pwm\_left} and \texttt{pwm\_right}: every fault loads the drivetrain,
+so motor actuation is implicated in all four domains. On Paderborn the two
+damage categories share a single declared domain outright, because six channels
+cannot distinguish where on a bearing the damage sits, so the intersection is
+the whole domain.
+
+\subsection{The Measured Result Is Worse Than the Claim}
+
+The claim guarantees only a tie below $\lvert \mathcal{I} \rvert$. Measured
+against the four methods, the constant ranking does considerably better than
+tie. Table~\ref{tab:constant-sweep} sweeps $k$.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Constant ranking against the four methods]{Precision@$k$ on
+           MoboFleet. The constant ranking orders channels by how many domains
+           contain them and returns that order for every window. No method
+           exceeds it at any cut-off tested.}
+  \label{tab:constant-sweep}
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    & @1 & @2 & @3 & @4 & @5 & @6 & @8 & @10 \\
+    \midrule
+    \textbf{Constant ranking} & \textbf{1.00} & \textbf{1.00} & \textbf{1.00}
+      & \textbf{1.00} & \textbf{0.95} & \textbf{0.92} & \textbf{0.81}
+      & \textbf{0.72} \\
+    \midrule
+    Flat \kernelshap{} & 1.00 & 0.50 & 0.58 & 0.50 & 0.40 & 0.42 & 0.34 & 0.33 \\
+    Windowed SHAP      & 1.00 & 1.00 & 0.75 & 0.62 & 0.60 & 0.54 & 0.47 & 0.45 \\
+    \timeshap{}        & 1.00 & 0.75 & 0.83 & 0.75 & 0.65 & 0.62 & 0.47 & 0.43 \\
+    Following \winit{} & 0.50 & 0.50 & 0.50 & 0.62 & 0.60 & 0.58 & 0.47 & 0.40 \\
+    \midrule
+    Random baseline    & 0.31 & 0.31 & 0.31 & 0.31 & 0.31 & 0.31 & 0.31 & 0.31 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+At $k = 10$ the constant ranking scores $0.72$ against $0.45$ for the best
+method. Raising $k$ past the dead zone narrows the gap but does not close it,
+so on this dataset precision@$k$ cannot be rescued by a different cut-off.
+
+\subsection{Why the Random Baseline Does Not Catch This}
+
+Reporting a hypergeometric random baseline alongside localization scores is
+good practice, it is what \citet{ren2026fedrlmem} do on this dataset, and it is
+done throughout this chapter. It does not help here, and the reason is worth
+stating precisely.
+
+A random baseline detects a method performing at \emph{chance}. The failure
+that occurs is a method performing at the \emph{maximum} while ignoring its
+input. The constant ranking scores $0.95$ at $k=5$ against a random baseline of
+$0.31$, so by that comparison it looks like the strongest method in the study.
+No baseline drawn from random selection can detect a strategy that exploits
+domain overlap, because such a strategy is not random.
+
+\subsection{What to Report Instead}
+
+Three practical consequences follow, and all three are adopted in the remainder
+of this chapter.
+
+First, compute $\lvert \mathcal{I} \rvert$ before reporting precision@$k$, and
+report only $k > \lvert \mathcal{I} \rvert$. This costs one line and needs
+nothing but the domain definitions.
+
+Second, report the constant ranking rather than, or alongside, the random
+baseline. It is the comparator that corresponds to the failure mode that
+actually arises, and it is equally cheap to compute.
+
+Third, and most importantly, precision@$k$ cannot carry the comparison alone on
+a dataset with overlapping domains, at any $k$. A measure is needed that the
+constant ranking fails outright. The discrimination measures of
+Section~\ref{sec:results-discrimination} are one such: the constant ranking has
+exactly one distinct leading channel and a cross-class correlation of $1.0$ by
+construction. The lateralization test of Section~\ref{sec:results-lateral} is
+another, and a sharper one: the constant ranking returns the same answer for a
+left-wheel and a right-wheel fault, so its $\Delta\mathrm{LI}$ is identically
+zero.
+
 
 \section{A Failure of Discrimination}
 \label{sec:results-discrimination}

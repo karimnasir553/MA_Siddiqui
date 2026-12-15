@@ -286,6 +286,124 @@ def ablation(names):
     fig.suptitle("Grouping at fixed coalition budget and fixed baseline")
     save(fig, FIGS / "ablation_blocks.png")
 
+
+# ---- the side split, drawn per fault ---------------------------------------
+
+def side_split(names, cols, gt):
+    """Top channels for left-damaged vs right-damaged windows, per fault.
+
+    The per-class panels answer "does the method tell the faults apart". This
+    answers "does it tell the sides apart", which no per-class figure can show
+    because both sides carry the same class label.
+    """
+    import json
+    f = RES / "side_analysis_v2.json"
+    if not f.exists():
+        print("  side_analysis_v2.json missing, skipping")
+        return
+    d = json.loads(f.read_text())
+    faults = [(2, "added load"), (3, "drive wheel cable"), (4, "thumbtack")]
+    methods = [("flat", "Flat KernelSHAP"),
+               ("windowed", "Windowed (Partition) SHAP"),
+               ("timeshap", "TimeSHAP"),
+               ("perturbation", "Perturbation following WinIT")]
+    PAIRED = {"wheel_vels_velocity_left", "wheel_vels_velocity_right",
+              "wheel_status_current_ma_left", "wheel_status_current_ma_right",
+              "wheel_status_pwm_left", "wheel_status_pwm_right"}
+    LEFTC, RIGHTC = "#b8651a", "#1f5d7a"
+
+    for mkey, mlabel in methods:
+        fig, axes = plt.subplots(len(faults), 2, figsize=(FIGW_WIDE, 7.4),
+                                 sharex="row")
+        any_data = False
+        for r, (lab, fname) in enumerate(faults):
+            for c, side in enumerate(("L", "R")):
+                ax = axes[r][c]
+                g = d["groups"].get("%d_%s" % (lab, side), {})
+                v = g.get(mkey, {}).get("mean_feat")
+                if v is None:
+                    ax.axis("off")
+                    continue
+                any_data = True
+                v = np.array(v)
+                idx = np.argsort(v)[-8:]
+                bar_c = []
+                for i in idx:
+                    if cols[i] not in PAIRED:
+                        bar_c.append("#b0b4bd")
+                    elif cols[i].endswith("_left"):
+                        bar_c.append(LEFTC)
+                    else:
+                        bar_c.append(RIGHTC)
+                ax.barh([short(cols[i]) for i in idx], v[idx], color=bar_c)
+                ax.set_title("%s, damage on %s"
+                             % (fname, "LEFT" if side == "L" else "RIGHT"),
+                             fontsize=10)
+                ax.grid(axis="y", visible=False)
+                ax.tick_params(labelsize=8)
+                li = g.get(mkey, {}).get("LI_mean")
+                if li is not None:
+                    ax.set_xlabel("LI = %+.2f" % li, fontsize=9)
+        if not any_data:
+            plt.close(fig)
+            print("  no mean_feat saved yet for %s" % mkey)
+            continue
+        import matplotlib.patches as mpatches
+        fig.legend(handles=[mpatches.Patch(color=LEFTC, label="left-side sensor"),
+                            mpatches.Patch(color=RIGHTC, label="right-side sensor"),
+                            mpatches.Patch(color="#b0b4bd", label="no side")],
+                   loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.03))
+        fig.suptitle("%s: does the attribution follow the damaged side?"
+                     % mlabel)
+        save(fig, FIGS / ("side_split_%s.png" % mkey))
+
+
+# ---- joint channel-by-timestep grids, one figure per method ---------------
+
+def heatmaps(names, cols, gt):
+    """One heatmap per method, five class panels each.
+
+    Flat KernelSHAP is included on purpose: its time axis is only an index,
+    so the panel shows what no temporal structure looks like.
+    """
+    methods = [("flat", "Flat KernelSHAP (time axis is an index, not time)"),
+               ("windowed", "Windowed SHAP (block resolution)"),
+               ("timeshap", "TimeSHAP (cell level, sparse by construction)"),
+               ("perturbation", "Perturbation following WinIT")]
+    for key, label in methods:
+        grids, have = [], True
+        for c in range(len(names)):
+            f = RES / ("%s_joint_cls%d.npy" % (key, c))
+            if not f.exists():
+                have = False
+                break
+            grids.append(np.load(f))
+        if not have:
+            print("  %s: joint grids missing, skipped" % key)
+            continue
+
+        fig, axes = plt.subplots(2, 3, figsize=(FIGW_WIDE, 6.4))
+        for c, ax in enumerate(axes.flat):
+            if c >= len(names):
+                ax.axis("off")
+                continue
+            g = grids[c].T                       # (channels, timesteps)
+            keep = np.argsort(g.sum(axis=1))[-10:]
+            im = ax.imshow(g[keep], aspect="auto", cmap="YlOrRd",
+                           interpolation="nearest")
+            labs = []
+            for i in keep:
+                mark = "* " if cols[i] in gt.get(c, set()) else "  "
+                labs.append(mark + short(cols[i]))
+            ax.set_yticks(range(len(keep)))
+            ax.set_yticklabels(labs, fontsize=7.5)
+            ax.set_xlabel("timestep", fontsize=9)
+            ax.set_title(pretty(names[c]), fontsize=10)
+            ax.grid(visible=False)
+            fig.colorbar(im, ax=ax, fraction=0.046, pad=0.02)
+        fig.suptitle(label + "   (* = in the declared fault domain)")
+        save(fig, FIGS / ("heatmap_%s.png" % key))
+
 FIGURES = {
     "kernelshap": lambda n, c, g: feature_panel(
         "kernelshap", "kernelshap_feature_importance.png",
@@ -305,6 +423,8 @@ FIGURES = {
     "localization": lambda n, c, g: localization(n, c, g),
     "confusion": lambda n, c, g: confusion(n),
     "ablation": lambda n, c, g: ablation(n),
+    "side": lambda n, c, g: side_split(n, c, g),
+    "heatmaps": lambda n, c, g: heatmaps(n, c, g),
 }
 
 

@@ -235,9 +235,13 @@ def main():
             feats = fn(pick, lab)
             lis = [lateralization(f, fc) for f in feats]
             lis = [v for v in lis if np.isfinite(v)]
+            # Keep the mean channel attribution too, so the left/right
+            # contrast can be drawn as a figure and not only as an index.
+            mean_feat = (np.mean(feats, axis=0).tolist() if feats else None)
             rec[mname] = {"LI_mean": float(np.mean(lis)) if lis else None,
                           "LI_sem": float(stats.sem(lis)) if len(lis) > 1 else None,
                           "n": len(lis), "LI_all": lis,
+                          "mean_feat": mean_feat,
                           "seconds": time.time() - t0}
             print("  [%-18s %s] %-13s LI = %+.3f +/- %.3f  (n=%d, %.0fs)"
                   % (names[lab], sd, mname,

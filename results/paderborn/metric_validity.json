@@ -1,0 +1,49 @@
+{
+  "dataset": "Paderborn",
+  "n_channels": 6,
+  "domain_sizes": {
+    "1": 3,
+    "2": 3
+  },
+  "intersection": [
+    "phase_current_1",
+    "phase_current_2",
+    "vibration_1"
+  ],
+  "I": 3,
+  "ks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "curves": {
+    "constant_adversarial": [
+      1.0,
+      1.0,
+      1.0,
+      0.75,
+      0.6,
+      0.5
+    ],
+    "constant_optimal": [
+      1.0,
+      1.0,
+      1.0,
+      0.75,
+      0.6,
+      0.5
+    ],
+    "random": [
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+    ]
+  },
+  "smallest_usable_k": 4
+}
