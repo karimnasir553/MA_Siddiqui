@@ -123,9 +123,12 @@ timesteps enter the coalition game one at a time or in blocks.
     sensor pair, so no top-$k$ score registers which side a method found.
     Scoring attribution by a lateralization index over those pairs separates
     the methods where precision@5 cannot: flat \kernelshap{} names the same
-    right-side sensor whether the fault was on the left wheel or the right,
-    while windowed SHAP changes sides with the fault on both faults that are
-    mechanically lateral.
+    right-side sensor whether the fault was on the left wheel or the right
+    and reaches significance on no fault, while the three structure-preserving
+    methods change sides with the fault on exactly the two faults that are
+    mechanically lateral ($p < 0.001$ in all six cases). The thumbtack, whose
+    signature is vibrational rather than lateral, is null for every method,
+    and that control is verified directly in the raw sensors.
 
   \item \textbf{A robustness check under federated training.} A second
     classifier trained by federated averaging over the four robot clients,

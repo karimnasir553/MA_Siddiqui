@@ -59,8 +59,11 @@ sides of the robot and pooled under one label, and because the declared domains
 contain both the left and the right member of every sensor pair, no top-$k$
 score registers which side a method found. Splitting the held-out windows by
 side, flat \kernelshap{} names the same right-side sensor whether the fault was
-on the left wheel or the right, while windowed SHAP changes sides with the
-fault on the two faults that are mechanically lateral. And on a preliminary
+on the left wheel or the right and reaches significance on no fault, while the
+three structure-preserving methods change sides with the fault on exactly the
+two faults that are mechanically lateral. The thumbtack is null for all four,
+which is the correct answer: its lateral signal in the raw sensors is two
+orders of magnitude smaller than the other faults'. And on a preliminary
 single-robot dataset, cumulative sensor channels such as wheel-encoder counts
 stand in for elapsed time and swamp every attribution. The explanations look
 confident. No training metric catches them.

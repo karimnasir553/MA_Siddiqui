@@ -740,14 +740,12 @@ unconditionally is scored correct on every fault. With $|\mathcal{D}_c|$
 between 7 and 10 of 26 channels, random selection already scores $0.31$ at
 $k=1$ and $0.68$ at $k=3$.
 
-The same blindness appears one level down. Section~
-ef{sec:results-lateral}
+The same blindness appears one level down. Section~\ref{sec:results-lateral}
 shows that top-$k$ also cannot tell whether a method found the side of the
 robot the fault was on, because the declared domains are laterally symmetric.
 
 What this means for the measure, and what to report instead, is taken up in
-Section~
-ef{sec:discussion-topk}.
+Section~\ref{sec:discussion-topk}.
 
 \subsection{Relation to Published Results on the Same Dataset}
 \label{sec:results-vs-published}
@@ -982,17 +980,21 @@ identified by reading the two together.
 
 Three of the four faults were induced on both the left and the right of the
 robot and pooled under one class label
-(Section~\ref{sec:data-subgroups}). That pooling is correct for the classifier,
-which is asked to name the fault and not the side. It also creates a test the
-declared domains cannot provide, because those domains are laterally
+(Section~\ref{sec:data-subgroups}). That pooling is correct for the
+classifier, which is asked to name the fault and not the side. It also creates
+a test the declared domains cannot provide, because those domains are laterally
 symmetric: each contains \texttt{pwm\_left} alongside \texttt{pwm\_right}, and
 both current channels. A method naming either member of a pair scores a hit on
-either side, so precision@$k$ is blind to side by construction.
+either side, so precision@$k$ is blind to side by construction. This is the
+same structural blindness that Section~\ref{sec:results-validity} formalises,
+appearing one level below the class label.
 
-The held-out windows of those three classes were therefore split by side and
-explained separately, six windows per group, 36 in all. Over the three
-left/right channel pairs (wheel velocity, motor current, PWM) define the
-\emph{lateralization index}
+\subsection{The Lateralization Index}
+
+The held-out windows of those three classes were split by side and explained
+separately, twenty windows per group, 120 in all, by each of the four methods.
+Over the three left/right channel pairs (wheel velocity, motor current, PWM)
+define
 
 \begin{equation}
   \mathrm{LI} =
@@ -1012,83 +1014,183 @@ windows, so the quantity of interest is the difference
   \label{eq:dli}
 \end{equation}
 
-which is positive for a method that moves with the fault and zero for one that
-does not. Note that $\Delta\mathrm{LI}$ needs no new annotation: the side is
-already recorded in the session name of every window.
+positive for a method that moves with the fault and zero for one that does not.
+The index requires no new annotation: the side is recorded in the session name
+of every window.
+
+Each window is explained on its own and $\mathrm{LI}$ computed per window, so
+every group yields a distribution rather than a point estimate. This matters.
+An earlier version of this experiment pooled six windows into a single
+attribution per group, and the resulting $\Delta\mathrm{LI}$ for windowed SHAP
+on the added load moved from $+0.386$ to $+0.059$ when the six windows were
+redrawn. Twenty windows per group with a Welch test on the per-window values
+is what the contrast below rests on.
+
+\subsection{Result}
 
 \begin{table}[htbp]
   \centering
-  \caption[Lateralization]{Lateralization index per group, and the difference
-           between sides. Flat \kernelshap{} returns the same leading channel
-           for all six groups and its $\Delta\mathrm{LI}$ is indistinguishable
-           from zero. Windowed SHAP moves with the fault on the two
-           mechanically lateral faults.}
-  \label{tab:lateral}
   \small
+  \caption[Lateralization per group]{Lateralization index per group, mean and
+           standard error over twenty explained windows. A method that tracks
+           the side should be negative in the left rows and positive in the
+           right rows.}
+  \label{tab:lateral-groups}
   \begin{tabular}{llrrrr}
     \toprule
-    & & \multicolumn{2}{c}{Flat \kernelshap{}}
-      & \multicolumn{2}{c}{Windowed SHAP} \\
-    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
-    Fault & Side & $\mathrm{LI}$ & $\Delta\mathrm{LI}$
-          & $\mathrm{LI}$ & $\Delta\mathrm{LI}$ \\
+    Fault & Side & Flat \kernelshap{} & Windowed SHAP & \timeshap{}
+      & Perturbation \\
     \midrule
-    Added load        & left  & $+0.229$ &          & $-0.189$ & \\
-                      & right & $+0.165$ & $-0.064$ & $+0.198$ &
-                        $\mathbf{+0.386}$ \\
+    Added load & left  & $+0.383 \pm 0.054$ & $-0.085 \pm 0.031$
+      & $-0.467 \pm 0.102$ & $-0.419 \pm 0.084$ \\
+               & right & $+0.375 \pm 0.064$ & $+0.161 \pm 0.028$
+      & $+0.592 \pm 0.069$ & $+0.442 \pm 0.086$ \\
     \addlinespace
-    Drive wheel cable & left  & $+0.247$ &          & $-0.067$ & \\
-                      & right & $+0.239$ & $-0.008$ & $+0.236$ &
-                        $\mathbf{+0.303}$ \\
+    Drive wheel cable & left  & $+0.335 \pm 0.050$ & $-0.088 \pm 0.039$
+      & $-0.449 \pm 0.066$ & $-0.099 \pm 0.076$ \\
+                      & right & $+0.378 \pm 0.061$ & $+0.159 \pm 0.024$
+      & $+0.477 \pm 0.136$ & $+0.589 \pm 0.067$ \\
     \addlinespace
-    Thumbtack         & left  & $+0.301$ &          & $+0.017$ & \\
-                      & right & $+0.314$ & $+0.013$ & $+0.059$ & $+0.042$ \\
-    \midrule
-    Mean              &       &          & $-0.020$ &          &
-                        $\mathbf{+0.244}$ \\
+    Thumbtack & left  & $+0.333 \pm 0.059$ & $+0.073 \pm 0.036$
+      & $+0.141 \pm 0.043$ & $+0.171 \pm 0.046$ \\
+              & right & $+0.383 \pm 0.057$ & $+0.121 \pm 0.033$
+      & $+0.093 \pm 0.057$ & $+0.245 \pm 0.053$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Table~\ref{tab:lateral} gives the result. Flat \kernelshap{} returns
-\texttt{wheel\_status\_pwm\_right} as the leading channel in all six groups,
-including both left-side faults, and its mean $\Delta\mathrm{LI}$ is $-0.020$.
-Its attribution does not move when the fault moves to the other side of the
-robot. Every one of those six answers is scored correct by precision@$k$,
-because \texttt{pwm\_right} sits in all three declared domains.
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Lateralization differences]{$\Delta\mathrm{LI}$ with a Welch
+           $t$-test over the per-window values. Flat \kernelshap{} reaches
+           significance on no fault; the three structure-preserving methods
+           reach it on exactly the two faults that have a side.}
+  \label{tab:lateral}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Fault & Flat \kernelshap{} & Windowed SHAP & \timeshap{} & Perturbation \\
+    \midrule
+    Added load & $-0.008$ & $\mathbf{+0.246}$ & $\mathbf{+1.060}$
+      & $\mathbf{+0.861}$ \\
+               & \small $p = 0.92$ & \small $p < 0.001$ & \small $p < 0.001$
+      & \small $p < 0.001$ \\
+    \addlinespace
+    Drive wheel cable & $+0.043$ & $\mathbf{+0.248}$ & $\mathbf{+0.927}$
+      & $\mathbf{+0.687}$ \\
+                      & \small $p = 0.59$ & \small $p < 0.001$
+      & \small $p < 0.001$ & \small $p < 0.001$ \\
+    \addlinespace
+    Thumbtack \emph{(control)} & $+0.050$ & $+0.048$ & $-0.049$ & $+0.075$ \\
+                               & \small $p = 0.55$ & \small $p = 0.33$
+      & \small $p = 0.50$ & \small $p = 0.29$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-Windowed SHAP separates the sides on the two faults that are mechanically
-lateral. For the added load it names \texttt{current\_ma\_left} on the left-side
-windows and \texttt{current\_ma\_right} on the right-side ones, with
-$\Delta\mathrm{LI} = +0.386$. For the drive wheel cable it names
-\texttt{current\_ma\_left} on the left and \texttt{pwm\_right} on the right,
-$\Delta\mathrm{LI} = +0.303$. In both cases the sign of $\mathrm{LI}$ flips
-with the side, which is the behaviour the index was constructed to detect.
+Table~\ref{tab:lateral-groups} gives the per-group indices and
+Table~\ref{tab:lateral} the differences between sides;
+Figures~\ref{fig:side-flat} and~\ref{fig:side-timeshap} show them.
 
-The thumbtack is the exception, at $\Delta\mathrm{LI} = +0.042$, and the
-physics explains it. A thumbtack affixed to one wheel produces a disturbance
-once per revolution whose signature is vibrational and spans all inertial axes
-(Section~\ref{sec:data-faults}); it is the only intrinsically periodic fault
-and has the broadest declared domain, at ten channels. Its effect on the
-left/right actuation pair is correspondingly weak, so there is little lateral
-signal for any method to find. Windowed SHAP accordingly names a velocity
-channel rather than an actuation one for both sides. A near-zero
-$\Delta\mathrm{LI}$ is the right answer here, not a failure, and the contrast
-with the two lateral faults is what makes the other two numbers interpretable.
+Flat \kernelshap{} returns \texttt{wheel\_status\_pwm\_right} as the leading
+channel in all six groups, with \texttt{velocity\_right} second in all six, and
+its $\mathrm{LI}$ sits between $+0.33$ and $+0.38$ throughout. It reaches
+significance on no fault. Every one of those six answers is scored correct by
+precision@$k$, because \texttt{pwm\_right} lies in all three declared domains.
 
-Two cautions. These are single runs per group, not repeated over estimator
-seeds, so the individual values carry no interval; what survives is the
-qualitative contrast, six identical answers against sign flips on two of three
-faults. And six windows per group is a small sample, chosen to keep the flat
-configuration affordable.
+\timeshap{} separates the sides most sharply: it names
+\texttt{current\_ma\_left} on left-damaged windows of both lateral faults and
+\texttt{current\_ma\_right} on right-damaged ones, and $\mathrm{LI}$ changes
+sign accordingly. Windowed SHAP and the perturbation method also reach
+significance on both, with smaller effects.
 
-The wider point is about measurement rather than about either method.
-$\Delta\mathrm{LI}$ detects a failure that precision@$k$ scores as a perfect
-success, and it does so using a split that the recording protocol already
-provides. Wherever a dataset carries subgroups within a class, a within-class
-contrast of this kind costs nothing to compute and asks a question that
-agreement with a declared domain cannot. Section~\ref{sec:discussion-topk}
-takes this up as a recommendation.
+Two readings of the windowed result deserve care. Its leading channel swaps
+correctly on both lateral faults, yet its $\Delta\mathrm{LI}$ is $+0.25$ against
+$+1.06$ for \timeshap{}. The index weights all three channel pairs by magnitude,
+so a method concentrating attribution on one pair scores higher than one
+spreading it across several. The index therefore rewards concentration as well
+as correctness, and the leading-channel swap is the more robust reading of the
+two.
+
+\subsection{The Control Is Verified, Not Assumed}
+
+The thumbtack row is null for all four methods, which is the expected result:
+the disturbance is once-per-revolution and vibrational, spanning the inertial
+axes rather than loading one wheel, so there is no lateral signature to find.
+
+Rather than rest on that argument, the premise was measured directly in the
+raw sensors, with no model involved. Table~\ref{tab:side-signal} reports the
+difference between right-channel and left-channel mean magnitude over the
+held-out windows of each group.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Side signal in the raw sensors]{Motor current asymmetry, computed as
+           right-channel minus left-channel mean magnitude in standardised
+           units, directly from the held-out windows. The side is physically
+           present for the two lateral faults and absent for the thumbtack.}
+  \label{tab:side-signal}
+  \begin{tabular}{lrrl}
+    \toprule
+    Fault & Damaged left & Damaged right & Sign flips? \\
+    \midrule
+    Added load        & $-1.104$ & $+1.320$ & yes \\
+    Drive wheel cable & $-1.027$ & $+1.027$ & yes \\
+    Thumbtack         & $-0.005$ & $+0.021$ & negligible \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For the two lateral faults the asymmetry flips sign with the damaged side at
+about one standard deviation. For the thumbtack it is smaller by two orders of
+magnitude, and the velocity and PWM pairs do not flip sign at all. The null
+result in Table~\ref{tab:lateral} is therefore correct rather than a failure of
+the methods, and the control is established from the data rather than from the
+physical argument alone.
+
+This also settles a question the attribution results raise on their own. The
+classifier was never told which side was damaged; it outputs a fault class. The
+side information that \timeshap{} recovers is present in the sensor values, and
+Table~\ref{tab:side-signal} measures it.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/side_split_flat.png}
+  \caption[Flat KernelSHAP by damaged side]{Flat \kernelshap{}, twelve highest
+           channels per group. Orange marks a left-side sensor, blue a
+           right-side one, grey a channel with no side. The six panels are the
+           same ranking.}
+  \label{fig:side-flat}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{robo_fleet/side_split_timeshap.png}
+  \caption[TimeSHAP by damaged side]{\timeshap{} on the same groups. On both
+           lateral faults the leading bar changes colour between the columns;
+           on the thumbtack it does not.}
+  \label{fig:side-timeshap}
+\end{figure}
+
+\subsection{Limitations}
+
+Three, and they bound what the section claims.
+
+The test varies the explained windows but not the background draw or the
+estimator seed, so the intervals are dispersion over windows alone. The
+decomposition in Section~\ref{sec:results-ablation} indicates that is the
+larger of the available axes for these measures, but the intervals are not
+total uncertainty.
+
+The index is defined over three channel pairs out of twenty-six, so it is
+silent about the remaining twenty channels and cannot be applied to a fault
+whose signature lies entirely outside the paired set.
+
+Finally, the contrast exists only because MoboFleet happened to record both
+sides and to write the side into the session name. The test is free here, but
+it is not available on a dataset whose protocol did not preserve that
+distinction.
 
 \section{Agreement Between Methods}
 \label{sec:results-agreement}

@@ -418,7 +418,7 @@ uses its own, since it conditions on a property of the window.
     E3 & Flat vs.\ windowed & central  & coalition unit             & 30 & 5 \\
     E4 & Federated check    & FedAvg   & training regime            & 30 & 3 \\
     E5 & Ablation           & central  & blocks, budget, baseline   & 30 & --- \\
-    E6 & Lateralization     & central  & fault side (left/right)    & 36 & --- \\
+    E6 & Lateralization     & central  & fault side (left/right)    & 120 & --- \\
     E7 & Preprocessing      & pilot    & channel selection          & 30 & --- \\
     \bottomrule
   \end{tabular}
@@ -461,8 +461,8 @@ Section~\ref{sec:results-ablation}.
 \paragraph{E6, lateralization.} Three of the four faults were induced on both
 sides of the robot and pooled under one class label
 (Section~\ref{sec:data-subgroups}). E6 splits the held-out windows of those
-three classes by side and explains each group separately, six windows per
-group. It asks a question top-$k$ localization cannot: when the fault moves
+three classes by side and explains each group separately, twenty windows per
+group, for each of the four methods. It asks a question top-$k$ localization cannot: when the fault moves
 from the left wheel to the right, does the attribution move with it? Reported
 in Section~\ref{sec:results-lateral}.
 

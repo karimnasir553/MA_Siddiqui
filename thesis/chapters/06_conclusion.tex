@@ -41,14 +41,29 @@ worse. Grouping remains the recommendation because it reaches a comparable
 estimate about thirty times faster and is the only route to temporal
 attribution, not because flattening violates an assumption.
 
-A further result concerns the measures themselves. Across the ablation sweep,
-discrimination and precision@5 move in opposite directions, and the setting
-with the most distinct leaders scores $0.20$ on precision@5, below the random
-baseline of $0.31$. Neither family of measure is sufficient alone. The
+A further result concerns the measures themselves, and part of it is provable
+rather than observed. Where the declared domains share channels, a constant
+ranking placing those shared channels first attains precision@$k$ of 1 for
+every class at every $k$ up to the size of the intersection, without reading
+its input (Section~\ref{sec:results-validity}). On MoboFleet the intersection
+holds four channels, so top-1 and top-3 are uninformative by construction, and
+measured across the full sweep the constant ranking exceeds all four methods at
+every cut-off tested, scoring $0.72$ at $k = 10$ against $0.45$ for the best
+method. A random baseline cannot detect this, because the failure is a strategy
+performing at the maximum rather than at chance.
+
+Nor is the remedy simply to measure discrimination instead. Across the ablation
+sweep, discrimination and precision@5 move in opposite directions, and the
+setting with the most distinct leaders scores $0.20$ on precision@5, below the
+random baseline of $0.31$. Neither family is sufficient alone. The
 lateralization test of Section~\ref{sec:results-lateral} adds a third view that
-neither provides: flat \kernelshap{} names the same right-side channel whether
-the fault was induced on the left wheel or the right, and scores full marks for
-both.
+neither provides, and one the constant ranking fails outright: flat
+\kernelshap{} names the same right-side channel whether the fault was induced
+on the left wheel or the right, reaching significance on no fault, while the
+three structure-preserving methods separate the sides on exactly the two faults
+that have one ($p < 0.001$ in all six cases). The thumbtack is null for every
+method, and its lateral signal in the raw sensors is two orders of magnitude
+smaller than the other faults', so the control is measured rather than assumed.
 
 \section{Interpretation}
 
@@ -147,6 +162,13 @@ Because the declared domains are laterally symmetric, containing both the left
 and the right channel of every pair, top-$k$ cannot register whether a method
 found the side of the robot the fault was actually on. Flat \kernelshap{}
 names \texttt{pwm\_right} for a left-wheel fault and scores full marks for it.
+
+The sharpest statement of the problem is the constant ranking of
+Section~\ref{sec:results-validity}, which exploits the same overlap deliberately
+and beats every method in this study on their own measure while reading nothing.
+That is why reporting a random baseline, which this thesis does throughout and
+which \citet{ren2026fedrlmem} also do, is not enough on its own: it detects a
+method at chance, not one at the ceiling.
 
 This is not a criticism of any published result. \citet{ren2026fedrlmem}
 already report a hypergeometric random baseline alongside their localization
