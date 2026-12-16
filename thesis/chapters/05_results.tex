@@ -502,77 +502,6 @@ more than the attribution it enables. The pruning routine also reported failure
 to reduce the sequence on five of the thirty windows, which were explained at
 full length.
 
-\subsection{Does a Block-Aligned Background Help?}
-\label{sec:results-fedbg}
-
-Section~\ref{sec:method-fedbg} proposed matching the federated background to
-the coalition unit: each client sends a $(B, F)$ table of per-block channel
-means rather than an $(F,)$ vector, so an absent unit is replaced by the fleet
-mean of its own channel over its own block. Disclosure rises from 26 scalars
-per client to 156, still one round and still no raw window.
-
-It makes no difference on this fleet. Table~\ref{tab:fedbg} gives both
-baselines on both models over three estimator seeds.
-
-\begin{table}[htbp]
-  \centering
-  \small
-  \caption[Block-aligned background]{Windowed SHAP under the two federated
-           backgrounds, three estimator seeds each. Every difference is an
-           order of magnitude below the seed-to-seed spread.}
-  \label{tab:fedbg}
-  \begin{tabular}{llrrr}
-    \toprule
-    Model & Background & Distinct & $\rho$ & P@5 \\
-    \midrule
-    Centralised & flat mean     & $3.7 \pm 0.5$ & $+0.230 \pm 0.043$ &
-      $0.60 \pm 0.04$ \\
-                & block-aligned & $3.7 \pm 0.5$ & $+0.229 \pm 0.041$ &
-      $0.58 \pm 0.02$ \\
-    \addlinespace
-    FedAvg      & flat mean     & $3.7 \pm 0.5$ & $+0.167 \pm 0.034$ &
-      $0.55 \pm 0.04$ \\
-                & block-aligned & $3.7 \pm 0.5$ & $+0.168 \pm 0.031$ &
-      $0.55 \pm 0.04$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-The distinct-leader counts are identical, and the correlations differ by
-$0.001$ against a seed-to-seed standard deviation of $0.04$. The construction
-is sound and the extra disclosure is affordable; it simply buys nothing here.
-
-The reason is measurable, and it is a property of this dataset rather than of
-the idea. Averaged over the window, the block-aligned baseline differs from the
-flat one by $0.0032$ in standardised units. The fleet mean of a channel over
-timesteps $0$ to $9$ is, to three decimal places, its mean over timesteps $50$
-to $59$. That follows from how the windows were cut: with a stride of 32 across
-continuous recording sessions, a window's start is not aligned to anything the
-robot does, so block $b$ of a randomly drawn window carries no systematic
-offset from the window's grand mean. The two baselines are nearly the same
-array, and no attribution could distinguish them.
-
-This is informative rather than merely negative, and in two directions.
-
-For this thesis it closes a loose end. Section~\ref{sec:results-ablation}
-showed the baseline matters at an adequate budget, where swapping the mean
-window for the 40-window sampled background halved the distinct-leader count.
-That effect comes from the background being drawn from real windows, with their
-correlations intact, not from its temporal resolution. Adding time structure to
-a mean baseline does not recover it.
-
-For the federated setting it is a caution worth recording. The federated SHAP
-literature of Section~\ref{sec:lit-fedshap} is built on the premise that a
-better-constructed background yields better explanations, and invests
-accordingly: \citet{ducange2026fedshap} run federated fuzzy C-means or train a
-federated GAN to obtain one. Here the cheapest possible background, 26 numbers
-per client, is not improved on by a six-fold increase in disclosure. The
-premise is reasonable but it is not automatic, and a deployment should measure
-the gain before paying for it. A dataset whose windows are aligned to a cycle,
-such as one window per revolution or per traversal, is where the block-aligned
-construction would be expected to earn its cost, and MoboFleet is not one.
-
-
 \section{Top-$k$ Does Not Separate These Methods}
 \label{sec:results-metric}
 
@@ -1086,10 +1015,14 @@ Figure~\ref{fig:winit-heatmap} resolves it jointly over channels and timesteps.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{robo_fleet/winit_heatmap.png}
+  \includegraphics[width=\textwidth]{robo_fleet/heatmap_perturbation.png}
   \caption[Channel--timestep attribution]{Joint attribution over channels and
-           timesteps. Rows are channels, columns timesteps; asterisks mark
-           channels inside the declared domain.}
+           timesteps for the perturbation method, on the same six explained
+           windows per class as every other figure in this chapter. Rows are
+           the ten highest-ranked channels, columns timesteps; asterisks mark
+           channels inside the declared domain. Colour scales differ between
+           panels, so intensity is comparable within a panel and not across
+           them.}
   \label{fig:winit-heatmap}
 \end{figure}
 
