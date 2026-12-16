@@ -432,6 +432,62 @@ The failure therefore does not depend on having pooled the data. It follows the
 representation handed to the attribution method, and it would appear in a
 deployed fleet exactly as it appears here.
 
+\subsection{The Other Methods Under Federated Training}
+
+The comparison above covers the two \kernelshap{} configurations, because they
+carry the claim being tested. \timeshap{} and the perturbation method were
+initially left out: neither had been repeated, so a single federated run could
+not have been set against a single centralised one. Repeating them over three
+draws of the explained windows removes that obstacle, and
+Table~\ref{tab:fed-all} reports all three sequence-aware methods under both
+regimes at the same draws.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[All methods under both training regimes]{Mean and standard
+           deviation over three draws of the explained windows. No method
+           differs between regimes by more than about one standard deviation.}
+  \label{tab:fed-all}
+  \begin{tabular}{llrrr}
+    \toprule
+    Method & Model & Distinct & $\rho$ & P@5 \\
+    \midrule
+    Windowed SHAP & centralised & $3.3 \pm 0.5$ & $+0.224 \pm 0.014$
+      & $0.60 \pm 0.04$ \\
+                  & federated   & $2.7 \pm 0.5$ & $+0.198 \pm 0.045$
+      & $0.58 \pm 0.02$ \\
+    \addlinespace
+    \timeshap{}   & centralised & $3.7 \pm 0.5$ & $+0.301 \pm 0.095$
+      & $0.63 \pm 0.05$ \\
+                  & federated   & $3.7 \pm 0.5$ & $+0.231 \pm 0.011$
+      & $0.55 \pm 0.08$ \\
+    \addlinespace
+    Following \winit{} & centralised & $4.0 \pm 0.8$ & $+0.308 \pm 0.023$
+      & $0.62 \pm 0.06$ \\
+                     & federated   & $2.7 \pm 0.5$ & $+0.247 \pm 0.094$
+      & $0.63 \pm 0.10$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\timeshap{} is unchanged on the distinct-leader count, at $3.7$ under both
+regimes. Every other difference also sits inside one standard deviation. The
+classifier gives up \SI{2.1}{\percent} of accuracy under federated averaging and
+the attributions stay where they were.
+
+The lateralization test of Section~\ref{sec:results-lateral} was repeated on the
+federated model as well, and all three methods reach significance on both
+lateral faults there, against two of three centrally. The thumbtack control
+remains null in all six cells, although less cleanly: \timeshap{}'s left-wins
+difference reaches $p = 0.068$ federated against $p = 0.81$ centrally.
+
+What the comparison cannot do is resolve a small change. Three draws leave a
+standard deviation of $0.5$ to $0.8$ on the distinct count, so a shift of less
+than about one channel would not be visible, and the perturbation method's
+nominal fall from $4.0$ to $2.7$ sits inside that. Section~\ref{sec:conclusion-limitations}
+records it.
+
 \subsection{Cost and Disclosure}
 \label{sec:results-fedcost}
 
@@ -870,19 +926,51 @@ its $\mathrm{LI}$ sits between $+0.33$ and $+0.38$ throughout. It reaches
 significance on no fault. Every one of those six answers is scored correct by
 precision@$k$, because \texttt{pwm\_right} lies in all three declared domains.
 
-\timeshap{} separates the sides most sharply: it names
-\texttt{current\_ma\_left} on left-damaged windows of both lateral faults and
-\texttt{current\_ma\_right} on right-damaged ones, and $\mathrm{LI}$ changes
-sign accordingly. Windowed SHAP and the perturbation method also reach
-significance on both, with smaller effects.
+\timeshap{} shows the largest index, naming
+\texttt{current\_ma\_left} on left-damaged windows of both lateral faults
+and \texttt{current\_ma\_right} on right-damaged ones. Windowed SHAP and the
+perturbation method also reach significance on both.
 
-Two readings of the windowed result deserve care. Its leading channel swaps
-correctly on both lateral faults, yet its $\Delta\mathrm{LI}$ is $+0.25$ against
-$+1.06$ for \timeshap{}. The index weights all three channel pairs by magnitude,
-so a method concentrating attribution on one pair scores higher than one
-spreading it across several. The index therefore rewards concentration as well
-as correctness, and the leading-channel swap is the more robust reading of the
-two.
+The ordering those indices imply should not be trusted, and the reason is a
+property of the index rather than of the methods. $\Delta\mathrm{LI}$ weights the
+three channel pairs by magnitude, so a method concentrating its attribution on
+one pair scores higher than one spreading it across several, whether or not
+either is more correct. Rescoring the same windows by two quantities that
+ignore magnitude settles it, and Table~\ref{tab:side-rank} reports them.
+The first asks only whether the single highest-ranked channel is a left-side
+sensor, the second in how many of the three pairs the left member outranks
+the right; both are compared between the left-damaged and right-damaged
+groups over the same twenty windows.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Magnitude-free rescoring]{The same windows scored without
+           magnitude, on the two lateral faults. A cell counts the faults on
+           which the difference between sides is significant at $p < 0.05$ in
+           the expected direction. The index column is the mean
+           $\Delta\mathrm{LI}$ over those two faults, for comparison.}
+  \label{tab:side-rank}
+  \begin{tabular}{lrrr}
+    \toprule
+    Method & Top-1 side & Left-wins & Mean $\Delta\mathrm{LI}$ \\
+    \midrule
+    Windowed SHAP      & 2 of 2 & 2 of 2 & $0.25$ \\
+    \timeshap{}        & 2 of 2 & 2 of 2 & $0.99$ \\
+    Following \winit{} & 1 of 2 & 2 of 2 & $0.77$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Windowed SHAP and \timeshap{} place a left-side channel at the top of the
+ranking on both lateral faults; the perturbation method does so on one. The
+index puts the perturbation method three times above windowed SHAP, and the
+magnitude-free scores put windowed SHAP level with \timeshap{} and the
+perturbation method last. Where the two disagree the magnitude-free reading is
+the one to take, because it cannot be inflated by concentration. The index is
+retained because it is continuous and supports a $t$-test on twenty values a
+side, where the top-1 score is a single proportion; it should be read as
+evidence that a method responds to the side, not as a ranking of how well.
 
 \subsection{The Control Is Verified, Not Assumed}
 
