@@ -1,0 +1,106 @@
+{
+  "top1_swap": {
+    "flat": {
+      "added load": false,
+      "drive wheel cable": false,
+      "thumbtack": false
+    },
+    "windowed": {
+      "added load": true,
+      "drive wheel cable": true,
+      "thumbtack": false
+    },
+    "timeshap": {
+      "added load": true,
+      "drive wheel cable": true,
+      "thumbtack": false
+    },
+    "perturbation": {
+      "added load": false,
+      "drive wheel cable": false,
+      "thumbtack": false
+    }
+  },
+  "rank": {
+    "flat": {
+      "added load": {
+        "L": 0.0,
+        "R": 0.0,
+        "diff": 0.0,
+        "p": 1.0
+      },
+      "drive wheel cable": {
+        "L": 0.0,
+        "R": 0.3333333333333333,
+        "diff": -0.3333333333333333,
+        "p": 0.27332167829229803
+      },
+      "thumbtack": {
+        "L": 0.0,
+        "R": 0.0,
+        "diff": 0.0,
+        "p": 1.0
+      }
+    },
+    "windowed": {
+      "added load": {
+        "L": 0.6666666666666666,
+        "R": 0.0,
+        "diff": 0.6666666666666666,
+        "p": 0.08326451666355039
+      },
+      "drive wheel cable": {
+        "L": 0.6666666666666666,
+        "R": 0.3333333333333333,
+        "diff": 0.3333333333333333,
+        "p": 0.4142161782425253
+      },
+      "thumbtack": {
+        "L": 0.3333333333333333,
+        "R": 0.0,
+        "diff": 0.3333333333333333,
+        "p": 0.27332167829229803
+      }
+    },
+    "timeshap": {
+      "added load": {
+        "L": 0.6666666666666666,
+        "R": 0.0,
+        "diff": 0.6666666666666666,
+        "p": 0.08326451666355039
+      },
+      "drive wheel cable": {
+        "L": 0.6666666666666666,
+        "R": 0.0,
+        "diff": 0.6666666666666666,
+        "p": 0.08326451666355039
+      },
+      "thumbtack": {
+        "L": 0.3333333333333333,
+        "R": 0.3333333333333333,
+        "diff": 0.0,
+        "p": 1.0
+      }
+    },
+    "perturbation": {
+      "added load": {
+        "L": 0.6666666666666666,
+        "R": 0.3333333333333333,
+        "diff": 0.3333333333333333,
+        "p": 0.4142161782425253
+      },
+      "drive wheel cable": {
+        "L": 0.3333333333333333,
+        "R": 0.0,
+        "diff": 0.3333333333333333,
+        "p": 0.27332167829229803
+      },
+      "thumbtack": {
+        "L": 0.0,
+        "R": 0.0,
+        "diff": 0.0,
+        "p": 1.0
+      }
+    }
+  }
+}
