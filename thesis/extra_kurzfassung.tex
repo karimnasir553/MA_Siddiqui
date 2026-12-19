@@ -68,11 +68,36 @@ Trainingsregimen gibt es keine Ausnahme. Für die Erklärung des föderierten
 Modells mussten sechsundzwanzig Kanalmittelwerte übertragen werden und zu
 keinem Zeitpunkt ein Rohdatenfenster.
 
-Daraus ergeben sich zwei weitere Beiträge. Erstens erweist sich die
+Daraus ergeben sich drei weitere Beiträge. Erstens erweist sich die
 Top-$k$-Lokalisierungsgenauigkeit als schwaches Maß, wenn die
 Referenz-Fehlerdomänen breit sind, da ein Verfahren, das stets einen häufig
-beteiligten Sensor nennt, perfekt abschneidet, ohne etwas zu erklären. Zweitens
-zeigt ein vorbereitender Einzelroboter-Datensatz, dass kumulative Sensorkanäle
-wie Radencoder-Zählerstände als Stellvertreter für die verstrichene Zeit wirken
-und jede Attribution dominieren. Das Ergebnis sind zuversichtliche, aber
-bedeutungslose Erklärungen, die von keiner Trainingsmetrik aufgedeckt werden.
+beteiligten Sensor nennt, perfekt abschneidet, ohne etwas zu erklären.
+
+Zweitens tritt dieselbe Blindheit innerhalb einer Klasse auf. Drei der vier
+Fehler wurden auf beiden Seiten des Roboters herbeigeführt und unter einer
+gemeinsamen Klassenbezeichnung zusammengefasst. Da die deklarierten Domänen
+jeweils sowohl den linken als auch den rechten Kanal eines Sensorpaars
+enthalten, kann kein Top-$k$-Maß erfassen, welche Seite ein Verfahren gefunden
+hat. Trennt man die Testfenster nach Seite, so nennt flaches \kernelshap{}
+denselben rechtsseitigen Sensor, unabhängig davon, ob das linke oder das rechte
+Rad beschädigt wurde, und erreicht bei keinem Fehler Signifikanz. Die drei
+strukturerhaltenden Verfahren wechseln dagegen bei genau den beiden mechanisch
+seitigen Fehlern die Seite mit dem Fehler. Beim Reißzweckenfehler bleibt das
+Ergebnis für alle vier Verfahren ohne Befund, was die richtige Antwort ist:
+sein seitliches Signal in den Rohdaten ist um zwei Größenordnungen kleiner als
+bei den übrigen Fehlern. Dieser Befund wurde unmittelbar in den Sensorwerten
+gemessen und nicht aus der Mechanik erschlossen.
+
+Ein Abgleich der deklarierten Fehlerdomänen mit den Aufzeichnungen, der bislang
+nicht vorlag, ergibt eine Übereinstimmung von etwa \SI{60}{\percent}. Bei drei
+der vier Fehler liegt der am stärksten reagierende Kanal außerhalb der
+deklarierten Domäne, sodass ein Verfahren, das ihn nennt, als falsch gewertet
+wird. Es handelt sich dabei um Odometrie-Kanäle, die der Roboter aus
+Radencodern berechnet statt misst, weshalb offenbleibt, ob dies ein Mangel der
+Referenz ist.
+
+Drittens zeigt ein vorbereitender Einzelroboter-Datensatz, dass kumulative
+Sensorkanäle wie Radencoder-Zählerstände als Stellvertreter für die
+verstrichene Zeit wirken und jede Attribution dominieren. Das Ergebnis sind
+zuversichtliche, aber bedeutungslose Erklärungen, die von keiner Trainingsmetrik
+aufgedeckt werden.
