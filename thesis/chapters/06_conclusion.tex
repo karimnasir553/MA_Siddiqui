@@ -20,16 +20,28 @@ accuracy, however, \kernelshap{}, windowed SHAP and \timeshap{} are
 indistinguishable at $1.00$. The divergence between these two
 measures is itself a result, and is addressed below.
 
-On RQ3, how the window is presented to the method changes what the attribution
-says, not just by how much. Flat \kernelshap{} at the settings a practitioner
-would use returns \texttt{pwm\_right} as its highest-ranked channel for all
-five classes including the fault-free class, producing a single ranking
-insensitive to what it is asked to explain. The three structure-preserving
-methods return two to four distinct leading channels. They also agree with one
-another more closely ($J$ between $0.362$ and $0.523$) than any of them agrees
-with flat \kernelshap{} ($J$ between $0.275$ and $0.319$), although they share
-no common algorithm: one prunes the sequence, one groups coalition units, and
-one computes no Shapley values at all.
+On RQ3, the measures in current use cannot tell these methods apart, and a
+physically grounded contrast can.
+
+Scored by top-1 localization against the declared domains, all four methods
+reach $1.00$ and the measure has no resolving power at all. Scored by
+precision@5 they separate, but the ordering disagrees with the one class
+sensitivity gives, and the ablation shows the two criteria moving in opposite
+directions across a sweep of configurations. The three structure-preserving
+methods do agree with one another more closely ($J$ between $0.362$ and
+$0.523$) than any agrees with the flattened configuration ($J$ between $0.275$
+and $0.319$), despite sharing no algorithm, which suggests they are converging
+on something; but nothing in the standard measures establishes what.
+
+The left and right versions of three faults settle it. Because the declared
+domains contain both members of every lateral channel pair, no top-$k$ score
+registers which side a method found, and a method naming the same channel
+throughout is scored correct on both. Asked instead whether the attribution
+moves when the damage moves, the three sequence-aware methods separate from the
+flattened one on both lateral faults, under both training regimes, and all four
+correctly find nothing on the fault whose signature is not lateral. That last
+result is the one that makes the rest credible, and it was verified in the raw
+sensor values rather than argued from the mechanics.
 
 The ablation of Section~\ref{sec:results-ablation} locates the cause, and not
 where the first reading of RQ3 put it. The degeneracy is produced by the

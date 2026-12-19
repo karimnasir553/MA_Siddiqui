@@ -526,6 +526,93 @@ any measure computed against them. For the preliminary dataset the inferred
 domain of Equation~\eqref{eq:cohens-d} is used instead; the distinction
 between declared and inferred ground truth is maintained throughout.
 
+\subsection{Do the Declared Domains Match the Recordings?}
+\label{sec:gt-validation}
+
+The domains of Table~\ref{tab:domains} are an expert judgement about mechanics,
+of the kind that failure mode and effects analysis produces
+\citep{ren2024fmea}. That is what makes them an independent standard: they were
+written before any model saw the data, so an attribution scored against them
+cannot be validating itself. It also means they have never been checked against
+the recordings. Every localization figure in Chapter~\ref{ch:results} rests on
+a key that no one has verified.
+
+The check is cheap. For each fault, compare every channel against the
+fault-free class and rank the channels by how far they actually move. Two
+statistics are needed rather than one. The standardised difference in channel
+\emph{mean} detects a fault that shifts a sensor's level, such as a mass that
+makes one motor draw more current. It is blind to a fault that changes only
+variability, so the same statistic is also computed on the per-window standard
+deviation along time, and the larger of the two is taken as the channel's
+response.
+
+That second statistic is not a refinement. Measured on the mean alone, every
+one of the thumbtack's ten declared channels returns an effect below $0.15$,
+which would suggest the declared domain is simply wrong. On variability the
+same fault reaches $1.43$ on \texttt{imu\_angvel\_x}. The fault is strongly
+present and the mean cannot see it, exactly as its once-per-revolution
+mechanics imply (Section~\ref{sec:data-faults}).
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Declared against measured domains]{Agreement between the declared
+           domain and the $\lvert \mathcal{D}_c \rvert$ most strongly
+           responding channels, measured from the recordings. The last column
+           gives the strongest-responding channel overall and whether it is
+           declared.}
+  \label{tab:gt-check}
+  \begin{tabular}{lrrl}
+    \toprule
+    Fault & $\lvert \mathcal{D}_c \rvert$ & Overlap & Strongest responder \\
+    \midrule
+    \texttt{caster\_wheel\_jam}  & 7  & \SI{71}{\percent}
+      & \texttt{imu\_acc\_x}, $0.51$, declared \\
+    \texttt{added\_load\_2.5kg}  & 7  & \SI{57}{\percent}
+      & \texttt{odom\_angtw\_y}, $1.61$, not declared \\
+    \texttt{drive\_wheel\_cable} & 8  & \SI{50}{\percent}
+      & \texttt{odom\_angtw\_x}, $1.28$, not declared \\
+    \texttt{thumbtack\_fault}    & 10 & \SI{60}{\percent}
+      & \texttt{odom\_angtw\_x}, $1.58$, not declared \\
+    \midrule
+    mean                         &    & \SI{60}{\percent} & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:gt-check} gives the result, and it is mixed in a way worth
+stating precisely.
+
+The declared domains capture about \SI{60}{\percent} of what measurably
+responds. For a key written from mechanical reasoning rather than from data,
+that is substantial agreement, and it supports using them at all.
+
+But in three of the four faults the single strongest-responding channel is not
+in the declared set, and each time it is an odometry twist channel with an
+effect size well above anything that is declared. A method naming
+\texttt{odom\_angtw\_y} for the added load, the channel that moves most in the
+entire sensor set, is scored wrong.
+
+Whether that is a defect of the key is genuinely unclear, and the ambiguity
+should be carried rather than resolved. Odometry twist is computed by the robot
+from wheel encoders rather than measured, so a large effect there may follow
+from the derivation instead of constituting independent evidence; the
+preprocessing hazard of Section~\ref{sec:results-leakage} is the same concern
+in a sharper form. An expert may have excluded these channels deliberately and
+correctly.
+
+Eight declared channels move by less than $0.2$, which is the complementary
+problem: \texttt{imu\_acc\_z} for the thumbtack returns $0.05$ and
+\texttt{imu\_angvel\_z} returns $0.015$. A method is credited for naming them
+and no method can reasonably be expected to find them.
+
+Two consequences follow for how the scores in Chapter~\ref{ch:results} should
+be read. Precision against these domains is a measure of agreement with an
+expert's account of the mechanics, not with the recorded response, and the two
+coincide about \SI{60}{\percent} of the time. And a method penalised for naming
+an undeclared channel may have been right, which is a further reason not to
+rest the comparison on domain agreement alone.
+
 \subsection{Localization Measures}
 
 Let $\mathrm{top}_k(c)$ denote the $k$ highest-scoring channels produced by a

@@ -51,10 +51,20 @@ known before any model sees the data. That means an explanation can be scored
 against what the fault actually does to the machine, not against the model's
 own reaction to having its input corrupted.
 
-The third is about \emph{comparison}. Published comparisons tend to run each
-method on a different model, dataset or preprocessing pipeline, which leaves
-the method tangled up with its setting. Explaining one identically trained
-model with several methods is what makes the method the variable under test.
+The third is about \emph{comparison}, and it has two halves. Published
+comparisons tend to run each method on a different model, dataset or
+preprocessing pipeline, which leaves the method tangled up with its setting.
+Explaining one identically trained model with several methods is what makes the
+method the variable under test, and that is the design used here.
+
+The harder half is that even a controlled comparison needs a measure capable of
+telling the methods apart, and on this data the usual one is not. Because every
+fault on the fleet loads the drivetrain, motor current and actuation appear in
+the declared sensor domain of all four faults, so a method that names those
+channels is scored correct whatever it was asked to explain. The measure cannot
+separate a method that responded to the fault from one that did not, and
+reporting it against a random baseline does not reveal the problem. A standard
+that a method cannot satisfy by accident has to come from somewhere else.
 
 \section{Research Questions}
 
@@ -66,15 +76,32 @@ This thesis addresses three questions.
   \item[RQ2] When attribution methods are scored against the physical sensor
     domain of each injected fault, rather than against perturbation proxies, do
     they identify the correct sensors?
-  \item[RQ3] Does preserving the temporal structure of the input change which
-    sensors a method identifies, and if so, in what way?
+  \item[RQ3] Can these methods be told apart by the measures in current use,
+    and does a contrast grounded in the physics of the fault separate them where
+    those measures cannot?
 \end{description}
 
-RQ3 is the central question. What separates the four methods compared here is
-how much temporal structure is left by the time attribution happens, so that
-property is the independent variable of the study. One pair comes close to
-isolating it: flat and windowed \kernelshap{} differ in whether a channel's
-timesteps enter the coalition game one at a time or in blocks.
+RQ3 is the central question, and it is a question about measurement rather
+than about any one method. Four methods are compared, differing in how much
+temporal structure survives to the point where attribution happens, and three
+of them preserve the sequence in different ways. A fourth configuration
+flattens the window entirely; it is included as a reference point rather than
+as a candidate, since treating sixty consecutive readings of one sensor as
+sixty unrelated quantities is not a setting anyone proposes for sequential
+data, and its behaviour here is informative mainly about the measures applied
+to it.
+
+The thesis arrives at the measurement question by running into it. Scored by
+the standard localization measure the methods are largely indistinguishable;
+scored by class sensitivity they order differently; and the two disagree
+systematically, as the ablation of Chapter~\ref{ch:results} shows across a
+sweep of configurations. What resolves the disagreement is a contrast the
+recording protocol already provides and nobody had used: three of the four
+faults were induced on both sides of the robot and filed under one label, so
+the attribution can be asked whether it follows the damage when the damage
+moves. That question has a known answer, it is verifiable in the raw sensor
+values independently of any model, and a method cannot satisfy it by naming a
+channel that happens to lie in every domain.
 
 \section{Contributions}
 

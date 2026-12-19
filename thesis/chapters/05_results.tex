@@ -1193,10 +1193,13 @@ episode, before explanations are interpreted.
   \item Scored against declared domains by precision@5, \timeshap{} reaches
     $0.65$, windowed SHAP and the perturbation method $0.60$ each, against
     $0.40$ for flat \kernelshap{} and $0.31$ for random selection (RQ2).
-  \item Flat \kernelshap{} returns the same leading channel for all five
-    classes, including fault-free, in every one of eight estimation runs across
-    two training regimes, with zero variance. Every structure-preserving method
-    returns two or more distinct leaders (RQ3).
+  \item Top-1 localization assigns $1.00$ to every method and so cannot
+    separate them; precision@5 and class sensitivity order them differently,
+    and the two move in opposite directions across the ablation sweep. The
+    left/right contrast separates them where those measures cannot, with the
+    three sequence-aware methods tracking the damaged side on both lateral
+    faults under both training regimes, and every method correctly silent on
+    the fault whose signature is not lateral (RQ3).
   \item Grouping timesteps into blocks more than halves the cross-class
     correlation,
     from $\rho = 0.524 \pm 0.091$ to $0.202 \pm 0.077$ over five estimator seeds,
