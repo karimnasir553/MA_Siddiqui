@@ -1,0 +1,871 @@
+{
+  "n_ex": 15,
+  "rounds": 50,
+  "seed": 42,
+  "subsets": [
+    [
+      0
+    ],
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      3
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      1,
+      2
+    ],
+    [
+      1,
+      2,
+      3
+    ],
+    [
+      0,
+      2,
+      3
+    ],
+    [
+      0,
+      1,
+      2,
+      3
+    ]
+  ],
+  "accuracy": {
+    "0": 0.9622222222222222,
+    "1": 0.9692622950819673,
+    "2": 0.975095785440613,
+    "3": 0.9723320158102767,
+    "01": 0.9744136460554371,
+    "23": 0.9649805447470817,
+    "02": 0.9711934156378601,
+    "012": 0.9719178082191781,
+    "123": 0.9571240105540897,
+    "023": 0.9533152909336942,
+    "0123": 0.9526958290946084
+  },
+  "cells": [
+    {
+      "method": "windowed",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        0
+      ],
+      "size": 1,
+      "dLI": 0.007885603685856418,
+      "p": 0.893038582134767
+    },
+    {
+      "method": "windowed",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        1
+      ],
+      "size": 1,
+      "dLI": 0.10173208723716881,
+      "p": 0.03744533983486657
+    },
+    {
+      "method": "windowed",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        2
+      ],
+      "size": 1,
+      "dLI": 0.17275440583319307,
+      "p": 0.004975981729261222
+    },
+    {
+      "method": "windowed",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        3
+      ],
+      "size": 1,
+      "dLI": 0.07687646229361472,
+      "p": 0.15846451740531853
+    },
+    {
+      "method": "windowed",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        0,
+        1
+      ],
+      "size": 2,
+      "dLI": 0.2587699128965545,
+      "p": 4.1747064780515884e-05
+    },
+    {
+      "method": "windowed",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        2,
+        3
+      ],
+      "size": 2,
+      "dLI": 0.33994593826035047,
+      "p": 4.043335995582074e-06
+    },
+    {
+      "method": "windowed",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        0,
+        2
+      ],
+      "size": 2,
+      "dLI": 0.14457228404243558,
+      "p": 0.004598541129186013
+    },
+    {
+      "method": "windowed",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        0,
+        1,
+        2
+      ],
+      "size": 3,
+      "dLI": 0.28402746631261844,
+      "p": 6.300681744373766e-07
+    },
+    {
+      "method": "windowed",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        1,
+        2,
+        3
+      ],
+      "size": 3,
+      "dLI": 0.27092850395460366,
+      "p": 4.664077960463303e-06
+    },
+    {
+      "method": "windowed",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        0,
+        2,
+        3
+      ],
+      "size": 3,
+      "dLI": 0.2193321549688349,
+      "p": 4.272418944860142e-05
+    },
+    {
+      "method": "windowed",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "size": 4,
+      "dLI": 0.3136207796242583,
+      "p": 7.335299196296661e-07
+    },
+    {
+      "method": "windowed",
+      "fault": "added_load_2.5kg",
+      "summary": true,
+      "curve": {
+        "1": 0.08981213976245826,
+        "2": 0.2477627117331135,
+        "3": 0.25809604174535233,
+        "4": 0.3136207796242583
+      },
+      "monotonic": true
+    },
+    {
+      "method": "windowed",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        0
+      ],
+      "size": 1,
+      "dLI": 0.602873455957532,
+      "p": 2.5542315330179372e-09
+    },
+    {
+      "method": "windowed",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        1
+      ],
+      "size": 1,
+      "dLI": 0.46668590665911147,
+      "p": 2.344289562231781e-06
+    },
+    {
+      "method": "windowed",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        2
+      ],
+      "size": 1,
+      "dLI": 0.5566944840502676,
+      "p": 1.6778019932095425e-10
+    },
+    {
+      "method": "windowed",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        3
+      ],
+      "size": 1,
+      "dLI": 0.4895271359697874,
+      "p": 4.625419836219315e-08
+    },
+    {
+      "method": "windowed",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        0,
+        1
+      ],
+      "size": 2,
+      "dLI": 0.5030076749872183,
+      "p": 1.4409645488211196e-08
+    },
+    {
+      "method": "windowed",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        2,
+        3
+      ],
+      "size": 2,
+      "dLI": 0.45217322736935595,
+      "p": 1.4511164899844752e-09
+    },
+    {
+      "method": "windowed",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        0,
+        2
+      ],
+      "size": 2,
+      "dLI": 0.43815380724955033,
+      "p": 1.323423441326304e-06
+    },
+    {
+      "method": "windowed",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        0,
+        1,
+        2
+      ],
+      "size": 3,
+      "dLI": 0.4024003542900404,
+      "p": 8.222640702868708e-07
+    },
+    {
+      "method": "windowed",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        1,
+        2,
+        3
+      ],
+      "size": 3,
+      "dLI": 0.3982570339374606,
+      "p": 2.903409480497652e-06
+    },
+    {
+      "method": "windowed",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        0,
+        2,
+        3
+      ],
+      "size": 3,
+      "dLI": 0.4985517273240391,
+      "p": 4.328383432443022e-06
+    },
+    {
+      "method": "windowed",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "size": 4,
+      "dLI": 0.5038736543214073,
+      "p": 1.0286975520653475e-06
+    },
+    {
+      "method": "windowed",
+      "fault": "drive_wheel_cable",
+      "summary": true,
+      "curve": {
+        "1": 0.5289452456591746,
+        "2": 0.4644449032020415,
+        "3": 0.43306970518384674,
+        "4": 0.5038736543214073
+      },
+      "monotonic": false
+    },
+    {
+      "method": "windowed",
+      "fault": "thumbtack_fault",
+      "subset": [
+        0
+      ],
+      "size": 1,
+      "dLI": -0.010464457439832726,
+      "p": 0.8259815418688536
+    },
+    {
+      "method": "windowed",
+      "fault": "thumbtack_fault",
+      "subset": [
+        1
+      ],
+      "size": 1,
+      "dLI": 0.04697663626870787,
+      "p": 0.27292962231719653
+    },
+    {
+      "method": "windowed",
+      "fault": "thumbtack_fault",
+      "subset": [
+        2
+      ],
+      "size": 1,
+      "dLI": -0.03630373349793557,
+      "p": 0.4387833227954968
+    },
+    {
+      "method": "windowed",
+      "fault": "thumbtack_fault",
+      "subset": [
+        3
+      ],
+      "size": 1,
+      "dLI": -0.08925245977652937,
+      "p": 0.04562673800672685
+    },
+    {
+      "method": "windowed",
+      "fault": "thumbtack_fault",
+      "subset": [
+        0,
+        1
+      ],
+      "size": 2,
+      "dLI": 0.10327844101963159,
+      "p": 0.050903301396002736
+    },
+    {
+      "method": "windowed",
+      "fault": "thumbtack_fault",
+      "subset": [
+        2,
+        3
+      ],
+      "size": 2,
+      "dLI": 0.037137374424128074,
+      "p": 0.5381051081384931
+    },
+    {
+      "method": "windowed",
+      "fault": "thumbtack_fault",
+      "subset": [
+        0,
+        2
+      ],
+      "size": 2,
+      "dLI": -0.036056300730782885,
+      "p": 0.4846068077777546
+    },
+    {
+      "method": "windowed",
+      "fault": "thumbtack_fault",
+      "subset": [
+        0,
+        1,
+        2
+      ],
+      "size": 3,
+      "dLI": 0.025111305011880823,
+      "p": 0.6505555178408716
+    },
+    {
+      "method": "windowed",
+      "fault": "thumbtack_fault",
+      "subset": [
+        1,
+        2,
+        3
+      ],
+      "size": 3,
+      "dLI": 0.05441906858546718,
+      "p": 0.3395137481374292
+    },
+    {
+      "method": "windowed",
+      "fault": "thumbtack_fault",
+      "subset": [
+        0,
+        2,
+        3
+      ],
+      "size": 3,
+      "dLI": 0.008993732198053609,
+      "p": 0.8471826118779369
+    },
+    {
+      "method": "windowed",
+      "fault": "thumbtack_fault",
+      "subset": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "size": 4,
+      "dLI": 0.005594628738368971,
+      "p": 0.9297244371212343
+    },
+    {
+      "method": "windowed",
+      "fault": "thumbtack_fault",
+      "summary": true,
+      "curve": {
+        "1": -0.02226100361139745,
+        "2": 0.03478650490432559,
+        "3": 0.02950803526513387,
+        "4": 0.005594628738368971
+      },
+      "monotonic": false
+    },
+    {
+      "method": "timeshap",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        0
+      ],
+      "size": 1,
+      "dLI": 0.43214236533336314,
+      "p": 0.04020417535576232
+    },
+    {
+      "method": "timeshap",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        1
+      ],
+      "size": 1,
+      "dLI": 0.7486338050979169,
+      "p": 0.0002527063929579665
+    },
+    {
+      "method": "timeshap",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        2
+      ],
+      "size": 1,
+      "dLI": 1.277796026001106,
+      "p": 1.1965504203840282e-08
+    },
+    {
+      "method": "timeshap",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        3
+      ],
+      "size": 1,
+      "dLI": 0.8474706668449101,
+      "p": 0.0001221647166392847
+    },
+    {
+      "method": "timeshap",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        0,
+        1
+      ],
+      "size": 2,
+      "dLI": 1.0018526360892535,
+      "p": 3.3285657646258205e-07
+    },
+    {
+      "method": "timeshap",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        2,
+        3
+      ],
+      "size": 2,
+      "dLI": 1.3406443875633405,
+      "p": 9.744494088439843e-13
+    },
+    {
+      "method": "timeshap",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        0,
+        2
+      ],
+      "size": 2,
+      "dLI": 1.2393580629511785,
+      "p": 5.369614341530889e-10
+    },
+    {
+      "method": "timeshap",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        0,
+        1,
+        2
+      ],
+      "size": 3,
+      "dLI": 1.0723506776756873,
+      "p": 1.5959747104216956e-09
+    },
+    {
+      "method": "timeshap",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        1,
+        2,
+        3
+      ],
+      "size": 3,
+      "dLI": 1.1007620050119638,
+      "p": 7.771390692418217e-09
+    },
+    {
+      "method": "timeshap",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        0,
+        2,
+        3
+      ],
+      "size": 3,
+      "dLI": 1.2575146420002141,
+      "p": 1.0981227648189706e-09
+    },
+    {
+      "method": "timeshap",
+      "fault": "added_load_2.5kg",
+      "subset": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "size": 4,
+      "dLI": 1.2000514698036397,
+      "p": 3.7591177131145485e-08
+    },
+    {
+      "method": "timeshap",
+      "fault": "added_load_2.5kg",
+      "summary": true,
+      "curve": {
+        "1": 0.8265107158193241,
+        "2": 1.1939516955345908,
+        "3": 1.1435424415626219,
+        "4": 1.2000514698036397
+      },
+      "monotonic": false
+    },
+    {
+      "method": "timeshap",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        0
+      ],
+      "size": 1,
+      "dLI": 1.3164213539746512,
+      "p": 1.4778507600281663e-08
+    },
+    {
+      "method": "timeshap",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        1
+      ],
+      "size": 1,
+      "dLI": 1.3357556682913,
+      "p": 3.271216405331476e-11
+    },
+    {
+      "method": "timeshap",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        2
+      ],
+      "size": 1,
+      "dLI": 1.016472054850372,
+      "p": 3.6161014602930874e-07
+    },
+    {
+      "method": "timeshap",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        3
+      ],
+      "size": 1,
+      "dLI": 1.490727004953621,
+      "p": 4.699194057985045e-13
+    },
+    {
+      "method": "timeshap",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        0,
+        1
+      ],
+      "size": 2,
+      "dLI": 1.1790442050543706,
+      "p": 1.548341389712611e-07
+    },
+    {
+      "method": "timeshap",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        2,
+        3
+      ],
+      "size": 2,
+      "dLI": 0.7074438295480984,
+      "p": 0.000382867445171851
+    },
+    {
+      "method": "timeshap",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        0,
+        2
+      ],
+      "size": 2,
+      "dLI": 1.0333744903279767,
+      "p": 5.710411043077663e-07
+    },
+    {
+      "method": "timeshap",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        0,
+        1,
+        2
+      ],
+      "size": 3,
+      "dLI": 1.0934954856862,
+      "p": 6.931595343264003e-07
+    },
+    {
+      "method": "timeshap",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        1,
+        2,
+        3
+      ],
+      "size": 3,
+      "dLI": 1.2334040343489117,
+      "p": 1.1497312667166812e-08
+    },
+    {
+      "method": "timeshap",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        0,
+        2,
+        3
+      ],
+      "size": 3,
+      "dLI": 0.9167741562927881,
+      "p": 5.816176807133499e-05
+    },
+    {
+      "method": "timeshap",
+      "fault": "drive_wheel_cable",
+      "subset": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "size": 4,
+      "dLI": 1.2092032747874195,
+      "p": 1.93952917919208e-06
+    },
+    {
+      "method": "timeshap",
+      "fault": "drive_wheel_cable",
+      "summary": true,
+      "curve": {
+        "1": 1.2898440205174861,
+        "2": 0.9732875083101485,
+        "3": 1.0812245587759668,
+        "4": 1.2092032747874195
+      },
+      "monotonic": false
+    },
+    {
+      "method": "timeshap",
+      "fault": "thumbtack_fault",
+      "subset": [
+        0
+      ],
+      "size": 1,
+      "dLI": 0.045377996352128976,
+      "p": 0.5392821038888482
+    },
+    {
+      "method": "timeshap",
+      "fault": "thumbtack_fault",
+      "subset": [
+        1
+      ],
+      "size": 1,
+      "dLI": 0.09867460385712076,
+      "p": 0.34923235827252685
+    },
+    {
+      "method": "timeshap",
+      "fault": "thumbtack_fault",
+      "subset": [
+        2
+      ],
+      "size": 1,
+      "dLI": 0.17254203143141153,
+      "p": 0.03215203874414639
+    },
+    {
+      "method": "timeshap",
+      "fault": "thumbtack_fault",
+      "subset": [
+        3
+      ],
+      "size": 1,
+      "dLI": -0.1079797631463496,
+      "p": 0.34142902058458535
+    },
+    {
+      "method": "timeshap",
+      "fault": "thumbtack_fault",
+      "subset": [
+        0,
+        1
+      ],
+      "size": 2,
+      "dLI": 0.11527246866268322,
+      "p": 0.28040310559346354
+    },
+    {
+      "method": "timeshap",
+      "fault": "thumbtack_fault",
+      "subset": [
+        2,
+        3
+      ],
+      "size": 2,
+      "dLI": -0.171667872525601,
+      "p": 0.11541896722062003
+    },
+    {
+      "method": "timeshap",
+      "fault": "thumbtack_fault",
+      "subset": [
+        0,
+        2
+      ],
+      "size": 2,
+      "dLI": 0.19079521170016334,
+      "p": 0.13464795830413584
+    },
+    {
+      "method": "timeshap",
+      "fault": "thumbtack_fault",
+      "subset": [
+        0,
+        1,
+        2
+      ],
+      "size": 3,
+      "dLI": -0.05527798173026955,
+      "p": 0.608065682452181
+    },
+    {
+      "method": "timeshap",
+      "fault": "thumbtack_fault",
+      "subset": [
+        1,
+        2,
+        3
+      ],
+      "size": 3,
+      "dLI": -0.03515362678352622,
+      "p": 0.7081749915411493
+    },
+    {
+      "method": "timeshap",
+      "fault": "thumbtack_fault",
+      "subset": [
+        0,
+        2,
+        3
+      ],
+      "size": 3,
+      "dLI": -0.21815701811547278,
+      "p": 0.08510294007669401
+    },
+    {
+      "method": "timeshap",
+      "fault": "thumbtack_fault",
+      "subset": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "size": 4,
+      "dLI": 0.05725426622250505,
+      "p": 0.6898031913005713
+    },
+    {
+      "method": "timeshap",
+      "fault": "thumbtack_fault",
+      "summary": true,
+      "curve": {
+        "1": 0.052153717123577914,
+        "2": 0.04479993594574851,
+        "3": -0.10286287554308952,
+        "4": 0.05725426622250505
+      },
+      "monotonic": false
+    }
+  ]
+}

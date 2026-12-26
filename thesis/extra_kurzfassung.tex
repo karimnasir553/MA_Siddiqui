@@ -96,6 +96,18 @@ wird. Es handelt sich dabei um Odometrie-Kanäle, die der Roboter aus
 Radencodern berechnet statt misst, weshalb offenbleibt, ob dies ein Mangel der
 Referenz ist.
 
+Da der Klassifikator die Seite nie erhält, lässt sich mit ihr auch prüfen,
+wovon die physikalische Verankerung der Attribution abhängt. Vergrößert man die
+Föderation, so steigt das Signal bei dem Fehler mit der schwächsten gemessenen
+Reaktion von $+0{,}090$ bei einem Roboter auf $+0{,}314$ bei vieren unter
+fenstergruppiertem SHAP, während die Genauigkeit von \SI{97,0}{\percent} auf
+\SI{95,3}{\percent} fällt; beim stärksten Fehler bleibt es über den gesamten
+Bereich unverändert und die Kontrolle bei jeder Größe ohne Befund. Nimmt man
+einen Roboter ganz aus dem Training heraus, kostet das auf diesem Roboter zwölf
+Prozentpunkte Genauigkeit, von $0{,}959$ auf $0{,}839$, und verschiebt das
+Seitensignal in keiner der vier Fehler-Verfahren-Zellen. Die auf dem Risiko
+definierte Teilnahmelücke tritt in der Attribution nicht auf.
+
 Drittens zeigt ein vorbereitender Einzelroboter-Datensatz, dass kumulative
 Sensorkanäle wie Radencoder-Zählerstände als Stellvertreter für die
 verstrichene Zeit wirken und jede Attribution dominieren. Das Ergebnis sind

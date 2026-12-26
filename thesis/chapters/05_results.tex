@@ -1,7 +1,7 @@
 \chapter{Results}
 \label{ch:results}
 
-This chapter reports the findings of the seven experiments set out in
+This chapter reports the findings of the nine experiments set out in
 Section~\ref{sec:exp-protocol}. Section~\ref{sec:results-cmapss} establishes
 that the implementation behaves sensibly on an established benchmark.
 Sections~\ref{sec:results-detection} to~\ref{sec:results-temporal} present the
@@ -1051,6 +1051,174 @@ Finally, the contrast exists only because MoboFleet happened to record both
 sides and to write the side into the session name. The test is free here, but
 it is not available on a dataset whose protocol did not preserve that
 distinction.
+
+\section{What the Side Signal Depends On}
+\label{sec:results-fleet}
+
+Section~\ref{sec:results-lateral} measured the side on one centrally trained
+model. Because the side is a ground truth the classifier never receives, it can
+also be turned on the training arrangement itself and asked what the
+attribution's grounding depends on. Two things are varied here: how many robots
+contributed to the model, and whether the robot being explained contributed at
+all. Accuracy is reported beside every comparison, because an explanation
+difference that merely follows an accuracy difference says nothing about
+explanation.
+
+Only windowed SHAP and \timeshap{} are carried through. Flat \kernelshap{}
+reaches significance on no fault in Table~\ref{tab:lateral} and has no side
+signal to vary.
+
+\subsection{Fleet Size}
+
+Federations of one, two, three and four robots were trained, several robot
+combinations at each size: the four single robots, three pairs, three triples
+and the full fleet. Every federation received the same per-client budget of
+fifty rounds at two local epochs, and all were trained at the same seed. The
+number of explained windows is held at fifteen per side at every size, drawn
+from the pooled held-out windows of the robots in that federation, so a small
+federation is not penalised for having less data to be tested on.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Side signal against fleet size]{$\Delta\mathrm{LI}$ against the
+           number of robots in the federation, averaged over the combinations
+           tested at each size. Accuracy is on the pooled held-out windows of
+           the contributing robots.}
+  \label{tab:fleet}
+  \begin{tabular}{lrrrr}
+    \toprule
+    & 1 robot & 2 robots & 3 robots & 4 robots \\
+    \midrule
+    Accuracy & $0.970$ & $0.970$ & $0.961$ & $0.953$ \\
+    \addlinespace
+    \multicolumn{5}{l}{\emph{Windowed SHAP}} \\
+    Added load        & $+0.090$ & $+0.248$ & $+0.258$ & $+0.314$ \\
+    Drive wheel cable & $+0.529$ & $+0.464$ & $+0.433$ & $+0.504$ \\
+    Thumbtack \emph{(control)} & $-0.022$ & $+0.035$ & $+0.030$ & $+0.006$ \\
+    \addlinespace
+    \multicolumn{5}{l}{\emph{\timeshap{}}} \\
+    Added load        & $+0.827$ & $+1.194$ & $+1.144$ & $+1.200$ \\
+    Drive wheel cable & $+1.290$ & $+0.973$ & $+1.081$ & $+1.209$ \\
+    Thumbtack \emph{(control)} & $+0.052$ & $+0.045$ & $-0.103$ & $+0.057$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+One fault moves. On the added load, windowed SHAP rises at every step and
+\timeshap{} rises sharply from one robot to two and then holds. The drive wheel
+cable is flat across the whole range, and the thumbtack stays at zero at every
+size. Taken individually, two of the four lone robots do not reach significance
+on the added load at all, at $p = 0.89$ and $p = 0.16$, while every federation
+of two or more does, most below $p = 10^{-5}$.
+
+Accuracy moves the other way, from $0.970$ at one robot to $0.953$ at four, so
+the gain in grounding is not a by-product of a better classifier. It is the
+reverse: the single robots are the more accurate ones on their own windows.
+
+The single-robot end was checked separately with three seeds per robot, twelve
+models in all, against the four-robot federation. A one-sample test of the
+twelve isolated values gives $p = 0.001$ for windowed SHAP and $p = 0.0004$ for
+\timeshap{} on the added load, and no difference on the cable, at $p = 0.75$
+and $p = 0.46$. Across those twelve models the isolated accuracy averages
+$0.974$ against $0.953$ for the federation.
+
+The pattern is the same one the rest of the chapter shows. The fault with the
+weakest measured response is the one whose explanation is sensitive to the
+training arrangement; the fault with the strongest response is found by a
+single robot and gains nothing from the fleet.
+
+\subsection{Participating and Non-Participating Robots}
+
+A model is normally explained on hardware it was trained on, which is not the
+deployment case: a fleet in service gains a robot the model never saw.
+\citet{yuan2022generalization} name the difference in expected risk between
+participating and non-participating clients the \emph{participation gap}, and
+it is measured throughout the federated generalization literature on accuracy.
+The side provides a ground truth with which to ask the same question of the
+attribution.
+
+Four leave-one-robot-out federations were trained on three clients each and
+then explained twice with the same model, the same measure and matched window
+counts: once on held-out windows of the three contributing robots, once on
+held-out windows of the robot that did not contribute.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Participation gap in accuracy and in attribution]{Leave-one-robot-out,
+           averaged over the four held-out robots. Accuracy falls on the
+           non-participating robot; $\Delta\mathrm{LI}$ does not. The
+           $p$-values are paired across the four federations.}
+  \label{tab:participation}
+  \begin{tabular}{llrrr}
+    \toprule
+    & & Participating & Non-participating & Paired $p$ \\
+    \midrule
+    \multicolumn{2}{l}{Accuracy} & $0.959$ & $0.839$ & \\
+    \addlinespace
+    Windowed SHAP & Added load & $\mathbf{+0.206}$ & $\mathbf{+0.212}$
+      & $0.59$ \\
+                  & Cable      & $\mathbf{+0.405}$ & $\mathbf{+0.419}$
+      & $0.55$ \\
+                  & Thumbtack \emph{(control)} & $+0.017$ & $-0.024$
+      & $0.15$ \\
+    \addlinespace
+    \timeshap{}   & Added load & $\mathbf{+1.035}$ & $\mathbf{+0.880}$
+      & $0.23$ \\
+                  & Cable      & $\mathbf{+1.134}$ & $\mathbf{+1.123}$
+      & $0.92$ \\
+                  & Thumbtack \emph{(control)} & $-0.053$ & $+0.040$
+      & $0.16$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The accuracy participation gap is large. It averages twelve points, from
+$0.959$ to $0.839$, and on the worst robot it runs from $0.954$ to $0.737$. The
+four robots are therefore not interchangeable, and the held-out machine is
+genuinely unfamiliar to the model.
+
+The attribution shows no such gap. None of the four fault-and-method cells
+differs between the two populations, two of them move slightly upward, and all
+sixteen individual cells on the two real faults stay significant in the
+expected direction, including every one computed on a robot the federation
+never saw. The control remains null on both populations.
+
+What the model points at is therefore a property of the fault, while how well
+it decides is in part a property of the machine it was trained on. In fleet
+terms, a robot joining a deployed federation can be explained before it can be
+classified. Bold entries in Table~\ref{tab:participation} mark significance at
+$p < 0.05$ within the group, not between the two populations.
+
+\subsection{Limitations}
+
+Four, and the first is the binding one.
+
+The fleet has four robots. The paired tests in
+Table~\ref{tab:participation} are over four values, so an absent difference
+there is weak evidence of no gap rather than evidence of none, and the curve in
+Table~\ref{tab:fleet} averages three combinations at the middle sizes. Neither
+supports a confidence interval worth printing.
+
+The largest single movement in Table~\ref{tab:participation} is \timeshap{} on
+the added load, down fifteen per cent and driven mostly by one held-out robot,
+where the index falls from $+1.289$ to $+0.841$. It does not reach significance
+at this sample size and it is not nothing.
+
+$\Delta\mathrm{LI}$ depends on the round at which training is stopped. Measured
+every five rounds along a fifty-round federation, windowed SHAP on the added
+load ranges from $+0.144$ to $+0.304$ while accuracy climbs monotonically from
+$0.757$ to $0.953$, so the stopping round moves this measure by an amount
+comparable to the fleet-size effect in Table~\ref{tab:fleet}. The comparisons
+in this section all stop at fifty rounds, which removes the variation but does
+not make the measure independent of the choice. No work in this area reports
+the round at which explanations were computed.
+
+Finally, the held-out robot is not an unrelated machine. All four are the same
+product, recorded in the same sessions under the same protocol, so the
+participation gap measured here is the mildest form of the question. A fleet of
+mixed hardware or mixed duty cycles would test it properly.
 
 \section{Agreement Between Methods}
 \label{sec:results-agreement}

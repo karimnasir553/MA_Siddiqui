@@ -51,6 +51,16 @@ Over eight estimation runs covering both training regimes that count never
 varied once. Explaining the federated model took twenty-six channel means across
 the network and no raw sensor window at any point.
 
+Because the classifier never receives the side, it also serves to test what the
+attribution's grounding depends on. Enlarging the federation raises the signal
+on the fault with the weakest measured response, from $+0.090$ at one robot to
+$+0.314$ at four under windowed SHAP, while accuracy falls from
+\SI{97.0}{\percent} to \SI{95.3}{\percent}; the strongest fault is flat across
+that range and the control null at every size. Holding one robot out of
+training altogether costs twelve points of accuracy on it, from $0.959$ to
+$0.839$, and moves the side signal in none of four fault-and-method cells. The
+participation gap, defined on risk, does not appear in the attribution.
+
 Three further results. Top-$k$ localization accuracy turns out to be weak when
 the ground-truth fault domains are broad: a method that keeps naming one
 commonly implicated sensor scores perfectly and explains nothing. The same

@@ -387,7 +387,7 @@ model.
 \section{Experimental Protocol}
 \label{sec:exp-protocol}
 
-Every result in Chapter~\ref{ch:results} comes from one of the seven
+Every result in Chapter~\ref{ch:results} comes from one of the nine
 experiments in Table~\ref{tab:protocol}. They share a fixed spine: one
 classifier architecture, one train/test split, and one set of thirty explained
 windows drawn once with \texttt{numpy} generator seed $0$, six per class. Where
@@ -398,13 +398,14 @@ and~\ref{sec:method-model}.
 Holding the explained windows fixed across experiments matters more than it
 might appear. Attribution is computed per window and then averaged, so
 comparing two methods on different windows would confound the method with the
-sample. The same thirty windows are explained in E1 to E5, and E6 necessarily
-uses its own, since it conditions on a property of the window.
+sample. The same thirty windows are explained in E1 to E5. E6, E8 and E9 necessarily
+use their own, since each conditions on a property of the window or of the
+robot that recorded it.
 
 \begin{table}[htbp]
   \centering
   \small
-  \caption[The seven experiments]{Every experiment reported in this thesis.
+  \caption[The nine experiments]{Every experiment reported in this thesis.
            ``Windows'' is the number of explained windows per configuration.
            ``Repeats'' is the number of estimator seeds; a dash means a single
            run, which is stated wherever such a result is quoted.}
@@ -420,6 +421,8 @@ uses its own, since it conditions on a property of the window.
     E5 & Ablation           & central  & blocks, budget, baseline   & 30 & --- \\
     E6 & Lateralization     & central  & fault side (left/right)    & 120 & --- \\
     E7 & Preprocessing      & pilot    & channel selection          & 30 & --- \\
+    E8 & Fleet size         & FedAvg   & robots in the federation   & 90 & 3 \\
+    E9 & Participation      & FedAvg   & robot held out of training & 180 & --- \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -472,11 +475,30 @@ This is a negative result retained because the failure it exhibits is invisible
 to ordinary training diagnostics. Reported in
 Section~\ref{sec:results-leakage}.
 
+\paragraph{E8, fleet size.} Federations of one, two, three and four robots are
+trained, with several robot combinations at each size, every one receiving the
+same per-client budget of fifty rounds at two local epochs. The lateralization
+test of E6 is then run on each, with the explained window count held equal at
+every size so that a small federation is not penalised for having less data to
+be tested on. The single-robot end is repeated over three training seeds per
+robot, twelve models in all, because with one seed a difference between robots
+cannot be told from a difference between initialisations. Reported in
+Section~\ref{sec:results-fleet}.
+
+\paragraph{E9, participation.} Four federations are trained on three robots
+each, leaving one out, and the lateralization test is run twice on each with
+the same model and matched window counts: once on held-out windows of the three
+contributing robots, once on held-out windows of the robot that did not
+contribute. This asks whether the participation gap of
+\citet{yuan2022generalization}, defined on risk, also appears in the
+attribution. Reported in Section~\ref{sec:results-fleet}.
+
 \subsection{What Is Not Varied}
 
 Three things are held fixed throughout and therefore bound every conclusion.
 The classifier derives from a single training run with one seed, so no interval
-covers the training process itself. The declared domains are taken as given and
+covers the training process itself, except at the single-robot end of E8, where
+three seeds per robot are reported. The declared domains are taken as given and
 are not tuned. And the explained windows are drawn once rather than
 bootstrapped, so the dispersion reported in E3 and E4 is estimator variance,
 not sampling variance over windows. Section~\ref{sec:conclusion-limitations}
