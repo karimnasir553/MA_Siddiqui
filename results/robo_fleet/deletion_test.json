@@ -1,0 +1,230 @@
+{
+  "1": {
+    "n": 335,
+    "p_before": 0.949176549911499,
+    "random": {
+      "1": 0.0784463347234123,
+      "3": 0.18015273252720362,
+      "5": 0.2457407088036416
+    },
+    "Flat KernelSHAP": {
+      "1": 0.762963593006134,
+      "3": 0.7839427590370178,
+      "5": 0.640091598033905,
+      "top": [
+        "wheel_status_pwm_right",
+        "wheel_vels_velocity_right",
+        "wheel_status_pwm_left",
+        "wheel_vels_velocity_left",
+        "odom_odo_angtw_z"
+      ]
+    },
+    "Windowed SHAP": {
+      "1": 0.5923510193824768,
+      "3": 0.8332472443580627,
+      "5": 0.5684957504272461,
+      "top": [
+        "wheel_status_pwm_left",
+        "wheel_status_pwm_right",
+        "wheel_vels_velocity_left",
+        "wheel_vels_velocity_right",
+        "wheel_status_current_ma_right"
+      ]
+    },
+    "TimeSHAP": {
+      "1": 0.762963593006134,
+      "3": 0.7839427590370178,
+      "5": 0.6165671348571777,
+      "top": [
+        "wheel_status_pwm_right",
+        "wheel_vels_velocity_right",
+        "wheel_status_pwm_left",
+        "imu_imu_angvel_z",
+        "odom_odo_lintw_x"
+      ]
+    },
+    "Perturbation": {
+      "1": 0.05576986074447632,
+      "3": 0.3966095447540283,
+      "5": 0.409058153629303,
+      "top": [
+        "wheel_vels_velocity_right",
+        "odom_odo_lintw_x",
+        "wheel_vels_velocity_left",
+        "imu_imu_acc_z",
+        "odom_odo_orient_w"
+      ]
+    }
+  },
+  "2": {
+    "n": 348,
+    "p_before": 0.967999279499054,
+    "random": {
+      "1": 0.02267120675287515,
+      "3": 0.0658260424348191,
+      "5": 0.11215967527226894
+    },
+    "Flat KernelSHAP": {
+      "1": 0.05853546783328056,
+      "3": 0.003560644807294011,
+      "5": 0.032336216419935226,
+      "top": [
+        "wheel_status_pwm_right",
+        "wheel_vels_velocity_right",
+        "odom_odo_angtw_z",
+        "imu_imu_orient_x",
+        "odom_odo_orient_x"
+      ]
+    },
+    "Windowed SHAP": {
+      "1": 0.16891750693321228,
+      "3": 0.23317451775074005,
+      "5": 0.247044637799263,
+      "top": [
+        "wheel_status_current_ma_left",
+        "wheel_status_current_ma_right",
+        "imu_imu_orient_x",
+        "wheel_status_pwm_right",
+        "imu_imu_orient_z"
+      ]
+    },
+    "TimeSHAP": {
+      "1": 0.21030978858470917,
+      "3": 0.3627532124519348,
+      "5": 0.5825029015541077,
+      "top": [
+        "wheel_status_current_ma_right",
+        "odom_odo_orient_x",
+        "imu_imu_orient_y",
+        "wheel_status_current_ma_left",
+        "odom_odo_angtw_y"
+      ]
+    },
+    "Perturbation": {
+      "1": 0.007263293024152517,
+      "3": 0.3020041584968567,
+      "5": 0.5571908354759216,
+      "top": [
+        "odom_odo_orient_x",
+        "wheel_status_current_ma_left",
+        "imu_imu_orient_y",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_right"
+      ]
+    }
+  },
+  "3": {
+    "n": 344,
+    "p_before": 0.9549723863601685,
+    "random": {
+      "1": 0.04783982061082497,
+      "3": 0.1942563429538859,
+      "5": 0.2906754460715456
+    },
+    "Flat KernelSHAP": {
+      "1": 0.27372053265571594,
+      "3": 0.2184603065252304,
+      "5": 0.24956321716308594,
+      "top": [
+        "wheel_status_pwm_right",
+        "wheel_vels_velocity_right",
+        "odom_odo_angtw_z",
+        "odom_odo_orient_w",
+        "imu_imu_orient_y"
+      ]
+    },
+    "Windowed SHAP": {
+      "1": 0.3529968857765198,
+      "3": 0.581110417842865,
+      "5": 0.8366037607192993,
+      "top": [
+        "wheel_status_current_ma_left",
+        "wheel_status_current_ma_right",
+        "imu_imu_acc_y",
+        "odom_odo_orient_y",
+        "wheel_status_pwm_right"
+      ]
+    },
+    "TimeSHAP": {
+      "1": 0.3529968857765198,
+      "3": 0.7888492941856384,
+      "5": 0.8454526662826538,
+      "top": [
+        "wheel_status_current_ma_left",
+        "wheel_status_current_ma_right",
+        "wheel_status_pwm_right",
+        "wheel_status_pwm_left",
+        "odom_odo_orient_w"
+      ]
+    },
+    "Perturbation": {
+      "1": 0.27372053265571594,
+      "3": 0.4880848824977875,
+      "5": 0.776549756526947,
+      "top": [
+        "wheel_status_pwm_right",
+        "imu_imu_angvel_x",
+        "odom_odo_angtw_x",
+        "wheel_status_pwm_left",
+        "wheel_status_current_ma_right"
+      ]
+    }
+  },
+  "4": {
+    "n": 314,
+    "p_before": 0.975216805934906,
+    "random": {
+      "1": 0.08501747744900058,
+      "3": 0.21655006317188963,
+      "5": 0.27793225184406767
+    },
+    "Flat KernelSHAP": {
+      "1": 0.6800597310066223,
+      "3": 0.7362401485443115,
+      "5": 0.7194679379463196,
+      "top": [
+        "wheel_status_pwm_right",
+        "wheel_vels_velocity_right",
+        "wheel_status_pwm_left",
+        "odom_odo_angtw_z",
+        "odom_odo_orient_x"
+      ]
+    },
+    "Windowed SHAP": {
+      "1": 0.6800597310066223,
+      "3": 0.8632469177246094,
+      "5": 0.8366180062294006,
+      "top": [
+        "wheel_status_pwm_right",
+        "imu_imu_angvel_x",
+        "odom_odo_angtw_x",
+        "odom_odo_orient_z",
+        "wheel_vels_velocity_right"
+      ]
+    },
+    "TimeSHAP": {
+      "1": 0.6800597310066223,
+      "3": 0.9466263055801392,
+      "5": 0.9439538717269897,
+      "top": [
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_left",
+        "wheel_status_current_ma_right",
+        "wheel_vels_velocity_left",
+        "wheel_status_pwm_left"
+      ]
+    },
+    "Perturbation": {
+      "1": 0.06125296279788017,
+      "3": 0.8790476322174072,
+      "5": 0.8769918084144592,
+      "top": [
+        "imu_imu_angvel_x",
+        "wheel_status_pwm_right",
+        "wheel_status_current_ma_left",
+        "wheel_status_pwm_left",
+        "odom_odo_angtw_x"
+      ]
+    }
+  }
+}

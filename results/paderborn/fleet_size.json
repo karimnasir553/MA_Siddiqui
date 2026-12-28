@@ -1,0 +1,250 @@
+{
+  "n_ex": 50,
+  "rounds": 50,
+  "seed": 42,
+  "client_codes": {
+    "0": [
+      "K001",
+      "KA04",
+      "KI04"
+    ],
+    "1": [
+      "K002",
+      "KA15",
+      "KI14"
+    ],
+    "2": [
+      "K003",
+      "KA16",
+      "KI16"
+    ],
+    "3": [
+      "K004",
+      "KA22",
+      "KI17"
+    ]
+  },
+  "results": [
+    {
+      "subset": [
+        0
+      ],
+      "size": 1,
+      "tag": "0",
+      "n_train": 9062,
+      "n_test": 1978,
+      "accuracy": 1.0,
+      "rho_fault": 0.40566280566280566,
+      "rho_null": 0.6411840411840413,
+      "D": 0.2355212355212356,
+      "rho_fault_ch": 0.8857142857142858,
+      "rho_null_ch": 0.48571428571428577,
+      "D_ch": -0.4,
+      "leader_outer": "vibration_1",
+      "leader_inner": "vibration_1",
+      "seconds": 1066.3096883296967
+    },
+    {
+      "subset": [
+        1
+      ],
+      "size": 1,
+      "tag": "1",
+      "n_train": 8418,
+      "n_test": 2392,
+      "accuracy": 1.0,
+      "rho_fault": 0.5464607464607465,
+      "rho_null": 0.9163449163449164,
+      "D": 0.36988416988416994,
+      "rho_fault_ch": 0.2571428571428572,
+      "rho_null_ch": 1.0,
+      "D_ch": 0.7428571428571429,
+      "leader_outer": "torque",
+      "leader_inner": "vibration_1",
+      "seconds": 956.7764875888824
+    },
+    {
+      "subset": [
+        2
+      ],
+      "size": 1,
+      "tag": "2",
+      "n_train": 8648,
+      "n_test": 2392,
+      "accuracy": 1.0,
+      "rho_fault": 0.6674388674388675,
+      "rho_null": 0.5701415701415702,
+      "D": -0.0972972972972973,
+      "rho_fault_ch": 0.48571428571428577,
+      "rho_null_ch": 0.6,
+      "D_ch": 0.11428571428571421,
+      "leader_outer": "vibration_1",
+      "leader_inner": "vibration_1",
+      "seconds": 772.4354059696198
+    },
+    {
+      "subset": [
+        3
+      ],
+      "size": 1,
+      "tag": "3",
+      "n_train": 9016,
+      "n_test": 2024,
+      "accuracy": 1.0,
+      "rho_fault": 0.6375804375804377,
+      "rho_null": 0.8692406692406692,
+      "D": 0.23166023166023153,
+      "rho_fault_ch": 0.7142857142857143,
+      "rho_null_ch": 1.0,
+      "D_ch": 0.2857142857142857,
+      "leader_outer": "vibration_1",
+      "leader_inner": "vibration_1",
+      "seconds": 791.2541007995605
+    },
+    {
+      "subset": [
+        0,
+        1
+      ],
+      "size": 2,
+      "tag": "01",
+      "n_train": 17480,
+      "n_test": 4370,
+      "accuracy": 0.9048054919908467,
+      "rho_fault": 0.37940797940797943,
+      "rho_null": 0.8810810810810812,
+      "D": 0.5016731016731018,
+      "rho_fault_ch": 0.7142857142857143,
+      "rho_null_ch": 1.0,
+      "D_ch": 0.2857142857142857,
+      "leader_outer": "force",
+      "leader_inner": "torque",
+      "seconds": 40256.57516860962
+    },
+    {
+      "subset": [
+        2,
+        3
+      ],
+      "size": 2,
+      "tag": "23",
+      "n_train": 17664,
+      "n_test": 4416,
+      "accuracy": 1.0,
+      "rho_fault": 0.4815958815958816,
+      "rho_null": 0.8460746460746461,
+      "D": 0.3644787644787645,
+      "rho_fault_ch": 0.8285714285714287,
+      "rho_null_ch": 1.0,
+      "D_ch": 0.17142857142857126,
+      "leader_outer": "vibration_1",
+      "leader_inner": "vibration_1",
+      "seconds": 1329.1139087677002
+    },
+    {
+      "subset": [
+        0,
+        2
+      ],
+      "size": 2,
+      "tag": "02",
+      "n_train": 17710,
+      "n_test": 4370,
+      "accuracy": 0.9995423340961098,
+      "rho_fault": 0.6875160875160876,
+      "rho_null": 0.3709137709137709,
+      "D": -0.3166023166023167,
+      "rho_fault_ch": 0.7714285714285715,
+      "rho_null_ch": 0.7142857142857143,
+      "D_ch": -0.05714285714285716,
+      "leader_outer": "vibration_1",
+      "leader_inner": "vibration_1",
+      "seconds": 1517.1870453357697
+    },
+    {
+      "subset": [
+        0,
+        1,
+        2
+      ],
+      "size": 3,
+      "tag": "012",
+      "n_train": 26128,
+      "n_test": 6762,
+      "accuracy": 0.8228334812185744,
+      "rho_fault": 0.5150579150579151,
+      "rho_null": 0.621106821106821,
+      "D": 0.10604890604890593,
+      "rho_fault_ch": 0.7142857142857143,
+      "rho_null_ch": 0.5428571428571429,
+      "D_ch": -0.17142857142857137,
+      "leader_outer": "vibration_1",
+      "leader_inner": "vibration_1",
+      "seconds": 2115.618630170822
+    },
+    {
+      "subset": [
+        1,
+        2,
+        3
+      ],
+      "size": 3,
+      "tag": "123",
+      "n_train": 26082,
+      "n_test": 6808,
+      "accuracy": 0.8133078730904818,
+      "rho_fault": 0.8234234234234235,
+      "rho_null": 0.7711711711711712,
+      "D": -0.052252252252252274,
+      "rho_fault_ch": 0.7714285714285715,
+      "rho_null_ch": 0.942857142857143,
+      "D_ch": 0.17142857142857149,
+      "leader_outer": "vibration_1",
+      "leader_inner": "speed",
+      "seconds": 2170.9029819965363
+    },
+    {
+      "subset": [
+        0,
+        2,
+        3
+      ],
+      "size": 3,
+      "tag": "023",
+      "n_train": 26726,
+      "n_test": 6394,
+      "accuracy": 0.9695026587425711,
+      "rho_fault": 0.7294723294723297,
+      "rho_null": 0.5987129987129988,
+      "D": -0.13075933075933088,
+      "rho_fault_ch": 0.8857142857142858,
+      "rho_null_ch": 0.8285714285714287,
+      "D_ch": -0.05714285714285705,
+      "leader_outer": "vibration_1",
+      "leader_inner": "vibration_1",
+      "seconds": 2351.235204219818
+    },
+    {
+      "subset": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "size": 4,
+      "tag": "0123",
+      "n_train": 35144,
+      "n_test": 8786,
+      "accuracy": 0.8402003186888232,
+      "rho_fault": 0.7842985842985843,
+      "rho_null": 0.5060489060489061,
+      "D": -0.2782496782496783,
+      "rho_fault_ch": 0.7714285714285715,
+      "rho_null_ch": 0.8857142857142858,
+      "D_ch": 0.11428571428571432,
+      "leader_outer": "vibration_1",
+      "leader_inner": "vibration_1",
+      "seconds": 3149.6747720241547
+    }
+  ]
+}

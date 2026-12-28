@@ -1,0 +1,92 @@
+{
+  "accuracy": 0.9766022380467956,
+  "turning_set": [
+    "wheel_vels_velocity_left",
+    "wheel_vels_velocity_right",
+    "imu_imu_angvel_z",
+    "odom_odo_angtw_z",
+    "odom_odo_orient_z",
+    "odom_odo_orient_w",
+    "imu_imu_orient_z",
+    "imu_imu_orient_w"
+  ],
+  "measured_top8": [
+    "imu_imu_angvel_z",
+    "odom_odo_angtw_z",
+    "odom_odo_lintw_y",
+    "wheel_vels_velocity_left",
+    "wheel_status_pwm_left",
+    "imu_imu_orient_z",
+    "odom_odo_lintw_x",
+    "odom_odo_angtw_y"
+  ],
+  "random_baseline": 0.3076923076923077,
+  "methods": {
+    "Windowed SHAP": {
+      "top5": [
+        "imu_imu_acc_z",
+        "imu_imu_orient_w",
+        "imu_imu_angvel_z",
+        "imu_imu_acc_x",
+        "wheel_status_current_ma_left"
+      ],
+      "P_turning": [
+        0.0,
+        0.6666666666666666,
+        0.4
+      ],
+      "P_measured": [
+        0.0,
+        0.3333333333333333,
+        0.2
+      ],
+      "deletion_top5": 0.36077444441616535,
+      "deletion_random5": 0.06481056382064707,
+      "seconds": 50.92915201187134
+    },
+    "TimeSHAP": {
+      "top5": [
+        "imu_imu_orient_w",
+        "odom_odo_orient_w",
+        "odom_odo_lintw_z",
+        "imu_imu_acc_z",
+        "imu_imu_acc_x"
+      ],
+      "P_turning": [
+        1.0,
+        0.6666666666666666,
+        0.4
+      ],
+      "P_measured": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "deletion_top5": 0.39227212918922305,
+      "deletion_random5": 0.07477346190964454,
+      "seconds": 48.20344924926758
+    },
+    "Perturbation": {
+      "top5": [
+        "imu_imu_orient_w",
+        "imu_imu_acc_z",
+        "imu_imu_angvel_y",
+        "odom_odo_angtw_x",
+        "odom_odo_orient_x"
+      ],
+      "P_turning": [
+        1.0,
+        0.3333333333333333,
+        0.2
+      ],
+      "P_measured": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "deletion_top5": 0.30974056757986546,
+      "deletion_random5": 0.08666749440022613,
+      "seconds": 35.829901933670044
+    }
+  }
+}
