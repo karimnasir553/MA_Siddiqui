@@ -1,0 +1,514 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Does SHAP Point at the Right Wheel?\\
+       Testing Explanations of Robot Fault Classifiers}
+
+% TODO: confirm the author list and order with Yongxu Ren before submission.
+% Emails left out on purpose; add the ones the authors want printed.
+\author{\IEEEauthorblockN{Abdul Karim Nasir Siddiqui, Yongxu Ren, Philipp Beckerle}
+\IEEEauthorblockA{Chair of Autonomous Systems and Mechatronics\\
+Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg (FAU), Erlangen, Germany}}
+
+\maketitle
+
+\begin{abstract}
+Attribution methods such as SHAP are often used to say which sensor a fault
+classifier relied on, but in fault diagnosis these explanations are rarely
+checked against anything the model was not trained on. We use a property of the
+MoboFleet dataset to do that check. Three of its fault types were recorded on
+the left and on the right side of a differential-drive robot, but the class
+label carries no side. The side is therefore a ground truth that an
+explanation can find only by reading the model. On an LSTM classifier (97.4\%
+accuracy, five classes, four robots) we compare windowed SHAP, TimeSHAP and a
+perturbation method using a lateralization index and a control fault whose
+side signal is about a hundred times weaker in the raw sensors. All three
+methods recover the side of the added load and the drive wheel cable
+($p<0.001$) and stay null on the control. Flat KernelSHAP over all 1,560 inputs
+does not, and an ablation shows the cause is the coalition budget, not the
+loss of temporal structure. We then use the same test on federated training.
+More robots in the federation strengthen the side signal on the weaker fault
+(windowed SHAP $\Delta$LI $+0.090$ to $+0.314$) while accuracy falls (0.970 to
+0.953). On a robot the federation never saw, accuracy drops by twelve points
+but the side signal does not change. A deletion test agrees with the side
+test: blanking TimeSHAP's five top-ranked sensors lowers the model's confidence
+by 0.75 on average, against 0.23 for five random sensors. On a bearing dataset
+the fleet-size effect did not repeat, so we report it as specific to this
+fleet.
+\end{abstract}
+
+\begin{IEEEkeywords}
+explainable AI, SHAP, fault diagnosis, mobile robots, time series,
+federated learning, evaluation
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+A fault classifier on a robot fleet is useful when it says what is wrong. It is
+more useful when it also says where. Post-hoc attribution methods, SHAP
+\cite{lundberg2017unified} first among them, are the usual way to get the
+second answer from a model trained only for the first: they assign each input
+a share of the prediction, and the sensors with the largest shares are read as
+the location of the fault \cite{theissler2022explainable}.
+
+The weak point is checking. An attribution is a claim about the model, and in
+most fault-diagnosis work it is judged by whether it looks physically sensible.
+That test is circular when the same engineering intuition is used to design the
+fault, choose the sensors and judge the explanation. A stronger test needs a
+quantity the explanation should recover that the classifier was never told.
+
+MoboFleet \cite{ren2026fedrlmem} contains one by accident. Three of its five
+classes, an added load, a damaged drive wheel cable and a thumbtack in the
+tread, were recorded with the fault on the left wheel in some sessions and on
+the right wheel in others. The class label is the same for both. The side
+survives only in the recording folder names. A classifier trained on these
+labels has no reason to represent the side, and an attribution that recovers
+it must have read it from the sensor channels the model actually used.
+
+We make three contributions.
+\begin{itemize}
+\item A side-recovery test for time-series attributions on a differential-drive
+robot: a lateralization index, a difference that cancels fixed hardware bias,
+and a control fault checked against the raw sensors (Section~\ref{sec:metrics}).
+\item A comparison of four attribution methods under this test and under
+precision against declared fault domains and a deletion test, with an
+ablation that locates why flat KernelSHAP fails (Section~\ref{sec:results}).
+\item The first use, to our knowledge, of such a ground truth to study how the
+training arrangement of a federated fleet changes what the explanation finds:
+fleet size, and participating against non-participating robots
+(Section~\ref{sec:fed}).
+\end{itemize}
+
+\section{Related Work}
+
+\emph{Time-series attribution.} KernelSHAP treats each of the $T\times F$
+inputs of a window as a player \cite{lundberg2017unified}. TimeSHAP
+\cite{bento2021timeshap} prunes old events and attributes over events and
+features of a recurrent model. WinIT \cite{leung2023temporal} measures the
+change in prediction when windows of past inputs are masked. Two recent methods
+group inputs before computing Shapley values. ShaTS \cite{delapena2025shats}
+fixes groups a priori (time instants, sensors, or plant processes) and, on the
+SWaT water plant, ranks the attacked sensor or process first more often than
+SHAP with post-hoc grouping. GroupSegment-SHAP \cite{kim2026gsshap} learns the
+groups from the data by clustering channels and segmenting time, and evaluates
+with deletion curves and synthetic ground truth. Windowed SHAP in this paper is
+the simplest member of this family: fixed time blocks crossed with channels.
+We do not propose a new grouping. We ask how well these methods find a
+property the model was not trained on.
+
+\emph{Evaluating explanations in fault diagnosis.} Reviews of XAI for
+time series and for maintenance note that explanations are mostly judged
+qualitatively \cite{theissler2022explainable}. Where a ground truth is used, it
+is usually the injected fault location, which is also what the label encodes.
+The side label here is finer than the class label and absent from it.
+
+\emph{Federated explanations.} Work on SHAP under federated learning
+\cite{ducange2026fedshap,bonsignori2026iflash,gholizade2026fedxai} addresses
+how to compute or aggregate attributions without sharing data. The
+participation gap \cite{yuan2022generalization} measures how risk differs on
+clients that did not train the model. We measure the same gap on the
+attribution.
+% TODO: Oki, Ogawa, Ota, Dong, IEEE Netw. Lett. 2024 (doi 10.1109/LNET.2024.3465516)
+% may compare isolated and federated explanations. Read it and cite or
+% narrow the novelty claim in the third contribution.
+
+\section{Data and Model}
+
+\emph{MoboFleet.} Four iRobot Create~3 robots drove the same routes at 10\,Hz
+\cite{ren2026fedrlmem}. Each window is 6\,s (60 steps) of 26 channels: left and
+right wheel velocity, ten odometry channels, ten IMU channels, and left and
+right motor current and PWM. There are 9,828 windows in five classes: normal
+(3,124), caster wheel jam (1,674), added 2.5\,kg load (1,742), drive wheel
+cable (1,719) and thumbtack (1,569). The caster is mounted centrally and has no
+side. For the other three, we recover the side of every window from the
+recording folder (for the cable, 844 left and 875 right). We use a stratified
+80/20 split at seed 42, giving 1,966 test windows.
+
+\emph{Classifier.} A two-layer LSTM \cite{hochreiter1997lstm} with 128 hidden
+units and dropout 0.3 feeds its last hidden state to a linear layer with five
+outputs. Trained centrally it reaches 97.4\% test accuracy and macro AUROC
+0.999. Trained with FedAvg \cite{mcmahan2017fedavg} over the four robots (50
+rounds, 2 local epochs, learning rate $10^{-3}$, batch 128) it reaches 95.3\%.
+
+\section{Attribution Methods}
+
+All methods explain the logit of the predicted class.
+
+\emph{Flat KernelSHAP} uses the 1,560 inputs as players, 60 coalition
+samples and a background of 40 training windows. \emph{Windowed SHAP}
+splits the window into six 1\,s blocks and uses each block-channel pair as one
+player, 156 in total; a player is removed by replacing it with the training
+mean of its channel. We use 512 coalition samples and no $\ell_1$ penalty.
+\emph{TimeSHAP} follows \cite{bento2021timeshap}.
+The \emph{perturbation} method follows WinIT \cite{leung2023temporal}. Each
+method yields a $60\times26$ map, which we reduce to a per-channel score
+$s_c=\sum_t|\phi_{t,c}|$.
+
+\section{Metrics}
+\label{sec:metrics}
+
+\emph{Precision against declared domains.} For each fault the dataset authors
+list the channels the fault should affect, chosen from the mechanics and not
+from data. The lists hold 7 to 10 of the 26 channels. Precision@$k$ is the
+share of the $k$ top-ranked channels that are in the list. Its chance level is
+the hypergeometric mean $|D|/26$, between 0.27 and 0.38 per fault and 0.31 on
+average. Every list contains all four motor current and PWM channels, so this
+metric cannot tell left from right.
+
+\emph{Lateralization index.} Over the three left/right channel pairs
+(velocity, current, PWM),
+\begin{equation}
+\mathrm{LI}=\frac{\sum_{p}\left(s_{p,\mathrm{R}}-s_{p,\mathrm{L}}\right)}
+{\sum_{p}\left(s_{p,\mathrm{R}}+s_{p,\mathrm{L}}\right)}\in[-1,1].
+\end{equation}
+A robot can lean to one side for reasons unrelated to the fault, so we report
+\begin{equation}
+\Delta\mathrm{LI}=\overline{\mathrm{LI}}_{\text{right-faulted}}
+-\overline{\mathrm{LI}}_{\text{left-faulted}},
+\end{equation}
+in which a fixed bias cancels. We use 20 windows per side and fault and a Welch
+$t$-test.
+
+\emph{Control.} The thumbtack is on a wheel, but it acts once per revolution
+and barely changes the motor load. In the raw held-out windows, right-minus-left
+mean motor current (standardised units) is $-1.104$ with the load on the left
+and $+1.320$ with it on the right, and $-1.027$ and $+1.027$ for the cable, but
+only $-0.005$ and $+0.021$ for the thumbtack. An attribution that finds a
+thumbtack side would be finding something the sensors do not hold, so the
+thumbtack is expected to be null.
+
+\emph{Route.} Every fault was recorded on two routes that the robot drives in
+opposite turning directions, so the route itself carries a left/right wheel
+speed difference. Both fault sides were recorded on both routes in similar
+numbers (for example 410/487 and 429/416 windows for the left and right load),
+and the raw current asymmetry follows the fault side on each route separately,
+so the side test is not confounded by route. For the same reason the route is
+not a usable no-side control: splitting the centrally mounted caster jam by
+route gives a small but significant windowed SHAP $\Delta$LI of $-0.106$
+($p=0.011$), in the direction of the faster wheel.
+
+\emph{Deletion test.} The side test checks the explanation against the data;
+the deletion test checks it against the model. For each fault class we take a
+method's channel ranking, replace the top-$k$ channels with their training
+mean in every test window of that class, and measure the mean drop in the
+predicted probability of the true class. The reference is the same drop for
+$k$ channels drawn at random, averaged over 200 draws. A ranking that names
+the channels the model depends on should beat random by a wide margin.
+
+\section{Results on the Central Model}
+\label{sec:results}
+
+\subsection{Localization against declared domains}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{localization_precision.png}
+\caption{Precision@$k$ against the declared fault domains, per fault. The
+dashed line is the hypergeometric chance level. ``Following WinIT'' is the
+perturbation method.}
+\label{fig:prec}
+\end{figure}
+
+Averaged over the four faults, precision@5 is 0.65 for TimeSHAP, 0.60 for
+windowed SHAP and for the perturbation method, and 0.40 for flat KernelSHAP,
+against 0.31 by chance
+(Fig.~\ref{fig:prec}). Top-1 precision is 1.00 for flat KernelSHAP, windowed
+SHAP and TimeSHAP, and 0.50 for the perturbation method, whose top channel on
+the caster jam and on the added load lies outside the declared list. The three
+methods that keep temporal structure agree with one another more than with flat
+KernelSHAP (Jaccard index of top-10 sets 0.362 to 0.523, against 0.275 to 0.319).
+
+The declared lists are themselves a prior. We therefore also built a measured
+list for each fault, of the same size, from the raw data alone: the channels
+with the largest effect size (Cohen's $d$) between the fault windows and the
+normal windows. It overlaps the declared list by 0.596 on average. Against the
+measured lists, precision@5 is 0.65 for the perturbation method, 0.50 for
+windowed SHAP and TimeSHAP, and 0.25 for flat KernelSHAP, against 0.31 by
+chance. Every method that keeps temporal structure still beats chance, while
+flat KernelSHAP falls below it; which of the three ranks first depends on the
+answer key. Lower scores than against the declared lists are expected: the
+model needs channels that separate the classes, which are not always the ones
+that move most. On the thumbtack, the declared IMU channels carry little
+attribution, and the top channel for every method is the right PWM.
+
+\subsection{Why flat KernelSHAP fails}
+
+In its main configuration (60 coalition samples, 40-window background), flat
+KernelSHAP names the same leading channel for all five classes. Its
+cross-class rank correlation is $0.524\pm0.091$, against $0.202\pm0.077$ for
+windowed SHAP, which finds $2.4\pm0.8$ distinct leaders. Table~\ref{tab:abl}
+separates the three things that differ between the two configurations.
+
+\begin{table}[t]
+\centering
+\caption{Ablation with a mean-window baseline unless stated. $B$: time
+blocks, $M$: players, $n_s$: coalition samples. Distinct: number of different
+leading channels over the five classes. $\rho$: mean cross-class rank
+correlation (lower separates classes better).}
+\label{tab:abl}
+\begin{tabular}{rrrrrr}
+\toprule
+$B$ & $M$ & $n_s$ & $n_s/M$ & Distinct & $\rho$\\
+\midrule
+60 & 1560 & 60   & 0.04 & 1 & $+0.214$\\
+60 & 1560 & 512  & 0.33 & 4 & $-0.029$\\
+60 & 1560 & 2048 & 1.31 & 5 & $-0.036$\\
+\addlinespace
+6  & 156  & 60   & 0.38 & 3 & $+0.091$\\
+6  & 156  & 512  & 3.28 & 4 & $+0.184$\\
+\addlinespace
+\multicolumn{4}{l}{60, 1560, 60, 40-window background} & 1 & $+0.242$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On the flat partition, raising the budget from 60 to 512 samples gives four
+distinct leaders. Swapping the background at 60 samples changes nothing. At a
+fixed budget of 512, coarser grouping does not improve discrimination either:
+$\rho$ rises from $-0.029$ at $B=60$ to $+0.359$ at $B=1$, while precision@5
+against the declared domains rises from 0.45 to 0.75, so the two criteria pull
+in opposite directions. The failure is the ratio of samples to players. At
+$n_s/M=0.04$ the weighted regression has 60 equations for 1,560 unknowns, and
+the minimum-norm solution follows the highest-variance direction, the right
+wheel PWM, whatever the class. Grouping avoids this cheaply: in our setup flat
+KernelSHAP is at least 25 times slower than windowed SHAP. Flattening is what
+makes $M$ large; it is not itself the mechanism.
+
+\subsection{Recovering the side}
+
+\begin{table}[t]
+\centering
+\caption{$\Delta$LI between right- and left-faulted windows (20 per side,
+Welch test). Positive means the attribution moves right when the fault does.}
+\label{tab:lateral}
+\begin{tabular}{lrrr}
+\toprule
+Method & Added load & Cable & Thumbtack (control)\\
+\midrule
+Flat KernelSHAP & $-0.008$ & $+0.043$ & $+0.050$\\
+Windowed SHAP   & $\mathbf{+0.246}$ & $\mathbf{+0.248}$ & $+0.048$\\
+TimeSHAP        & $\mathbf{+1.060}$ & $\mathbf{+0.927}$ & $-0.049$\\
+Perturbation    & $\mathbf{+0.861}$ & $\mathbf{+0.687}$ & $+0.075$\\
+\bottomrule
+\multicolumn{4}{l}{\footnotesize Bold: $p<0.001$. All other cells $p>0.28$.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{side_split_timeshap.png}
+\caption{TimeSHAP channel scores split by fault side. For the added load and
+the cable the leading channel switches with the side; for the thumbtack it is
+the right PWM in both cases.}
+\label{fig:side}
+\end{figure}
+
+Table~\ref{tab:lateral} and Fig.~\ref{fig:side} give the main result. Windowed
+SHAP, TimeSHAP and the perturbation method all recover the side of the added
+load and the cable at $p<0.001$, and none of them finds a side for the
+thumbtack. Flat KernelSHAP finds no side for any fault. The windowed SHAP
+index leans right on every fault (for example $-0.085$ and $+0.161$ on the
+added load), which $\Delta$LI removes. Per window, TimeSHAP gives the correct
+sign on 67 of the 80 lateral-fault windows, windowed SHAP on 64 and flat
+KernelSHAP on 39, which is chance: it points right every time.
+
+The magnitudes are not comparable across methods, because each spreads its
+attribution differently over channels. Rescored by rank alone, windowed SHAP
+and TimeSHAP place a correct-side channel first on both lateral faults and the
+perturbation method on one.
+
+\subsection{Deletion test}
+
+\begin{table}[t]
+\centering
+\caption{Mean drop in the true-class probability when a method's top-$k$
+channels are replaced by their training mean, averaged over the four faults
+(314 to 348 test windows per fault). Before deletion the mean probability is
+0.95 to 0.98.}
+\label{tab:deletion}
+\begin{tabular}{lrrr}
+\toprule
+Channels removed & $k=1$ & $k=3$ & $k=5$\\
+\midrule
+Random (200 draws) & 0.058 & 0.164 & 0.232\\
+Flat KernelSHAP    & 0.444 & 0.436 & 0.410\\
+Windowed SHAP      & 0.449 & 0.628 & 0.622\\
+Perturbation       & 0.100 & 0.516 & 0.655\\
+TimeSHAP           & \textbf{0.502} & \textbf{0.721} & \textbf{0.747}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:deletion} gives the deletion test. Every method beats random on
+average, and TimeSHAP's five top channels lower the model's confidence about
+three times as much as five random ones. The per-fault results follow the side
+test. Flat KernelSHAP's top five are worse than random on the added load
+(0.032 against 0.112) and close to random on the cable (0.250 against 0.291),
+the two faults on which it found no side. TimeSHAP is the strongest method on
+every fault. One caveat: deletion uses the same mean-value replacement that
+windowed SHAP uses internally, which may favour that method.
+
+\subsection{Sensitivity to method settings}
+
+The budget ablation covers flat and windowed SHAP. For the other two methods
+we varied their own settings on the same 20 windows per side: the TimeSHAP
+coalition budget (50, 100, 200, 500 samples) and pruning tolerance (none,
+0.025, 0.1), and the number of time steps the perturbation method inspects
+(1, 3, 5). Table~\ref{tab:settings} gives $\Delta$LI. At every setting both
+lateral faults are recovered at $p<0.001$ and the thumbtack stays null
+($p>0.19$). Only the smallest TimeSHAP budget halves the added-load signal
+($+0.540$), and it is still significant. In the deletion test the top five
+channels beat five random ones at every setting.
+
+\begin{table}[t]
+\centering
+\caption{$\Delta$LI under different method settings. The thesis settings are
+in bold.}
+\label{tab:settings}
+\begin{tabular}{lrrr}
+\toprule
+Setting & Load & Cable & Thumbtack\\
+\midrule
+TimeSHAP, 50 samples   & $+0.540$ & $+0.900$ & $-0.002$\\
+\textbf{TimeSHAP, 100 samples} & $\mathbf{+1.060}$ & $\mathbf{+0.927}$ & $\mathbf{-0.049}$\\
+TimeSHAP, 200 samples  & $+1.018$ & $+0.837$ & $+0.050$\\
+TimeSHAP, 500 samples  & $+1.308$ & $+0.921$ & $+0.040$\\
+TimeSHAP, no pruning   & $+1.025$ & $+0.987$ & $+0.061$\\
+TimeSHAP, tolerance 0.1 & $+1.085$ & $+0.945$ & $+0.016$\\
+Perturbation, 1 step   & $+1.108$ & $+0.773$ & $+0.093$\\
+\textbf{Perturbation, 3 steps} & $\mathbf{+0.861}$ & $\mathbf{+0.687}$ & $\mathbf{+0.075}$\\
+Perturbation, 5 steps  & $+0.849$ & $+0.670$ & $+0.091$\\
+\bottomrule
+\multicolumn{4}{l}{\footnotesize Load and cable: $p<0.001$ in every row.
+Thumbtack: $p>0.19$ in every row.}
+\end{tabular}
+\end{table}
+
+\section{Side Signal Under Federated Training}
+\label{sec:fed}
+
+Because the side is never in the label, the same test can be applied to models
+trained in different ways. We keep windowed SHAP and TimeSHAP, train every
+federation for 50 rounds at the same seed, and report accuracy beside every
+attribution result, so that an explanation change is not just an accuracy
+change.
+
+\subsection{Fleet size}
+
+We trained the four single robots, three pairs, three triples and the full
+fleet, and explained 15 windows per side drawn from the held-out windows of the
+robots in each federation (Fig.~\ref{fig:fleet}). On the added load, windowed
+SHAP $\Delta$LI rises from $+0.090$ with one robot to $+0.248$, $+0.258$ and
+$+0.314$, and TimeSHAP from $+0.827$ to about $+1.2$. Two of the four single
+robots do not reach significance on the added load ($p=0.89$ and $p=0.16$);
+every federation of two or more does. The cable is high and flat at every size,
+and the control stays at zero. Accuracy moves the other way, from 0.970 to
+0.953, so the gain is not a side effect of a better classifier.
+
+To check the single-robot end we trained three seeds per robot. Against the
+four-robot federation, the twelve isolated models give lower added-load
+$\Delta$LI ($p=0.001$ for windowed SHAP, $p=0.0004$ for TimeSHAP) and no
+difference on the cable ($p=0.75$, $p=0.46$), at higher mean accuracy (0.974
+against 0.953). In this arm, however, the TimeSHAP control was not null
+($p=2\times10^{-5}$), so we rest this comparison on windowed SHAP.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fleet_size.pdf}
+\caption{$\Delta$LI against the number of robots in the federation, averaged
+over the combinations at each size.}
+\label{fig:fleet}
+\end{figure}
+
+\subsection{Participating and non-participating robots}
+
+We trained four leave-one-robot-out federations and explained each on the
+held-out windows of its three training robots and of the robot it never saw.
+Accuracy falls from 0.959 to 0.839 on the unseen robot (to 0.737 on the
+worst). The side signal does not fall: windowed SHAP on the added load gives
+$+0.206$ and $+0.212$ (paired $p=0.59$), on the cable $+0.405$ and $+0.419$
+($p=0.55$); TimeSHAP gives $+1.035$ and $+0.880$ ($p=0.23$) and $+1.134$ and
+$+1.123$ ($p=0.92$). All sixteen individual cells on the two lateral faults stay
+significant in the expected direction, including every one computed on a
+robot the federation never saw. The control is null in both groups. On this
+fleet, a new robot can be explained before it can be classified well.
+
+\subsection{Replication on bearing data}
+To test whether the fleet-size effect depends on the robot data, we repeated it
+on the Paderborn bearing set \cite{lessmeier2016paderborn}: 43,930 windows of
+six channels (vibration, two phase currents, force, speed, torque) from 12
+bearings, healthy or with outer- or inner-ring damage, split into four clients
+of one bearing per class, grouped by file. There is no side here, so the
+readout is $D=\rho_{\text{null}}-\rho_{\text{fault}}$, where
+$\rho_{\text{fault}}$ is the rank correlation between the outer- and
+inner-ring windowed SHAP vectors and $\rho_{\text{null}}$ the same between two
+random halves of the healthy class. Larger $D$ means the explanations separate
+the two damages more than noise separates two halves of one class.
+
+The effect did not repeat. Averaged over the federations at each size, $D$ is
+$+0.185$ with one client, $+0.183$ with two, $-0.026$ with three and $-0.278$
+with four, while accuracy falls from 1.000 to 0.968, 0.869 and 0.840. Unlike on
+the robots, explanation and accuracy fall together here, so the data cannot
+separate an effect of fleet size on the explanation from an effect of a worse
+model. Individual runs are noisy (pairs range from $-0.317$ to $+0.502$). In
+the leave-one-client-out test, accuracy falls from 0.877 on participating
+clients to 0.649 on the held-out one ($p=0.17$), while $D$ does not fall
+($0.053$ and $0.198$, $p=0.42$), the same direction as on the robots but not
+significant with four clients. We therefore treat the fleet-size result as a
+property of this fleet, not a general one.
+
+\section{Discussion and Limitations}
+
+The test has one strong feature: the classifier is never told the side, so the
+explanation cannot get it from the label. It also has narrow coverage. Only two
+faults carry a measurable side, so this is two positive cases and one control,
+on one robot model. The fleet has four robots, so the paired tests in the
+participation study run over four values, and the middle points of
+Fig.~\ref{fig:fleet} average three combinations. A null participation gap at
+this size is weak evidence of no gap.
+
+$\Delta$LI also depends on when training stops. Measured every five rounds of a
+50-round federation, windowed SHAP on the added load ranges from $+0.144$ to
+$+0.304$ while accuracy climbs from 0.757 to 0.953. That range is as large as
+the fleet-size effect, so explanation studies on federated models should report
+the round at which they were computed. We stop all models at round 50.
+
+The declared fault domains are a prior, and on the thumbtack the model relies on
+the right PWM, not on the IMU channels the list predicts. Precision against
+such lists measures agreement with the designers' expectation, which is not the
+same as correctness. The side test does not have this problem, which is why we
+treat it as the main evidence.
+
+The fleet-size effect did not repeat on the Paderborn bearing data, where
+accuracy also fell with fleet size, so it should not be read as a general law.
+
+All four robots are the same product, recorded under one protocol. A mixed
+fleet would be a harder test of the participation result.
+
+\section{Conclusion}
+
+A label hidden in MoboFleet's folder names lets us check SHAP-style
+explanations of a robot fault classifier against something the classifier never
+saw. Three methods that keep the time structure of the window recover the side
+of two faults and stay null on a control, and a deletion test confirms that
+their top channels are the ones the model depends on; flat KernelSHAP does
+neither reliably, because its coalition budget is too small for 1,560
+players. Using the same check on
+federated training, more robots give a better-grounded explanation of the
+weaker fault at lower accuracy, although this did not repeat on bearing
+data, and an unseen robot is explained as well as a
+seen one despite a twelve-point accuracy drop.
+
+% Code: add the repository link here once it is cleaned up for release.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
