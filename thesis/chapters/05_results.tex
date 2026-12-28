@@ -1361,8 +1361,8 @@ episode, before explanations are interpreted.
   \item Scored against declared domains by precision@5, \timeshap{} reaches
     $0.65$, windowed SHAP and the perturbation method $0.60$ each, against
     $0.40$ for flat \kernelshap{} and $0.31$ for random selection (RQ2).
-  \item Top-1 localization assigns $1.00$ to every method and so cannot
-    separate them; precision@5 and class sensitivity order them differently,
+  \item Top-1 localization assigns $1.00$ to three of the four methods and
+    $0.50$ to the perturbation method, so it barely separates them; precision@5 and class sensitivity order them differently,
     and the two move in opposite directions across the ablation sweep. The
     left/right contrast separates them where those measures cannot, with the
     three sequence-aware methods tracking the damaged side on both lateral
