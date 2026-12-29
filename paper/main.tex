@@ -39,7 +39,10 @@ More robots in the federation strengthen the side signal on the weaker fault
 0.953). On a robot the federation never saw, accuracy drops by twelve points
 but the side signal does not change. A deletion test agrees with the side
 test: blanking TimeSHAP's five top-ranked sensors lowers the model's confidence
-by 0.75 on average, against 0.23 for five random sensors. On a bearing dataset
+by 0.75 on average, against 0.23 for five random sensors. In a planted-fault
+test, where a bump on one known channel during one known second is the only
+difference between two classes, the three structure-preserving methods rank
+the planted channel first in 20 of 20 windows and flat KernelSHAP in none. On a bearing dataset
 the fleet-size effect did not repeat, so we report it as specific to this
 fleet.
 \end{abstract}
@@ -78,8 +81,9 @@ We make three contributions.
 robot: a lateralization index, a difference that cancels fixed hardware bias,
 and a control fault checked against the raw sensors (Section~\ref{sec:metrics}).
 \item A comparison of four attribution methods under this test and under
-precision against declared fault domains and a deletion test, with an
-ablation that locates why flat KernelSHAP fails (Section~\ref{sec:results}).
+precision against declared fault domains, a deletion test and a planted
+fault, with an ablation that locates why flat KernelSHAP fails
+(Section~\ref{sec:results}).
 \item The first use, to our knowledge, of such a ground truth to study how the
 training arrangement of a federated fleet changes what the explanation finds:
 fleet size, and participating against non-participating robots
@@ -355,6 +359,43 @@ the two faults on which it found no side. TimeSHAP is the strongest method on
 every fault. One caveat: deletion uses the same mean-value replacement that
 windowed SHAP uses internally, which may favour that method.
 
+\subsection{Planted fault}
+
+The side test rests on how the data was recorded. For a ground truth with no
+room for doubt we planted one. Copies of the normal training and test windows
+received a bump of $+1.5$ standard deviations on one channel (IMU angular
+velocity $x$, used by none of the real faults) during one second (time steps
+20 to 29 of 60) and formed a sixth class; the originals stayed in the normal
+class, so the bump is the only difference between the two. An LSTM with the
+same architecture and settings reaches 97.8\% accuracy and recognises 99.7\%
+of the planted windows. Blanking the planted channel removes the model's
+confidence almost entirely (drop 0.997), against at most 0.037 for any other
+channel, so the model depends on it.
+
+\begin{table}[t]
+\centering
+\caption{Planted fault, 20 correctly classified planted test windows.
+Hit@$k$: planted channel among the method's top $k$ of 26. Time: the top time
+block (windowed SHAP) or step (perturbation) falls in the planted second.}
+\label{tab:planted}
+\begin{tabular}{lrrr}
+\toprule
+Method & Hit@1 & Hit@3 & Time\\
+\midrule
+Windowed SHAP   & 20/20 & 20/20 & 20/20\\
+TimeSHAP        & 20/20 & 20/20 & --\\
+Perturbation    & 20/20 & 20/20 & 20/20\\
+Flat KernelSHAP & 0/20  & 4/20  & 0/20\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:planted} shows the result. The three methods that keep temporal
+structure find the planted channel first in every window, and the two that
+report time also find the planted second every time. Flat KernelSHAP never
+ranks it first (median rank 9) and again names the right-wheel PWM and
+velocity, the channels it names for every class at this coalition budget.
+
 \subsection{Sensitivity to method settings}
 
 The budget ablation covers flat and windowed SHAP. For the other two methods
@@ -498,7 +539,8 @@ A label hidden in MoboFleet's folder names lets us check SHAP-style
 explanations of a robot fault classifier against something the classifier never
 saw. Three methods that keep the time structure of the window recover the side
 of two faults and stay null on a control, and a deletion test confirms that
-their top channels are the ones the model depends on; flat KernelSHAP does
+their top channels are the ones the model depends on, and they find a
+planted fault every time; flat KernelSHAP does
 neither reliably, because its coalition budget is too small for 1,560
 players. Using the same check on
 federated training, more robots give a better-grounded explanation of the
