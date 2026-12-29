@@ -30,19 +30,23 @@ explanation can find only by reading the model. On an LSTM classifier (97.4\%
 accuracy, five classes, four robots) we compare windowed SHAP, TimeSHAP and a
 perturbation method using a lateralization index and a control fault whose
 side signal is about a hundred times weaker in the raw sensors. All three
-methods recover the side of the added load and the drive wheel cable
-($p<0.001$) and stay null on the control. Flat KernelSHAP over all 1,560 inputs
+methods recover the side of the added load and the drive wheel cable against
+zero ($p<0.001$) and stay null on the control, but an LSTM with random weights
+also produces part of this signal. TimeSHAP and the perturbation method exceed
+it (by $+0.73$ and $+0.48$ on the added load); windowed SHAP does not. Flat KernelSHAP over all 1,560 inputs
 does not, and an ablation shows the cause is the coalition budget, not the
 loss of temporal structure. We then use the same test on federated training.
 More robots in the federation strengthen the side signal on the weaker fault
-(windowed SHAP $\Delta$LI $+0.090$ to $+0.314$) while accuracy falls (0.970 to
+(TimeSHAP $\Delta$LI $+0.827$ to about $+1.2$) while accuracy falls (0.970 to
 0.953). On a robot the federation never saw, accuracy drops by twelve points
 but the side signal does not change. A deletion test agrees with the side
 test: blanking TimeSHAP's five top-ranked sensors lowers the model's confidence
 by 0.75 on average, against 0.23 for five random sensors. In a planted-fault
 test, where a bump on one known channel during one known second is the only
 difference between two classes, the three structure-preserving methods rank
-the planted channel first in 20 of 20 windows and flat KernelSHAP in none. On a bearing dataset
+the planted channel first in 20 of 20 windows down to a bump of 0.5 standard
+deviations, in none once the weights are randomised, and flat KernelSHAP in
+none. On a bearing dataset
 the fleet-size effect did not repeat, so we report it as specific to this
 fleet.
 \end{abstract}
@@ -81,8 +85,8 @@ We make three contributions.
 robot: a lateralization index, a difference that cancels fixed hardware bias,
 and a control fault checked against the raw sensors (Section~\ref{sec:metrics}).
 \item A comparison of four attribution methods under this test and under
-precision against declared fault domains, a deletion test and a planted
-fault, with an ablation that locates why flat KernelSHAP fails
+precision against declared fault domains, a deletion test, a planted
+fault and a random-weight check, with an ablation that locates why flat KernelSHAP fails
 (Section~\ref{sec:results}).
 \item The first use, to our knowledge, of such a ground truth to study how the
 training arrangement of a federated fleet changes what the explanation finds:
@@ -112,6 +116,14 @@ time series and for maintenance note that explanations are mostly judged
 qualitatively \cite{theissler2022explainable}. Where a ground truth is used, it
 is usually the injected fault location, which is also what the label encodes.
 The side label here is finer than the class label and absent from it.
+Closest to our test, Harinarayanan \cite{harinarayanan2026bilateral} injects
+left, right and dual engine fires in a simulated two-engine aircraft. That work
+uses the same normalised left--right ratio, first as an input feature and then
+on the attention-derived attributions of a Transformer, which point at the
+healthy engine ($-0.277$ for a left fire, $+0.293$ for a right one). There the
+index describes the model. Here it is a test of the explanation: per-window
+values compared between sides with a Welch test, a control fault with no
+side, a random-weight reference, and on real robots.
 
 \emph{Federated explanations.} Work on SHAP under federated learning
 \cite{ducange2026fedshap,bonsignori2026iflash,gholizade2026fedxai} addresses
@@ -143,7 +155,8 @@ rounds, 2 local epochs, learning rate $10^{-3}$, batch 128) it reaches 95.3\%.
 
 \section{Attribution Methods}
 
-All methods explain the logit of the predicted class.
+All methods explain the model's softmax probability for the class being
+explained.
 
 \emph{Flat KernelSHAP} uses the 1,560 inputs as players, 60 coalition
 samples and a background of 40 training windows. \emph{Windowed SHAP}
@@ -290,7 +303,9 @@ makes $M$ large; it is not itself the mechanism.
 \begin{table}[t]
 \centering
 \caption{$\Delta$LI between right- and left-faulted windows (20 per side,
-Welch test). Positive means the attribution moves right when the fault does.}
+Welch test). Positive means the attribution moves right when the fault does.
+Lower block: the same windows explained on an LSTM with random weights
+(Section~\ref{sec:scramble}).}
 \label{tab:lateral}
 \begin{tabular}{lrrr}
 \toprule
@@ -300,8 +315,15 @@ Flat KernelSHAP & $-0.008$ & $+0.043$ & $+0.050$\\
 Windowed SHAP   & $\mathbf{+0.246}$ & $\mathbf{+0.248}$ & $+0.048$\\
 TimeSHAP        & $\mathbf{+1.060}$ & $\mathbf{+0.927}$ & $-0.049$\\
 Perturbation    & $\mathbf{+0.861}$ & $\mathbf{+0.687}$ & $+0.075$\\
+\midrule
+\multicolumn{4}{l}{\emph{Random weights}}\\
+Flat KernelSHAP & $+0.035$ & $+0.033$ & $-0.002$\\
+Windowed SHAP   & $+0.279$ & $+0.301$ & $+0.013$\\
+TimeSHAP        & $+0.334$ & $+0.312$ & $+0.033$\\
+Perturbation    & $+0.378$ & $+0.353$ & $+0.073$\\
 \bottomrule
-\multicolumn{4}{l}{\footnotesize Bold: $p<0.001$. All other cells $p>0.28$.}
+\multicolumn{4}{l}{\footnotesize Upper block, bold: $p<0.001$; other cells $p>0.28$.}\\
+\multicolumn{4}{l}{\footnotesize Lower block: lateral faults $p\le0.010$ except flat.}
 \end{tabular}
 \end{table}
 
@@ -314,10 +336,11 @@ the right PWM in both cases.}
 \label{fig:side}
 \end{figure}
 
-Table~\ref{tab:lateral} and Fig.~\ref{fig:side} give the main result. Windowed
-SHAP, TimeSHAP and the perturbation method all recover the side of the added
-load and the cable at $p<0.001$, and none of them finds a side for the
-thumbtack. Flat KernelSHAP finds no side for any fault. The windowed SHAP
+Table~\ref{tab:lateral} and Fig.~\ref{fig:side} give the main result. Against
+zero, windowed SHAP, TimeSHAP and the perturbation method all recover the side
+of the added load and the cable at $p<0.001$, and none of them finds a side for
+the thumbtack. Against a model with random weights, only TimeSHAP and the
+perturbation method do (Section~\ref{sec:scramble}). Flat KernelSHAP finds no side for any fault. The windowed SHAP
 index leans right on every fault (for example $-0.085$ and $+0.161$ on the
 added load), which $\Delta$LI removes. Per window, TimeSHAP gives the correct
 sign on 67 of the 80 lateral-fault windows, windowed SHAP on 64 and flat
@@ -374,27 +397,68 @@ channel, so the model depends on it.
 
 \begin{table}[t]
 \centering
-\caption{Planted fault, 20 correctly classified planted test windows.
-Hit@$k$: planted channel among the method's top $k$ of 26. Time: the top time
-block (windowed SHAP) or step (perturbation) falls in the planted second.}
+\caption{Planted fault at four bump sizes, 20 correctly classified planted
+test windows each. Recall: share of planted test windows the LSTM recognises.
+Deletion: confidence drop when the planted channel is blanked, against the
+largest drop for any other channel. W, T, P, F: windows (of 20) in which
+windowed SHAP, TimeSHAP, perturbation and flat KernelSHAP rank the planted
+channel first.}
 \label{tab:planted}
-\begin{tabular}{lrrr}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
 \toprule
-Method & Hit@1 & Hit@3 & Time\\
+Bump (sd) & Recall & Deletion & W & T & P & F\\
 \midrule
-Windowed SHAP   & 20/20 & 20/20 & 20/20\\
-TimeSHAP        & 20/20 & 20/20 & --\\
-Perturbation    & 20/20 & 20/20 & 20/20\\
-Flat KernelSHAP & 0/20  & 4/20  & 0/20\\
+1.5  & 0.997 & 0.997 / 0.037 & 20 & 20 & 20 & 0\\
+1.0  & 0.974 & 0.973 / 0.072 & 20 & 20 & 20 & 0\\
+0.5  & 0.886 & 0.756 / 0.140 & 20 & 20 & 19 & 0\\
+0.25 & 0.907$^{*}$ & $-0.001$ / 0.081 & 1 & 0 & 1 & 0\\
+\midrule
+1.5, random weights & -- & 0.000 / 0.000 & 0 & 0 & 0 & 0\\
 \bottomrule
+\multicolumn{7}{l}{\footnotesize $^{*}$Normal windows only 0.082: the model
+calls almost every window planted.}
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:planted} shows the result. The three methods that keep temporal
-structure find the planted channel first in every window, and the two that
-report time also find the planted second every time. Flat KernelSHAP never
-ranks it first (median rank 9) and again names the right-wheel PWM and
-velocity, the channels it names for every class at this coalition budget.
+Table~\ref{tab:planted} shows the result. At 1.5, 1.0 and 0.5 standard
+deviations the three methods that keep temporal structure rank the planted
+channel first in 59 or 60 of 60 windows, and the two that report time place
+their top block or step inside the planted second in 59 of 60 or better.
+Flat KernelSHAP never ranks it first (in the top three in 4 of 20 windows at
+1.5) and again names the right-wheel PWM and velocity, the channels it names
+for every class at this coalition budget. At 0.25 the LSTM no longer separates
+planted from normal windows: it labels 92\% of normal windows planted, and
+blanking the planted channel changes nothing ($-0.001$). The methods then find
+nothing either, which is the correct answer for this model. The attribution
+follows what the model uses, down to the smallest bump the model learns.
+
+\subsection{Random-weight check}
+\label{sec:scramble}
+
+An attribution can track the input without tracking the model
+\cite{adebayo2018sanity}. To separate the two we repeated the side test and the
+planted test on an LSTM of the same architecture with fresh random weights
+(seed 123), explaining the same windows.
+
+On the planted fault the check passes cleanly: with random weights every
+method ranks the planted channel first in 0 of 20 windows
+(Table~\ref{tab:planted}). A bump of 1.5 standard deviations on one channel is
+not large enough to dominate an untrained model's output.
+
+The side test is different (Table~\ref{tab:lateral}, lower block). A
+random-weight model still gives a side signal of about $+0.3$ on both lateral
+faults for every structure-preserving method ($p\le0.010$), and none on the
+thumbtack. The faulted wheel's current lies far from the training mean in the
+raw data (Section~\ref{sec:metrics}), so replacing it with the mean moves the
+output of almost any function of the input. The fair reference for
+$\Delta$LI is therefore this random-weight level, not zero. Bootstrapping
+over windows, TimeSHAP exceeds it by $+0.73$ on the added load (95\% interval
+$[+0.40, +1.04]$) and $+0.61$ on the cable ($[+0.26, +0.95]$), and the
+perturbation method by $+0.48$ ($[+0.15, +0.82]$) and $+0.33$
+($[+0.07, +0.61]$). Windowed SHAP does not: $-0.03$ ($[-0.24, +0.18]$) and
+$-0.05$ ($[-0.25, +0.14]$). Its side signal is what the input alone produces.
+This is one random initialisation; further seeds would narrow the reference.
 
 \subsection{Sensitivity to method settings}
 
@@ -432,6 +496,17 @@ Thumbtack: $p>0.19$ in every row.}
 \end{tabular}
 \end{table}
 
+\subsection{Cost}
+
+Measured on one laptop CPU (Intel i7-11370H, four cores, PyTorch 2.13, SHAP
+0.42) with nothing else running, explaining one window costs 0.03\,s with the
+perturbation method, 0.38\,s with TimeSHAP, 0.42\,s with windowed SHAP and
+14.3\,s with flat KernelSHAP (mean over 20 planted-fault windows). The
+perturbation method needs 141 model evaluations per window, windowed SHAP
+about 512 and flat KernelSHAP 2,880 (60 coalitions against the 48-window
+background of the six-class planted model; 2,400 with the five-class model). All three structure-preserving methods are fast enough to
+explain every window a robot reports.
+
 \section{Side Signal Under Federated Training}
 \label{sec:fed}
 
@@ -440,6 +515,15 @@ trained in different ways. We keep windowed SHAP and TimeSHAP, train every
 federation for 50 rounds at the same seed, and report accuracy beside every
 attribution result, so that an explanation change is not just an accuracy
 change.
+
+The random-weight check (Section~\ref{sec:scramble}) applies here. Windowed
+SHAP's side signal on the central model is no higher than that of a
+random-weight model ($+0.28$ and $+0.30$), and its federated values below
+($+0.090$ to $+0.419$) lie in the same range, so we report them but do not read
+them as evidence about the trained model. TimeSHAP stays well above its
+random-weight level ($+0.33$, $+0.31$) in every federation and carries the
+conclusions of this section. These federations were not themselves re-run with
+random weights.
 
 \subsection{Fleet size}
 
@@ -458,7 +542,9 @@ four-robot federation, the twelve isolated models give lower added-load
 $\Delta$LI ($p=0.001$ for windowed SHAP, $p=0.0004$ for TimeSHAP) and no
 difference on the cable ($p=0.75$, $p=0.46$), at higher mean accuracy (0.974
 against 0.953). In this arm, however, the TimeSHAP control was not null
-($p=2\times10^{-5}$), so we rest this comparison on windowed SHAP.
+($p=2\times10^{-5}$), and windowed SHAP fails the random-weight check, so
+neither method supports this comparison and we do not draw a conclusion from
+it.
 
 \begin{figure}[t]
 \centering
@@ -477,7 +563,7 @@ worst). The side signal does not fall: windowed SHAP on the added load gives
 $+0.206$ and $+0.212$ (paired $p=0.59$), on the cable $+0.405$ and $+0.419$
 ($p=0.55$); TimeSHAP gives $+1.035$ and $+0.880$ ($p=0.23$) and $+1.134$ and
 $+1.123$ ($p=0.92$). All sixteen individual cells on the two lateral faults stay
-significant in the expected direction, including every one computed on a
+significant against zero in the expected direction, including every one computed on a
 robot the federation never saw. The control is null in both groups. On this
 fleet, a new robot can be explained before it can be classified well.
 
@@ -515,8 +601,15 @@ participation study run over four values, and the middle points of
 Fig.~\ref{fig:fleet} average three combinations. A null participation gap at
 this size is weak evidence of no gap.
 
+A side signal against zero is not enough. A random-weight LSTM gives every
+structure-preserving method a $\Delta$LI of about $+0.3$ on the lateral faults,
+because the faulted channels sit far from the baseline in the raw data. Any
+test of attributions against a physical ground truth should report this
+reference; without it we would have counted windowed SHAP as a pass.
+
 $\Delta$LI also depends on when training stops. Measured every five rounds of a
-50-round federation, windowed SHAP on the added load ranges from $+0.144$ to
+50-round federation, windowed SHAP (at the random-weight level, so this is a
+caveat about the measurement more than about the model) on the added load ranges from $+0.144$ to
 $+0.304$ while accuracy climbs from 0.757 to 0.953. That range is as large as
 the fleet-size effect, so explanation studies on federated models should report
 the round at which they were computed. We stop all models at round 50.
@@ -538,12 +631,14 @@ fleet would be a harder test of the participation result.
 A label hidden in MoboFleet's folder names lets us check SHAP-style
 explanations of a robot fault classifier against something the classifier never
 saw. Three methods that keep the time structure of the window recover the side
-of two faults and stay null on a control, and a deletion test confirms that
-their top channels are the ones the model depends on, and they find a
-planted fault every time; flat KernelSHAP does
+of two faults and stay null on a control, a deletion test confirms that their
+top channels are the ones the model depends on, and they find a planted fault
+every time the model has learned it. A random-weight model shows that part of
+the side signal comes from the input alone: TimeSHAP and the perturbation
+method clear that reference and windowed SHAP does not. Flat KernelSHAP does
 neither reliably, because its coalition budget is too small for 1,560
 players. Using the same check on
-federated training, more robots give a better-grounded explanation of the
+federated training, more robots give a stronger TimeSHAP side signal on the
 weaker fault at lower accuracy, although this did not repeat on bearing
 data, and an unseen robot is explained as well as a
 seen one despite a twelve-point accuracy drop.

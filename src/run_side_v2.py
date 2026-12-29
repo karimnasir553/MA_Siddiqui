@@ -16,7 +16,10 @@ Two fixes over run_side_all_methods.py.
    on it.
 
 Usage:
-    python -I src/run_side_v2.py [n_windows_per_group]
+    python -I src/run_side_v2.py [n_windows_per_group] [--scramble]
+
+--scramble: same windows, but the LSTM gets fresh random weights (the
+model-randomisation check of Adebayo et al. 2018). Writes side_scramble.json.
 """
 
 import json
@@ -72,7 +75,9 @@ def lateralization(feat, fc):
 def main():
     from sklearn.model_selection import train_test_split
 
-    n_ex = int(sys.argv[1]) if len(sys.argv) > 1 else 20
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    scramble = "--scramble" in sys.argv
+    n_ex = int(args[0]) if args else 20
 
     meta = json.loads((DATA / "metadata.json").read_text())
     fc = [str(x) for x in np.load(OUT / "feature_cols.npy", allow_pickle=True)]
@@ -91,7 +96,12 @@ def main():
         sessions[j].split("/")[2], "") for j in idx_test])
 
     model = LSTMClassifier(F, 128, 2, NC, 0.3)
-    model.load_state_dict(torch.load(OUT / "lstm_weights.pth"))
+    if scramble:
+        torch.manual_seed(123)
+        model = LSTMClassifier(F, 128, 2, NC, 0.3)
+        print("weights scrambled: fresh random LSTM")
+    else:
+        model.load_state_dict(torch.load(OUT / "lstm_weights.pth"))
     model.eval()
 
     def predict(X):
@@ -274,7 +284,7 @@ def main():
             for m, _ in METHODS)))
     out["summary"] = summary
 
-    path = OUT / "side_analysis_v2.json"
+    path = OUT / ("side_scramble.json" if scramble else "side_analysis_v2.json")
     json.dump(out, open(path, "w"), indent=2)
     print("\nsaved %s" % path)
 

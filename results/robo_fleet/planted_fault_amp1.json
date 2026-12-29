@@ -1,0 +1,156 @@
+{
+  "scrambled": false,
+  "channel": "imu_imu_angvel_x",
+  "time_steps": [
+    20,
+    30
+  ],
+  "amplitude": 1.0,
+  "accuracy_all": 0.9652643766885373,
+  "accuracy_planted": 0.9744,
+  "accuracy_normal": 0.9632,
+  "deletion_planted_channel": 0.9725459814071655,
+  "deletion_other_mean": 0.00467963706178125,
+  "deletion_other_max": 0.07234986871480942,
+  "methods": {
+    "Windowed SHAP": {
+      "n": 20,
+      "rank_per_window": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "median_rank": 1.0,
+      "top3_of_mean": [
+        "imu_imu_angvel_x",
+        "wheel_status_pwm_right",
+        "odom_odo_orient_x"
+      ],
+      "seconds": 10.274708986282349,
+      "time_hit": 1.0
+    },
+    "TimeSHAP": {
+      "n": 20,
+      "rank_per_window": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "median_rank": 1.0,
+      "top3_of_mean": [
+        "imu_imu_angvel_x",
+        "wheel_status_pwm_right",
+        "odom_odo_lintw_x"
+      ],
+      "seconds": 16.38219928741455
+    },
+    "Perturbation": {
+      "n": 20,
+      "rank_per_window": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "median_rank": 1.0,
+      "top3_of_mean": [
+        "imu_imu_angvel_x",
+        "odom_odo_lintw_x",
+        "wheel_status_pwm_right"
+      ],
+      "seconds": 1.488105297088623,
+      "time_hit": 1.0
+    },
+    "Flat KernelSHAP": {
+      "n": 20,
+      "rank_per_window": [
+        4,
+        4,
+        8,
+        7,
+        3,
+        12,
+        4,
+        4,
+        13,
+        16,
+        15,
+        21,
+        3,
+        10,
+        5,
+        21,
+        8,
+        4,
+        25,
+        6
+      ],
+      "hit1": 0.0,
+      "hit3": 0.1,
+      "median_rank": 7.5,
+      "top3_of_mean": [
+        "wheel_status_pwm_right",
+        "wheel_vels_velocity_right",
+        "odom_odo_angtw_z"
+      ],
+      "seconds": 408.201801776886,
+      "time_hit": 0.0
+    }
+  }
+}

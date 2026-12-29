@@ -14,7 +14,10 @@ classes. Each of the four methods (same settings as run_side_v2.py) explains
     (perturbation) fall inside the planted second
   - deletion: blank the planted channel vs a random other channel
 
-Usage: python -I src/run_planted_fault.py
+Usage: python -I src/run_planted_fault.py [amplitude] [--scramble]
+  --scramble: pick the same windows with the trained model, then replace its
+  weights with a fresh random initialisation and explain those windows again
+  amplitude defaults to 1.5; other values write planted_fault_amp<a>.json
 """
 import json, pathlib, sys, time, warnings
 import numpy as np
@@ -31,7 +34,12 @@ import timeshap.explainer as tsx  # noqa: E402
 from src.models.lstm_classifier import LSTMTrainer  # noqa: E402
 
 OUT = ROOT / "results" / "robo_fleet"
-CHAN, T0, T1, AMP = "imu_imu_angvel_x", 20, 30, 1.5
+CHAN, T0, T1 = "imu_imu_angvel_x", 20, 30
+_args = [a for a in sys.argv[1:] if not a.startswith("--")]
+SCRAMBLE = "--scramble" in sys.argv  # weight-randomisation sanity check
+AMP = float(_args[0]) if _args else 1.5
+TAG = ("" if AMP == 1.5 else "_amp%g" % AMP)
+OTAG = TAG + ("_scramble" if SCRAMBLE else "")
 N_EX, N_BG, FLAT_NSAMPLES, WIN_NSAMPLES, N_BLOCKS = 20, 8, 60, 512, 6
 TS_TOL, TS_NSAMPLES, TS_RS = 0.025, 100, 42
 PL = 5
@@ -54,7 +62,7 @@ Xte6 = np.concatenate([Xte, Pte]).astype(np.float32)
 yte6 = np.concatenate([yte, np.full(len(Pte), PL)])
 print("planted train %d test %d" % (len(Ptr), len(Pte)))
 
-ck = OUT / "lstm_weights_planted.pth"
+ck = OUT / ("lstm_weights_planted%s.pth" % TAG)
 torch.manual_seed(42)
 tr = LSTMTrainer(F, 128, 2, 6, 0.3, lr=1e-3, epochs=40, batch_size=128)
 if ck.exists():
@@ -87,8 +95,13 @@ bg_flat = np.concatenate([Xtr6[rng.choice(np.where(ytr6 == c)[0], N_BG, replace=
                           for c in range(6)]).reshape(-1, W * F)
 # explain planted test windows the model classifies correctly
 cand = np.where((yte6 == PL) & (pred == PL))[0]
-pick = np.random.default_rng(7).choice(cand, N_EX, replace=False)
+pick = np.random.default_rng(7).choice(cand, min(N_EX, len(cand)), replace=False)
 X = Xte6
+if SCRAMBLE:
+    from src.models.lstm_classifier import LSTMClassifier
+    torch.manual_seed(123)
+    model = LSTMClassifier(F, 128, 2, 6, 0.3).eval()
+    print("weights scrambled: fresh random LSTM")
 
 
 def flat(pick, cls):
@@ -180,7 +193,7 @@ del_others = [blank(c) for c in range(F) if c != ci]
 print("deletion: planted channel %.3f, other channels mean %.3f max %.3f"
       % (del_planted, np.mean(del_others), np.max(del_others)))
 
-res = {"channel": CHAN, "time_steps": [T0, T1], "amplitude": AMP,
+res = {"scrambled": SCRAMBLE, "channel": CHAN, "time_steps": [T0, T1], "amplitude": AMP,
        "accuracy_all": acc_all, "accuracy_planted": acc_pl, "accuracy_normal": acc_norm,
        "deletion_planted_channel": del_planted, "deletion_other_mean": float(np.mean(del_others)),
        "deletion_other_max": float(np.max(del_others)), "methods": {}}
@@ -203,5 +216,5 @@ for name, fn in [("Windowed SHAP", windowed), ("TimeSHAP", timeshap),
           % (name, rec["hit1"], rec["hit3"], rec["median_rank"],
              "%.2f" % rec["time_hit"] if "time_hit" in rec else "n/a",
              rec["top3_of_mean"], rec["seconds"]), flush=True)
-    (OUT / "planted_fault.json").write_text(json.dumps(res, indent=2))
-print("saved", OUT / "planted_fault.json")
+    (OUT / ("planted_fault%s.json" % OTAG)).write_text(json.dumps(res, indent=2))
+print("saved", OUT / ("planted_fault%s.json" % OTAG))
