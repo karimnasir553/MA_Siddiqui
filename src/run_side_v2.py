@@ -20,6 +20,8 @@ Usage:
 
 --scramble: same windows, but the LSTM gets fresh random weights (the
 model-randomisation check of Adebayo et al. 2018). Writes side_scramble.json.
+--seed=N: seed of the random weights (default 123; other seeds write
+side_scramble_s<N>.json). --noflat: skip flat KernelSHAP.
 """
 
 import json
@@ -77,6 +79,8 @@ def main():
 
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     scramble = "--scramble" in sys.argv
+    noflat = "--noflat" in sys.argv
+    rseed = next((int(x.split("=")[1]) for x in sys.argv if x.startswith("--seed=")), 123)
     n_ex = int(args[0]) if args else 20
 
     meta = json.loads((DATA / "metadata.json").read_text())
@@ -97,7 +101,7 @@ def main():
 
     model = LSTMClassifier(F, 128, 2, NC, 0.3)
     if scramble:
-        torch.manual_seed(123)
+        torch.manual_seed(rseed)
         model = LSTMClassifier(F, 128, 2, NC, 0.3)
         print("weights scrambled: fresh random LSTM")
     else:
@@ -234,6 +238,8 @@ def main():
     METHODS = [("flat", flat_per_window), ("windowed", windowed_per_window),
                ("timeshap", timeshap_per_window),
                ("perturbation", perturb_per_window)]
+    if noflat:
+        METHODS = METHODS[1:]
 
     out = {"n_requested": n_ex, "pairs": PAIRS, "groups": {}}
     for lab, sd, pick in groups:
@@ -284,7 +290,8 @@ def main():
             for m, _ in METHODS)))
     out["summary"] = summary
 
-    path = OUT / ("side_scramble.json" if scramble else "side_analysis_v2.json")
+    path = OUT / ((("side_scramble.json" if rseed == 123 else "side_scramble_s%d.json" % rseed))
+                  if scramble else "side_analysis_v2.json")
     json.dump(out, open(path, "w"), indent=2)
     print("\nsaved %s" % path)
 

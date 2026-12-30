@@ -1,0 +1,559 @@
+{
+ "classes": [
+  "normal",
+  "inner_race",
+  "ball",
+  "outer_race"
+ ],
+ "window": 2048,
+ "stride": 1024,
+ "frame": 64,
+ "bands": 8,
+ "band_edges_bins": [
+  1,
+  5,
+  9,
+  13,
+  17,
+  21,
+  25,
+  29,
+  33
+ ],
+ "fs": 12000,
+ "split": "first 80% of each recording train, last 20% test",
+ "files": [
+  {
+   "file": 97,
+   "class": "normal",
+   "end": "",
+   "size_in": -1.0,
+   "load_hp": 0
+  },
+  {
+   "file": 98,
+   "class": "normal",
+   "end": "",
+   "size_in": -1.0,
+   "load_hp": 1
+  },
+  {
+   "file": 99,
+   "class": "normal",
+   "end": "",
+   "size_in": -1.0,
+   "load_hp": 2
+  },
+  {
+   "file": 100,
+   "class": "normal",
+   "end": "",
+   "size_in": -1.0,
+   "load_hp": 3
+  },
+  {
+   "file": 105,
+   "class": "inner_race",
+   "end": "DE",
+   "size_in": 0.007,
+   "load_hp": 0
+  },
+  {
+   "file": 106,
+   "class": "inner_race",
+   "end": "DE",
+   "size_in": 0.007,
+   "load_hp": 1
+  },
+  {
+   "file": 107,
+   "class": "inner_race",
+   "end": "DE",
+   "size_in": 0.007,
+   "load_hp": 2
+  },
+  {
+   "file": 108,
+   "class": "inner_race",
+   "end": "DE",
+   "size_in": 0.007,
+   "load_hp": 3
+  },
+  {
+   "file": 169,
+   "class": "inner_race",
+   "end": "DE",
+   "size_in": 0.014,
+   "load_hp": 0
+  },
+  {
+   "file": 170,
+   "class": "inner_race",
+   "end": "DE",
+   "size_in": 0.014,
+   "load_hp": 1
+  },
+  {
+   "file": 171,
+   "class": "inner_race",
+   "end": "DE",
+   "size_in": 0.014,
+   "load_hp": 2
+  },
+  {
+   "file": 172,
+   "class": "inner_race",
+   "end": "DE",
+   "size_in": 0.014,
+   "load_hp": 3
+  },
+  {
+   "file": 209,
+   "class": "inner_race",
+   "end": "DE",
+   "size_in": 0.021,
+   "load_hp": 0
+  },
+  {
+   "file": 210,
+   "class": "inner_race",
+   "end": "DE",
+   "size_in": 0.021,
+   "load_hp": 1
+  },
+  {
+   "file": 211,
+   "class": "inner_race",
+   "end": "DE",
+   "size_in": 0.021,
+   "load_hp": 2
+  },
+  {
+   "file": 212,
+   "class": "inner_race",
+   "end": "DE",
+   "size_in": 0.021,
+   "load_hp": 3
+  },
+  {
+   "file": 118,
+   "class": "ball",
+   "end": "DE",
+   "size_in": 0.007,
+   "load_hp": 0
+  },
+  {
+   "file": 119,
+   "class": "ball",
+   "end": "DE",
+   "size_in": 0.007,
+   "load_hp": 1
+  },
+  {
+   "file": 120,
+   "class": "ball",
+   "end": "DE",
+   "size_in": 0.007,
+   "load_hp": 2
+  },
+  {
+   "file": 121,
+   "class": "ball",
+   "end": "DE",
+   "size_in": 0.007,
+   "load_hp": 3
+  },
+  {
+   "file": 185,
+   "class": "ball",
+   "end": "DE",
+   "size_in": 0.014,
+   "load_hp": 0
+  },
+  {
+   "file": 186,
+   "class": "ball",
+   "end": "DE",
+   "size_in": 0.014,
+   "load_hp": 1
+  },
+  {
+   "file": 187,
+   "class": "ball",
+   "end": "DE",
+   "size_in": 0.014,
+   "load_hp": 2
+  },
+  {
+   "file": 188,
+   "class": "ball",
+   "end": "DE",
+   "size_in": 0.014,
+   "load_hp": 3
+  },
+  {
+   "file": 222,
+   "class": "ball",
+   "end": "DE",
+   "size_in": 0.021,
+   "load_hp": 0
+  },
+  {
+   "file": 223,
+   "class": "ball",
+   "end": "DE",
+   "size_in": 0.021,
+   "load_hp": 1
+  },
+  {
+   "file": 224,
+   "class": "ball",
+   "end": "DE",
+   "size_in": 0.021,
+   "load_hp": 2
+  },
+  {
+   "file": 225,
+   "class": "ball",
+   "end": "DE",
+   "size_in": 0.021,
+   "load_hp": 3
+  },
+  {
+   "file": 130,
+   "class": "outer_race",
+   "end": "DE",
+   "size_in": 0.007,
+   "load_hp": 0
+  },
+  {
+   "file": 131,
+   "class": "outer_race",
+   "end": "DE",
+   "size_in": 0.007,
+   "load_hp": 1
+  },
+  {
+   "file": 132,
+   "class": "outer_race",
+   "end": "DE",
+   "size_in": 0.007,
+   "load_hp": 2
+  },
+  {
+   "file": 133,
+   "class": "outer_race",
+   "end": "DE",
+   "size_in": 0.007,
+   "load_hp": 3
+  },
+  {
+   "file": 197,
+   "class": "outer_race",
+   "end": "DE",
+   "size_in": 0.014,
+   "load_hp": 0
+  },
+  {
+   "file": 198,
+   "class": "outer_race",
+   "end": "DE",
+   "size_in": 0.014,
+   "load_hp": 1
+  },
+  {
+   "file": 199,
+   "class": "outer_race",
+   "end": "DE",
+   "size_in": 0.014,
+   "load_hp": 2
+  },
+  {
+   "file": 200,
+   "class": "outer_race",
+   "end": "DE",
+   "size_in": 0.014,
+   "load_hp": 3
+  },
+  {
+   "file": 234,
+   "class": "outer_race",
+   "end": "DE",
+   "size_in": 0.021,
+   "load_hp": 0
+  },
+  {
+   "file": 235,
+   "class": "outer_race",
+   "end": "DE",
+   "size_in": 0.021,
+   "load_hp": 1
+  },
+  {
+   "file": 236,
+   "class": "outer_race",
+   "end": "DE",
+   "size_in": 0.021,
+   "load_hp": 2
+  },
+  {
+   "file": 237,
+   "class": "outer_race",
+   "end": "DE",
+   "size_in": 0.021,
+   "load_hp": 3
+  },
+  {
+   "file": 278,
+   "class": "inner_race",
+   "end": "FE",
+   "size_in": 0.007,
+   "load_hp": 0
+  },
+  {
+   "file": 279,
+   "class": "inner_race",
+   "end": "FE",
+   "size_in": 0.007,
+   "load_hp": 1
+  },
+  {
+   "file": 280,
+   "class": "inner_race",
+   "end": "FE",
+   "size_in": 0.007,
+   "load_hp": 2
+  },
+  {
+   "file": 281,
+   "class": "inner_race",
+   "end": "FE",
+   "size_in": 0.007,
+   "load_hp": 3
+  },
+  {
+   "file": 274,
+   "class": "inner_race",
+   "end": "FE",
+   "size_in": 0.014,
+   "load_hp": 0
+  },
+  {
+   "file": 275,
+   "class": "inner_race",
+   "end": "FE",
+   "size_in": 0.014,
+   "load_hp": 1
+  },
+  {
+   "file": 276,
+   "class": "inner_race",
+   "end": "FE",
+   "size_in": 0.014,
+   "load_hp": 2
+  },
+  {
+   "file": 277,
+   "class": "inner_race",
+   "end": "FE",
+   "size_in": 0.014,
+   "load_hp": 3
+  },
+  {
+   "file": 270,
+   "class": "inner_race",
+   "end": "FE",
+   "size_in": 0.021,
+   "load_hp": 0
+  },
+  {
+   "file": 271,
+   "class": "inner_race",
+   "end": "FE",
+   "size_in": 0.021,
+   "load_hp": 1
+  },
+  {
+   "file": 272,
+   "class": "inner_race",
+   "end": "FE",
+   "size_in": 0.021,
+   "load_hp": 2
+  },
+  {
+   "file": 273,
+   "class": "inner_race",
+   "end": "FE",
+   "size_in": 0.021,
+   "load_hp": 3
+  },
+  {
+   "file": 282,
+   "class": "ball",
+   "end": "FE",
+   "size_in": 0.007,
+   "load_hp": 0
+  },
+  {
+   "file": 283,
+   "class": "ball",
+   "end": "FE",
+   "size_in": 0.007,
+   "load_hp": 1
+  },
+  {
+   "file": 284,
+   "class": "ball",
+   "end": "FE",
+   "size_in": 0.007,
+   "load_hp": 2
+  },
+  {
+   "file": 285,
+   "class": "ball",
+   "end": "FE",
+   "size_in": 0.007,
+   "load_hp": 3
+  },
+  {
+   "file": 286,
+   "class": "ball",
+   "end": "FE",
+   "size_in": 0.014,
+   "load_hp": 0
+  },
+  {
+   "file": 287,
+   "class": "ball",
+   "end": "FE",
+   "size_in": 0.014,
+   "load_hp": 1
+  },
+  {
+   "file": 288,
+   "class": "ball",
+   "end": "FE",
+   "size_in": 0.014,
+   "load_hp": 2
+  },
+  {
+   "file": 289,
+   "class": "ball",
+   "end": "FE",
+   "size_in": 0.014,
+   "load_hp": 3
+  },
+  {
+   "file": 290,
+   "class": "ball",
+   "end": "FE",
+   "size_in": 0.021,
+   "load_hp": 0
+  },
+  {
+   "file": 291,
+   "class": "ball",
+   "end": "FE",
+   "size_in": 0.021,
+   "load_hp": 1
+  },
+  {
+   "file": 292,
+   "class": "ball",
+   "end": "FE",
+   "size_in": 0.021,
+   "load_hp": 2
+  },
+  {
+   "file": 293,
+   "class": "ball",
+   "end": "FE",
+   "size_in": 0.021,
+   "load_hp": 3
+  },
+  {
+   "file": 294,
+   "class": "outer_race",
+   "end": "FE",
+   "size_in": 0.007,
+   "load_hp": 0
+  },
+  {
+   "file": 295,
+   "class": "outer_race",
+   "end": "FE",
+   "size_in": 0.007,
+   "load_hp": 1
+  },
+  {
+   "file": 296,
+   "class": "outer_race",
+   "end": "FE",
+   "size_in": 0.007,
+   "load_hp": 2
+  },
+  {
+   "file": 297,
+   "class": "outer_race",
+   "end": "FE",
+   "size_in": 0.007,
+   "load_hp": 3
+  },
+  {
+   "file": 313,
+   "class": "outer_race",
+   "end": "FE",
+   "size_in": 0.014,
+   "load_hp": 0
+  },
+  {
+   "file": 309,
+   "class": "outer_race",
+   "end": "FE",
+   "size_in": 0.014,
+   "load_hp": 1
+  },
+  {
+   "file": 311,
+   "class": "outer_race",
+   "end": "FE",
+   "size_in": 0.014,
+   "load_hp": 2
+  },
+  {
+   "file": 312,
+   "class": "outer_race",
+   "end": "FE",
+   "size_in": 0.014,
+   "load_hp": 3
+  },
+  {
+   "file": 315,
+   "class": "outer_race",
+   "end": "FE",
+   "size_in": 0.021,
+   "load_hp": 0
+  },
+  {
+   "file": 316,
+   "class": "outer_race",
+   "end": "FE",
+   "size_in": 0.021,
+   "load_hp": 1
+  },
+  {
+   "file": 317,
+   "class": "outer_race",
+   "end": "FE",
+   "size_in": 0.021,
+   "load_hp": 2
+  },
+  {
+   "file": 318,
+   "class": "outer_race",
+   "end": "FE",
+   "size_in": 0.021,
+   "load_hp": 3
+  }
+ ]
+}

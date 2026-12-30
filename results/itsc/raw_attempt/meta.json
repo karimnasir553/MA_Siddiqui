@@ -1,0 +1,14 @@
+{
+ "classes": [
+  "healthy",
+  "itsc_10",
+  "itsc_20",
+  "itsc_30",
+  "itsc_40"
+ ],
+ "window": 200,
+ "stride": 100,
+ "fs": 1000,
+ "split": "repetitions 1-4 train, repetition 5 test",
+ "source": "https://github.com/ibarram/ITSC RAW_Signals.zip (md5 54914b0d0612d8ca7b4f6ab5169f5c0e)"
+}

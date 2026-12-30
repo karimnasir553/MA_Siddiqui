@@ -20,35 +20,26 @@ Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg (FAU), Erlangen, Germany}}
 \maketitle
 
 \begin{abstract}
-Attribution methods such as SHAP are often used to say which sensor a fault
-classifier relied on, but in fault diagnosis these explanations are rarely
-checked against anything the model was not trained on. We use a property of the
-MoboFleet dataset to do that check. Three of its fault types were recorded on
-the left and on the right side of a differential-drive robot, but the class
-label carries no side. The side is therefore a ground truth that an
-explanation can find only by reading the model. On an LSTM classifier (97.4\%
-accuracy, five classes, four robots) we compare windowed SHAP, TimeSHAP and a
-perturbation method using a lateralization index and a control fault whose
-side signal is about a hundred times weaker in the raw sensors. All three
-methods recover the side of the added load and the drive wheel cable against
-zero ($p<0.001$) and stay null on the control, but an LSTM with random weights
-also produces part of this signal. TimeSHAP and the perturbation method exceed
-it (by $+0.73$ and $+0.48$ on the added load); windowed SHAP does not. Flat KernelSHAP over all 1,560 inputs
-does not, and an ablation shows the cause is the coalition budget, not the
-loss of temporal structure. We then use the same test on federated training.
-More robots in the federation strengthen the side signal on the weaker fault
-(TimeSHAP $\Delta$LI $+0.827$ to about $+1.2$) while accuracy falls (0.970 to
-0.953). On a robot the federation never saw, accuracy drops by twelve points
-but the side signal does not change. A deletion test agrees with the side
-test: blanking TimeSHAP's five top-ranked sensors lowers the model's confidence
-by 0.75 on average, against 0.23 for five random sensors. In a planted-fault
-test, where a bump on one known channel during one known second is the only
-difference between two classes, the three structure-preserving methods rank
-the planted channel first in 20 of 20 windows down to a bump of 0.5 standard
-deviations, in none once the weights are randomised, and flat KernelSHAP in
-none. On a bearing dataset
-the fleet-size effect did not repeat, so we report it as specific to this
-fleet.
+Attribution methods such as SHAP are often used to say where a fault is. Of
+312 papers we screened that apply SHAP to fault sensor data, 54 use it to name
+a fault location, and none checks that against a recorded one. We do that
+check on the MoboFleet robots, where three fault types were recorded on the
+left and on the right wheel but the class label carries no side. On an LSTM
+classifier (97.4\% accuracy, five classes, four robots) we compare windowed
+SHAP, TimeSHAP, a perturbation method and flat KernelSHAP with a
+lateralization index, a control fault, a planted left/right fault and the mean
+of five random-weight LSTMs as the reference. TimeSHAP and the perturbation
+method exceed that reference on both lateral faults (by $+0.74$ and $+0.49$ on
+the added load) and stay null on the control. Windowed SHAP recovers a planted
+side but not the real side beyond the random reference, and flat KernelSHAP
+finds neither, because its coalition budget is too small. A deletion test and a
+planted-fault test agree with the side test. Under federated training the
+TimeSHAP side signal clears the random reference in every federation of two or
+more robots, and holds on a robot the federation never saw despite a
+twelve-point accuracy drop. On two bearing rigs the result is mixed. On CWRU
+one damage type passes and the test fails its own planted check. On MAFAULDA
+the explanations of outer-race damage point at the opposite bearing, where the
+vibration is larger: faithful to the model, wrong as a location.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -68,7 +59,11 @@ the location of the fault \cite{theissler2022explainable}.
 The weak point is checking. An attribution is a claim about the model, and in
 most fault-diagnosis work it is judged by whether it looks physically sensible.
 That test is circular when the same engineering intuition is used to design the
-fault, choose the sensors and judge the explanation. A stronger test needs a
+fault, choose the sensors and judge the explanation. In an abstract screen of
+570 OpenAlex records on SHAP and fault diagnosis (December 2026), 312 apply
+SHAP to sensor or time-series data and 54 use it to name a fault location or
+root cause. We found none that checks such a claim against a recorded fault
+location with a control. A stronger test needs a
 quantity the explanation should recover that the classifier was never told.
 
 MoboFleet \cite{ren2026fedrlmem} contains one by accident. Three of its five
@@ -86,8 +81,11 @@ robot: a lateralization index, a difference that cancels fixed hardware bias,
 and a control fault checked against the raw sensors (Section~\ref{sec:metrics}).
 \item A comparison of four attribution methods under this test and under
 precision against declared fault domains, a deletion test, a planted
-fault and a random-weight check, with an ablation that locates why flat KernelSHAP fails
-(Section~\ref{sec:results}).
+fault, a planted left/right fault and a five-seed random-weight reference, with
+an ablation that locates why flat KernelSHAP fails (Section~\ref{sec:results}).
+\item The same test on two bearing rigs, where it gives one clear pass, finds
+explanations that point at the undamaged bearing, and on one rig fails its own
+planted check (Section~\ref{sec:bearing}).
 \item The first use, to our knowledge, of such a ground truth to study how the
 training arrangement of a federated fleet changes what the explanation finds:
 fleet size, and participating against non-participating robots
@@ -115,6 +113,13 @@ property the model was not trained on.
 time series and for maintenance note that explanations are mostly judged
 qualitatively \cite{theissler2022explainable}. Where a ground truth is used, it
 is usually the injected fault location, which is also what the label encodes.
+Recent work compares SHAP rankings with physical expectation: a physics
+consistency index for photovoltaic faults \cite{banimelhem2026pv}, a
+fault-signature table fixed before training on MAFAULDA and CWRU
+\cite{yin2026prereg}, and the energy in fault resonance bands
+\cite{chen2026ecr}. These check against what should matter, not against where
+the fault is. A review of 133 studies names insufficient validation of
+explanations as an open problem \cite{bhusare2026review}.
 The side label here is finer than the class label and absent from it.
 Closest to our test, Harinarayanan \cite{harinarayanan2026bilateral} injects
 left, right and dual engine fires in a simulated two-engine aircraft. That work
@@ -127,7 +132,10 @@ side, a random-weight reference, and on real robots.
 
 \emph{Federated explanations.} Work on SHAP under federated learning
 \cite{ducange2026fedshap,bonsignori2026iflash,gholizade2026fedxai} addresses
-how to compute or aggregate attributions without sharing data. The
+how to compute or aggregate attributions without sharing data. In fault
+diagnosis, XFL \cite{rahmati2026xfl} uses SHAP on a federated model and
+reports how well the top features agree across clients, not whether they are
+right. The
 participation gap \cite{yuan2022generalization} measures how risk differs on
 clients that did not train the model. We measure the same gap on the
 attribution.
@@ -305,7 +313,7 @@ makes $M$ large; it is not itself the mechanism.
 \caption{$\Delta$LI between right- and left-faulted windows (20 per side,
 Welch test). Positive means the attribution moves right when the fault does.
 Lower block: the same windows explained on an LSTM with random weights
-(Section~\ref{sec:scramble}).}
+(seed 123; Section~\ref{sec:scramble} uses five seeds).}
 \label{tab:lateral}
 \begin{tabular}{lrrr}
 \toprule
@@ -433,13 +441,30 @@ blanking the planted channel changes nothing ($-0.001$). The methods then find
 nothing either, which is the correct answer for this model. The attribution
 follows what the model uses, down to the smallest bump the model learns.
 
+\subsection{Planted side}
+\label{sec:plantedside}
+
+The side test rests on the recorded side. To test the test, we planted one.
+Copies of normal windows get a bump of $+1.5$ standard deviations during steps
+20--29 on the left wheel current in one half and on the right wheel current in
+the other half. Both halves form one extra class; the label carries no side.
+The LSTM, trained as before, classifies 99.0\% of planted and 96.2\% of normal
+test windows correctly. Over 20 windows per side, the perturbation method gives
+$\Delta$LI $+1.56$ with the correct sign on 100\% of windows, TimeSHAP $+1.47$
+(95\%) and windowed SHAP $+1.43$ (93\%), all $p<10^{-11}$. Flat KernelSHAP
+gives $-0.04$ (53\%). On five random-weight LSTMs every method stays within
+$\pm0.06$, with the correct sign on 45 to 55\% of windows. The index recovers a
+side the label does not carry when the model uses it. Windowed SHAP passes here
+and fails on the real faults (Section~\ref{sec:scramble}), so a planted fault
+alone does not validate a method.
+
 \subsection{Random-weight check}
 \label{sec:scramble}
 
 An attribution can track the input without tracking the model
 \cite{adebayo2018sanity}. To separate the two we repeated the side test and the
-planted test on an LSTM of the same architecture with fresh random weights
-(seed 123), explaining the same windows.
+planted test on LSTMs of the same architecture with fresh random weights,
+explaining the same windows.
 
 On the planted fault the check passes cleanly: with random weights every
 method ranks the planted channel first in 0 of 20 windows
@@ -452,13 +477,15 @@ faults for every structure-preserving method ($p\le0.010$), and none on the
 thumbtack. The faulted wheel's current lies far from the training mean in the
 raw data (Section~\ref{sec:metrics}), so replacing it with the mean moves the
 output of almost any function of the input. The fair reference for
-$\Delta$LI is therefore this random-weight level, not zero. Bootstrapping
-over windows, TimeSHAP exceeds it by $+0.73$ on the added load (95\% interval
-$[+0.40, +1.04]$) and $+0.61$ on the cable ($[+0.26, +0.95]$), and the
-perturbation method by $+0.48$ ($[+0.15, +0.82]$) and $+0.33$
-($[+0.07, +0.61]$). Windowed SHAP does not: $-0.03$ ($[-0.24, +0.18]$) and
-$-0.05$ ($[-0.25, +0.14]$). Its side signal is what the input alone produces.
-This is one random initialisation; further seeds would narrow the reference.
+$\Delta$LI is therefore this random-weight level, not zero. We take the mean
+over five random initialisations (seeds 123, 1, 2, 3 and 4) and bootstrap the
+difference, resampling windows within each group. TimeSHAP exceeds the
+reference by $+0.74$ on the added load (95\% interval $[+0.48, +0.99]$) and
+$+0.50$ on the cable ($[+0.19, +0.79]$), and the perturbation method by $+0.49$
+($[+0.23, +0.73]$) and $+0.25$ ($[+0.04, +0.46]$). Windowed SHAP does not:
+$-0.03$ ($[-0.16, +0.09]$) and $-0.14$ ($[-0.26, -0.03]$). Its side signal is
+what the input alone produces. On the thumbtack no method differs from the
+reference.
 
 \subsection{Sensitivity to method settings}
 
@@ -507,6 +534,96 @@ about 512 and flat KernelSHAP 2,880 (60 coalitions against the 48-window
 background of the six-class planted model; 2,400 with the five-class model). All three structure-preserving methods are fast enough to
 explain every window a robot reports.
 
+\section{The Side Test on Bearing Rigs}
+\label{sec:bearing}
+
+To see whether the test carries over, we applied it unchanged to two bearing
+rigs on which the damaged bearing was fitted at one of two ends. As on the
+robots, the class label gives the damage type only.
+
+\emph{Data.} On CWRU \cite{cwru}, drive-end (DE) and fan-end (FE)
+accelerometers are sampled at 12\,kHz. We use 76 recordings: normal, and
+inner-race, ball and outer-race damage at either end. Frames of 64 samples
+give 8 log band energies per sensor, and a window is 32 frames, so
+$32\times16$ inputs. The first 80\% of each recording in time is used for
+training and the rest for testing. On MAFAULDA \cite{mafaulda}, triaxial
+accelerometers on the underhang (UH) and overhang (OH) bearings are sampled at
+50\,kHz. A window is 8,192 samples in 32 frames of 256, with 4 log band
+energies per axis, so $32\times24$ inputs. Of the 1,120 recordings, 20\% of
+each class, end and imbalance mass go to the test set. The LSTM, its training
+settings and the four methods are as on the robots. Test accuracy is 0.999 on
+CWRU and 1.000 on MAFAULDA.
+
+\emph{Test.} LI is computed over all channels of the two ends, $\Delta$LI
+between windows damaged at one end and at the other (20 per end), and the
+reference is the mean of five random-weight LSTMs, as in
+Section~\ref{sec:scramble}. The control splits normal windows by motor load
+(CWRU, 0--1 against 2--3\,hp) or by rotation speed (MAFAULDA, lower against
+upper half). The planted check adds $+1.5$ to one band of one end's sensor
+during six frames, in half of the normal copies at each end, as one extra
+class.
+
+\begin{table}[t]
+\centering
+\caption{Bearing rigs. Trained $\Delta$LI minus the mean of five
+random-weight LSTMs. Positive means the explanation moves to the damaged end
+more than a random model's does. Planted rows: trained $\Delta$LI and share of
+windows on the correct end.}
+\label{tab:bearing}
+\begin{tabular}{lrrr}
+\toprule
+ & Windowed & TimeSHAP & Perturbation\\
+\midrule
+\multicolumn{4}{l}{\emph{CWRU, drive end against fan end}}\\
+Inner race       & $-0.04$ & $+0.05$ & $+0.12$\\
+Ball             & $-0.06$ & $+0.17$ & $\mathbf{+0.25}$\\
+Outer race       & $\mathbf{-0.15}$ & $-0.02$ & $-0.03$\\
+Normal (control) & $-0.02$ & $\mathbf{+0.21}$ & $-0.01$\\
+Planted          & $-0.06$, 38\% & $+0.01$, 38\% & $-0.03$, 47\%\\
+\midrule
+\multicolumn{4}{l}{\emph{MAFAULDA, underhang against overhang}}\\
+Cage             & $+0.02$ & $+0.07$ & $-0.06$\\
+Outer race       & $\mathbf{-0.19}$ & $\mathbf{-0.82}$ & $\mathbf{-0.87}$\\
+Ball             & $\mathbf{+0.18}$ & $\mathbf{+0.19}$ & $-0.10$\\
+Normal (control) & $\mathbf{-0.39}$ & $\mathbf{-0.34}$ & $-0.02$\\
+Planted          & $+0.14$, 70\% & $+0.53$, 90\% & $+0.13$, 62\%\\
+\bottomrule
+\multicolumn{4}{l}{\footnotesize Bold: 95\% bootstrap interval excludes zero.}
+\end{tabular}
+\end{table}
+
+\emph{CWRU.} Against zero, the perturbation method finds the damaged end for
+all three damage types ($+0.24$ to $+0.33$, $p\le0.003$) and TimeSHAP for ball
+and outer race, but TimeSHAP also finds an end in the normal control ($+0.21$,
+$p<10^{-7}$). Against the random reference only the perturbation method on
+ball damage remains (Table~\ref{tab:bearing}); the outer-race signal is what a
+random model gives ($+0.26$ to $+0.35$). The planted check does not rescue the
+result. With the bump in frames 11--16 the model did not learn it (it called
+every normal window planted). With the bump in frames 25--30 it learned it
+perfectly, yet no method found the end (38 to 47\% of windows correct). On
+CWRU the test fails its own check, so we treat the CWRU side results as
+inconclusive.
+
+\emph{MAFAULDA.} Here the planted check passes: TimeSHAP $\Delta$LI $+0.53$
+($p=10^{-8}$, 90\% of windows correct), windowed SHAP $+0.14$ ($p<0.001$,
+70\%), the perturbation method $+0.13$ ($p=0.11$, 62\%), against $+0.01$ to
+$+0.05$ on random weights. On real outer-race damage, TimeSHAP and the
+perturbation method point firmly at the opposite bearing, $0.82$ and $0.87$
+below the random reference. The raw data do the same: the mean UH-minus-OH
+band energy is $-0.43$ with the damage in the underhang bearing and $+0.14$
+with it in the overhang bearing, so the vibration is larger at the other end.
+The model relies on that sensor, and the explanation reports it. On ball damage
+TimeSHAP and windowed SHAP exceed the random reference by $+0.19$ and $+0.18$,
+but the trained $\Delta$LI itself is still negative ($-0.08$). Cage damage
+gives nothing. In the control, random models lean $+0.46$ to one end with no
+damage at all; the trained model removes this lean for windowed SHAP and
+TimeSHAP, but not for the perturbation method ($+0.40$ against $+0.42$).
+
+\emph{A third dataset.} We also tried a motor with inter-turn short circuits in
+one of its three phases \cite{itsc}. With per-frame RMS and harmonic features
+the LSTM reached 52\% on five classes and placed the faulted phase at chance
+(one in three), so the test could not be applied.
+
 \section{Side Signal Under Federated Training}
 \label{sec:fed}
 
@@ -517,13 +634,23 @@ attribution result, so that an explanation change is not just an accuracy
 change.
 
 The random-weight check (Section~\ref{sec:scramble}) applies here. Windowed
-SHAP's side signal on the central model is no higher than that of a
-random-weight model ($+0.28$ and $+0.30$), and its federated values below
-($+0.090$ to $+0.419$) lie in the same range, so we report them but do not read
-them as evidence about the trained model. TimeSHAP stays well above its
-random-weight level ($+0.33$, $+0.31$) in every federation and carries the
-conclusions of this section. These federations were not themselves re-run with
-random weights.
+SHAP does not clear it on the central model, and its federated values below
+($+0.090$ to $+0.419$) lie in the random-weight range, so we report them but do
+not read them as evidence about the trained model. For TimeSHAP we explained
+the same windows of every fleet-size federation on five random-weight LSTMs and
+bootstrapped the difference. On the cable every federation exceeds the
+reference, by $+0.35$ to $+1.19$. On the added load every federation of two or
+more robots does ($+0.56$ to $+0.78$, $p\le0.001$), and two of the four single
+robots do ($+0.60$, $+0.41$) while two do not ($-0.01$, $+0.25$). The perturbation method, checked the same way,
+exceeds the reference on the cable in 10 of 11 federations and on the added
+load in 6 of 11, including the full fleet ($+0.31$, $[+0.07, +0.54]$), but its
+excess shows no trend with fleet size ($+0.29$, $+0.22$, $+0.50$ and $+0.31$
+for one to four robots). With 15 windows per side the thumbtack control is
+noisy: for TimeSHAP 5 of the 11 federations differ from the reference, in both
+directions, and for the perturbation method 2, while the mean over the
+federations at each size stays between $-0.19$ and $+0.10$. TimeSHAP carries
+the conclusions of this section, and the fleet-size effect is a TimeSHAP
+result.
 
 \subsection{Fleet size}
 
@@ -531,7 +658,9 @@ We trained the four single robots, three pairs, three triples and the full
 fleet, and explained 15 windows per side drawn from the held-out windows of the
 robots in each federation (Fig.~\ref{fig:fleet}). On the added load, windowed
 SHAP $\Delta$LI rises from $+0.090$ with one robot to $+0.248$, $+0.258$ and
-$+0.314$, and TimeSHAP from $+0.827$ to about $+1.2$. Two of the four single
+$+0.314$, and TimeSHAP from $+0.827$ to about $+1.2$. Measured above the random
+reference, the TimeSHAP signal rises from $+0.31$ with one robot to $+0.66$ to
+$+0.69$ with two to four. Two of the four single
 robots do not reach significance on the added load ($p=0.89$ and $p=0.16$);
 every federation of two or more does. The cable is high and flat at every size,
 and the control stays at zero. Accuracy moves the other way, from 0.970 to
@@ -594,9 +723,9 @@ property of this fleet, not a general one.
 \section{Discussion and Limitations}
 
 The test has one strong feature: the classifier is never told the side, so the
-explanation cannot get it from the label. It also has narrow coverage. Only two
+explanation cannot get it from the label. It also has narrow coverage. On the robots only two
 faults carry a measurable side, so this is two positive cases and one control,
-on one robot model. The fleet has four robots, so the paired tests in the
+on one robot model; on the two bearing rigs the test gave one clear pass. The fleet has four robots, so the paired tests in the
 participation study run over four values, and the middle points of
 Fig.~\ref{fig:fleet} average three combinations. A null participation gap at
 this size is weak evidence of no gap.
@@ -606,6 +735,19 @@ structure-preserving method a $\Delta$LI of about $+0.3$ on the lateral faults,
 because the faulted channels sit far from the baseline in the raw data. Any
 test of attributions against a physical ground truth should report this
 reference; without it we would have counted windowed SHAP as a pass.
+
+A planted fault is not enough either. Windowed SHAP finds a planted side on
+93\% of windows but not the real side above the random reference, and on CWRU
+the model learned a planted bump perfectly while no method found which end it
+was on. A test of this kind has to be checked on each dataset before its result
+is read.
+
+The bearing rigs show the limit of reading an explanation as a location. On
+MAFAULDA outer-race damage the explanation points at the other bearing, because
+that is where the vibration is larger and where the model looks. The
+explanation is faithful to the model and wrong as a fault location. Work that
+reads the top SHAP sensor as the place of the fault is making a second claim,
+which SHAP itself does not make.
 
 $\Delta$LI also depends on when training stops. Measured every five rounds of a
 50-round federation, windowed SHAP (at the random-weight level, so this is a
@@ -641,7 +783,12 @@ players. Using the same check on
 federated training, more robots give a stronger TimeSHAP side signal on the
 weaker fault at lower accuracy, although this did not repeat on bearing
 data, and an unseen robot is explained as well as a
-seen one despite a twelve-point accuracy drop.
+seen one despite a twelve-point accuracy drop. On two bearing rigs the picture
+is mixed: one clear pass on CWRU, where the test also fails its own planted
+check, and on MAFAULDA explanations that point at the bearing the model listens
+to, which for outer-race damage is not the damaged one. An explanation names
+the sensor the model relies on. Whether that is where the fault is has to be
+tested.
 
 % Code: add the repository link here once it is cleaned up for release.
 
