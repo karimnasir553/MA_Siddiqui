@@ -157,10 +157,21 @@ channel that happens to lie in every domain.
     signature is vibrational rather than lateral, is null for every method,
     and that control is verified directly in the raw sensors.
 
+  \item \textbf{Checks on the test itself.} A random-weight LSTM also produces
+    a side signal, because the damaged wheel's channels lie far from the
+    baseline. Against the mean of five such models only \timeshap{} and the
+    perturbation method still find the side; windowed SHAP does not. A deletion
+    test, a planted fault and a planted side confirm that the methods that pass
+    follow what the model uses. The same test on two bearing rigs and a
+    chemical process gives a mixed picture, including a case where the
+    explanation is faithful to the model and points at the undamaged bearing.
+
   \item \textbf{A robustness check under federated training.} A second
     classifier trained by federated averaging over the four robot clients,
     without pooling their data, loses \SI{2.1}{\percent} of accuracy and
-    exhibits the same attribution behaviour. Across eight estimation runs
+    exhibits the same attribution behaviour. Above the random-weight
+    reference, the \timeshap{} side signal on the weaker lateral fault grows
+    from one robot to two and then holds. Across eight estimation runs
     spanning both training regimes, flat \kernelshap{} named the same sensor
     for all five classes every time, with zero variance. The disclosure cost of
     explaining the federated model is also quantified: beyond the model itself,
@@ -185,7 +196,9 @@ the theory: the Shapley construction, the four attribution methods derived from
 it, and the federated setting. Chapter~\ref{ch:experimental} describes the
 datasets, the classifier, the experiments run and the measures used to score
 them. Chapter~\ref{ch:results} reports detection performance, localization
-accuracy, the ablation, the lateralization test, the agreement between methods,
-and the behaviour of the attribution methods under federated training.
+accuracy, the ablation, the lateralization test and the checks made on it
+(random-weight models, deletion, planted faults), the behaviour of the
+attribution methods under federated training, the same test on other machines,
+and the agreement between methods.
 Chapter~\ref{ch:conclusion} summarises the
 findings, states the limitations of the study, and outlines further work.

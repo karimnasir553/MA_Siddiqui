@@ -86,7 +86,17 @@ seitigen Fehlern die Seite mit dem Fehler. Beim Reißzweckenfehler bleibt das
 Ergebnis für alle vier Verfahren ohne Befund, was die richtige Antwort ist:
 sein seitliches Signal in den Rohdaten ist um zwei Größenordnungen kleiner als
 bei den übrigen Fehlern. Dieser Befund wurde unmittelbar in den Sensorwerten
-gemessen und nicht aus der Mechanik erschlossen.
+gemessen und nicht aus der Mechanik erschlossen. Ein untrainiertes LSTM
+derselben Architektur folgt der Seite allerdings ebenfalls, mit etwa $+0{,}3$.
+Gegenüber dem Mittel aus fünf solchen Modellen finden nur \timeshap{}
+($+0{,}74$ bei der Zusatzlast) und das Perturbationsverfahren ($+0{,}49$) die
+Seite noch, das fensterbasierte SHAP dagegen nicht. Ein Löschtest, ein
+eingepflanzter Fehler und eine eingepflanzte Seite bestätigen diese Trennung.
+Auf zwei Lagerprüfständen und einem Chemieprozess ist das Bild gemischt; auf
+einem Prüfstand zeigen die Erklärungen auf das unbeschädigte Lager: treu
+gegenüber dem Modell, aber falsch als Fehlerort. Im Tennessee-Eastman-Prozess setzen auch untrainierte Modelle die bekannte
+Ursachenvariable häufig an die erste Stelle; gemessen daran finden \timeshap{}
+und das Perturbationsverfahren die Ursache bei vier von fünf Fehlern.
 
 Ein Abgleich der deklarierten Fehlerdomänen mit den Aufzeichnungen, der bislang
 nicht vorlag, ergibt eine Übereinstimmung von etwa \SI{60}{\percent}. Bei drei
@@ -97,15 +107,15 @@ Radencodern berechnet statt misst, weshalb offenbleibt, ob dies ein Mangel der
 Referenz ist.
 
 Da der Klassifikator die Seite nie erhält, lässt sich mit ihr auch prüfen,
-wovon die physikalische Verankerung der Attribution abhängt. Vergrößert man die
-Föderation, so steigt das Signal bei dem Fehler mit der schwächsten gemessenen
-Reaktion von $+0{,}090$ bei einem Roboter auf $+0{,}314$ bei vieren unter
-fenstergruppiertem SHAP, während die Genauigkeit von \SI{97,0}{\percent} auf
-\SI{95,3}{\percent} fällt; beim stärksten Fehler bleibt es über den gesamten
-Bereich unverändert und die Kontrolle bei jeder Größe ohne Befund. Nimmt man
+wovon die physikalische Verankerung der Attribution abhängt. Gemessen über dem
+Niveau zufällig initialisierter Modelle steigt das \timeshap{}-Signal bei dem
+Fehler mit der schwächsten gemessenen Reaktion von $+0{,}31$ bei einem Roboter
+auf etwa $+0{,}68$ bei zwei bis vier Robotern, während die Genauigkeit von
+\SI{97,0}{\percent} auf \SI{95,3}{\percent} fällt; jede Föderation aus zwei
+oder mehr Robotern liegt über diesem Niveau. Nimmt man
 einen Roboter ganz aus dem Training heraus, kostet das auf diesem Roboter zwölf
 Prozentpunkte Genauigkeit, von $0{,}959$ auf $0{,}839$, und verschiebt das
-Seitensignal in keiner der vier Fehler-Verfahren-Zellen. Die auf dem Risiko
+\timeshap{}-Seitensignal bei keinem der beiden seitigen Fehler. Die auf dem Risiko
 definierte Teilnahmelücke tritt in der Attribution nicht auf.
 
 Drittens zeigt ein vorbereitender Einzelroboter-Datensatz, dass kumulative

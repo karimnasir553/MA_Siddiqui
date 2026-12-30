@@ -30,16 +30,17 @@ SHAP, TimeSHAP, a perturbation method and flat KernelSHAP with a
 lateralization index, a control fault, a planted left/right fault and the mean
 of five random-weight LSTMs as the reference. TimeSHAP and the perturbation
 method exceed that reference on both lateral faults (by $+0.74$ and $+0.49$ on
-the added load) and stay null on the control. Windowed SHAP recovers a planted
-side but not the real side beyond the random reference, and flat KernelSHAP
-finds neither, because its coalition budget is too small. A deletion test and a
+the added load) and stay null on the control. Windowed SHAP and flat KernelSHAP do
+not. A deletion test and a
 planted-fault test agree with the side test. Under federated training the
 TimeSHAP side signal clears the random reference in every federation of two or
 more robots, and holds on a robot the federation never saw despite a
-twelve-point accuracy drop. On two bearing rigs the result is mixed. On CWRU
-one damage type passes and the test fails its own planted check. On MAFAULDA
-the explanations of outer-race damage point at the opposite bearing, where the
-vibration is larger: faithful to the model, wrong as a location.
+twelve-point accuracy drop. On the Tennessee Eastman Process, untrained models
+rank the known root-cause variable first on three of five faults; against that
+reference TimeSHAP and the perturbation method pass on four. On two bearing
+rigs the result is mixed: on MAFAULDA the explanations of outer-race damage
+point at the opposite bearing, where the vibration is larger: faithful to the
+model, wrong as a location.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -83,9 +84,11 @@ and a control fault checked against the raw sensors (Section~\ref{sec:metrics}).
 precision against declared fault domains, a deletion test, a planted
 fault, a planted left/right fault and a five-seed random-weight reference, with
 an ablation that locates why flat KernelSHAP fails (Section~\ref{sec:results}).
-\item The same test on two bearing rigs, where it gives one clear pass, finds
-explanations that point at the undamaged bearing, and on one rig fails its own
-planted check (Section~\ref{sec:bearing}).
+\item The same test on a chemical process, where random models already rank
+the root cause first on three of five faults and two methods still pass on
+four, and on two bearing rigs, where it finds explanations that point at the
+undamaged bearing and on one rig fails its own planted check
+(Section~\ref{sec:bearing}).
 \item The first use, to our knowledge, of such a ground truth to study how the
 training arrangement of a federated fleet changes what the explanation finds:
 fleet size, and participating against non-participating robots
@@ -534,7 +537,7 @@ about 512 and flat KernelSHAP 2,880 (60 coalitions against the 48-window
 background of the six-class planted model; 2,400 with the five-class model). All three structure-preserving methods are fast enough to
 explain every window a robot reports.
 
-\section{The Side Test on Bearing Rigs}
+\section{The Test on Other Machines}
 \label{sec:bearing}
 
 To see whether the test carries over, we applied it unchanged to two bearing
@@ -619,10 +622,32 @@ gives nothing. In the control, random models lean $+0.46$ to one end with no
 damage at all; the trained model removes this lean for windowed SHAP and
 TimeSHAP, but not for the perturbation method ($+0.40$ against $+0.42$).
 
-\emph{A third dataset.} We also tried a motor with inter-turn short circuits in
-one of its three phases \cite{itsc}. With per-frame RMS and harmonic features
-the LSTM reached 52\% on five classes and placed the faulted phase at chance
-(one in three), so the test could not be applied.
+\emph{A motor with a faulted phase.} We also tried a motor with inter-turn
+short circuits in one of its three phases \cite{itsc}. With per-frame RMS and
+harmonic features the LSTM reached 52\% on five classes and placed the faulted
+phase at chance (one in three), so the test could not be applied.
+
+\emph{A chemical process with a known root cause.} The Tennessee Eastman
+Process \cite{downs1993tep} (Braatz data \cite{chiang2001fdd}, 52 variables)
+has no side, but for five faults the variable the disturbance enters through
+is clear from the process: IDV4 (XMEAS9, XMV10), IDV5 (XMEAS22, XMV11), IDV6
+(XMEAS1, XMV3), IDV7 (XMEAS4, XMV4) and IDV14 (XMEAS9, XMEAS21, XMV10). The
+LSTM reaches 93.1\% on normal operation and these faults (windows of 20
+samples). The baseline for a removed input must be the normal-operation mean:
+with the all-class mean, which includes IDV6 values about 90 sd out, every
+method missed almost every root cause. A top-1 hit alone says little: on
+IDV4, IDV7 and IDV14 the root variable also moves most in the raw data, and
+random-weight models rank it first in 65 to 100\% of windows. The share of
+attribution on the root set separates them: TimeSHAP and the perturbation
+method put 0.30 to 1.00 on it against 0.04 to 0.43 for random models, on every
+fault but IDV6. The clearest case is IDV5, where the control loop hides the
+disturbance: random models rank a root variable first in 0 to 5\% of windows,
+the trained model's explanations in 75 to 95\%. IDV6, a feed loss that moves
+the whole plant, defeats every method. Windowed SHAP exceeds the reference by
+less and flat KernelSHAP not at all. A fault-start test on the same data
+(windows spanning the known onset) failed: random LSTMs put more weight on the
+late, faulted steps than the trained model, because any LSTM leans on the last
+steps of a window.
 
 \section{Side Signal Under Federated Training}
 \label{sec:fed}
@@ -646,7 +671,7 @@ exceeds the reference on the cable in 10 of 11 federations and on the added
 load in 6 of 11, including the full fleet ($+0.31$, $[+0.07, +0.54]$), but its
 excess shows no trend with fleet size ($+0.29$, $+0.22$, $+0.50$ and $+0.31$
 for one to four robots). With 15 windows per side the thumbtack control is
-noisy: for TimeSHAP 5 of the 11 federations differ from the reference, in both
+noisy: for TimeSHAP 4 of the 11 federations differ from the reference, in both
 directions, and for the perturbation method 2, while the mean over the
 federations at each size stays between $-0.19$ and $+0.10$. TimeSHAP carries
 the conclusions of this section, and the fleet-size effect is a TimeSHAP
@@ -783,8 +808,10 @@ players. Using the same check on
 federated training, more robots give a stronger TimeSHAP side signal on the
 weaker fault at lower accuracy, although this did not repeat on bearing
 data, and an unseen robot is explained as well as a
-seen one despite a twelve-point accuracy drop. On two bearing rigs the picture
-is mixed: one clear pass on CWRU, where the test also fails its own planted
+seen one despite a twelve-point accuracy drop. On the Tennessee Eastman Process,
+TimeSHAP and the perturbation method find the root cause on four of five
+faults above a random reference that alone ranks it first on three. On two
+bearing rigs the picture is mixed: one clear pass on CWRU, where the test also fails its own planted
 check, and on MAFAULDA explanations that point at the bearing the model listens
 to, which for outer-race damage is not the damaged one. An explanation names
 the sensor the model relies on. Whether that is where the fault is has to be

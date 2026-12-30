@@ -52,13 +52,13 @@ varied once. Explaining the federated model took twenty-six channel means across
 the network and no raw sensor window at any point.
 
 Because the classifier never receives the side, it also serves to test what the
-attribution's grounding depends on. Enlarging the federation raises the signal
-on the fault with the weakest measured response, from $+0.090$ at one robot to
-$+0.314$ at four under windowed SHAP, while accuracy falls from
-\SI{97.0}{\percent} to \SI{95.3}{\percent}; the strongest fault is flat across
-that range and the control null at every size. Holding one robot out of
+attribution's grounding depends on. Measured above the random-weight reference
+described below, the \timeshap{} signal on the fault with the weakest measured
+response rises from $+0.31$ with one robot to about $+0.68$ with two to four,
+while accuracy falls from \SI{97.0}{\percent} to \SI{95.3}{\percent}, and every
+federation of two or more robots clears the reference. Holding one robot out of
 training altogether costs twelve points of accuracy on it, from $0.959$ to
-$0.839$, and moves the side signal in none of four fault-and-method cells. The
+$0.839$, and moves the \timeshap{} side signal in neither lateral fault. The
 participation gap, defined on risk, does not appear in the attribution.
 
 Three further results. Top-$k$ localization accuracy turns out to be weak when
@@ -73,7 +73,16 @@ on the left wheel or the right and reaches significance on no fault, while the
 three structure-preserving methods change sides with the fault on exactly the
 two faults that are mechanically lateral. The thumbtack is null for all four,
 which is the correct answer: its lateral signal in the raw sensors is two
-orders of magnitude smaller than the other faults'. And on a preliminary
+orders of magnitude smaller than the other faults'. An untrained LSTM of the
+same architecture, however, also follows the side, at about $+0.3$. Against the
+mean of five such models only \timeshap{} ($+0.74$ on the added load) and the
+perturbation method ($+0.49$) still find it, and windowed SHAP does not. A
+deletion test, a planted fault and a planted side agree with that split. On
+two bearing rigs and a chemical process the result is mixed; on one rig the
+explanations point at the undamaged bearing, faithful to the model and wrong as
+a location. On the Tennessee Eastman Process, an untrained model often ranks the known
+root-cause variable first as well; measured against that, \timeshap{} and the
+perturbation method find the root cause on four of five faults. And on a preliminary
 single-robot dataset, cumulative sensor channels such as wheel-encoder counts
 stand in for elapsed time and swamp every attribution. The explanations look
 confident. No training metric catches them.

@@ -42,7 +42,11 @@ moves when the damage moves, the three sequence-aware methods separate from the
 flattened one on both lateral faults, under both training regimes, and all four
 correctly find nothing on the fault whose signature is not lateral. That last
 result is the one that makes the rest credible, and it was verified in the raw
-sensor values rather than argued from the mechanics.
+sensor values rather than argued from the mechanics. A random-weight model,
+however, also moves with the damage, because the damaged wheel's channels lie
+far from the baseline. Against that reference two methods remain,
+\timeshap{} and the perturbation method, and windowed SHAP's side signal turns
+out to be the input's rather than the model's.
 
 The ablation of Section~\ref{sec:results-ablation} locates the cause, and not
 where the first reading of RQ3 put it. The degeneracy is produced by the
@@ -66,6 +70,29 @@ three structure-preserving methods separate the sides on exactly the two faults
 that have one ($p < 0.001$ in all six cases). The thumbtack is null for every
 method, and its lateral signal in the raw sensors is two orders of magnitude
 smaller than the other faults', so the control is measured rather than assumed.
+
+The test was then checked from four sides. Against the mean of five
+random-weight models, \timeshap{} exceeds the reference by $+0.74$ and $+0.50$
+on the two lateral faults and the perturbation method by $+0.49$ and $+0.25$;
+windowed SHAP does not exceed it. A deletion test agrees with this ordering. A
+planted fault is found by the three structure-preserving methods in 59 or 60 of
+60 windows and by no method on random weights, and a planted side is recovered
+in 93 to \SI{100}{\percent} of windows and at chance on random weights. Under
+federated training the \timeshap{} signal clears the random reference in every
+federation of two or more robots.
+
+On other machines the picture is mixed. On CWRU the test fails its own planted
+check and is inconclusive. On MAFAULDA it passes the planted check, and on
+outer-race damage the explanations point firmly at the opposite bearing, where
+the raw vibration is also larger: faithful to the model, wrong as a location.
+ITSC could not be tested because the model never learned the faulted phase.
+On the Tennessee Eastman Process, random models rank the known root-cause
+variable first in 65 to \SI{100}{\percent} of windows on three of five faults,
+so a top-1 hit there says little; measured by the share of attribution on the
+root variable against the random reference, \timeshap{} and the perturbation
+method pass on four of five faults, and every method fails on the loss of the
+A feed, which moves the whole plant. A fault-start test on the same data could
+not separate the trained model from random ones.
 
 \section{Interpretation}
 
@@ -251,6 +278,21 @@ sides of the robot under one class label while two domains are named for the
 right-side variant; the domains are largely symmetric so the mismatch is
 unlikely to be material, but this has not been verified.
 
+\paragraph{The side signal is partly the input's.} A random-weight model gives
+every structure-preserving method a $\Delta\mathrm{LI}$ of about $+0.3$ on the
+lateral faults. Results against zero overstate what the trained model
+contributes, and the federated comparisons of
+Section~\ref{sec:results-fleet} were first computed against zero; only their
+\timeshap{} and perturbation re-check, on the fleet-size federations, is made
+against the random reference. The leave-one-robot-out comparison has not been
+re-checked this way.
+
+\paragraph{Coverage beyond the fleet.} On the robots two faults carry a
+measurable side. On the other machines the test gave one clear pass, failed its
+own planted check once and could not be applied once. The results there show
+where the test works and where it does not; they do not establish that SHAP
+locates faults in general.
+
 \paragraph{Window overlap and setting.} A stride of 32 against a window of 60
 means adjacent windows share observations, so the stratified split is not
 strictly independent; a grouped split by session would be preferable. Finally,
@@ -325,8 +367,19 @@ reproduced both: flat \kernelshap{} named one sensor for every class, and
 grouping repaired it to the same degree. Across eight estimation runs spanning
 both training regimes there was no exception.
 
-Two things follow for practice. The representation you hand an attribution
+The left/right test sharpens the comparison. Two methods, \timeshap{} and the
+perturbation method, follow the damaged wheel beyond what an untrained model
+of the same architecture produces; windowed SHAP, which repairs the
+discrimination failure, does not. A planted side is recovered whenever the
+model uses one. On other machines the same test shows the limit of reading an
+explanation as a location: on MAFAULDA outer-race damage the explanation names
+the bearing the model listens to, which is not the damaged one.
+
+Three things follow for practice. The representation you hand an attribution
 method counts for at least as much as which method you pick, and here it
-counted for more. And a localization metric means nothing on its own: report it
+counted for more. A localization metric means nothing on its own: report it
 against a random baseline and against some measure of class sensitivity, or a
-method that ignores the fault entirely will look like one that found it.
+method that ignores the fault entirely will look like one that found it. And
+an attribution that agrees with the physics may still be the data talking:
+compare it with the same explanation of an untrained model before reading it
+as evidence about the trained one.

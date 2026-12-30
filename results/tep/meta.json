@@ -1,0 +1,12 @@
+{
+  "classes": [
+    "normal",
+    "IDV4",
+    "IDV5",
+    "IDV6",
+    "IDV7",
+    "IDV14"
+  ],
+  "window": 20,
+  "stride": 5
+}

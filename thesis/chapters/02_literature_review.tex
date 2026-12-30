@@ -372,6 +372,29 @@ broad, spanning 7 to 10 of 26 channels, so an uninformative method already gets
 a substantial hit rate. Any score computed against them has to be reported next
 to a random baseline.
 
+How often such a check is made can be counted. An abstract screen of 570
+OpenAlex records matching SHAP or Shapley together with fault diagnosis,
+detection, localization or isolation (December 2026) finds 312 that apply SHAP
+to sensor or time-series data and 54 that use it to name a fault location or
+root cause. Of the 23 whose abstracts mention any check of the explanation,
+seven compare it with physical or expert expectation: a physics consistency
+index for photovoltaic faults \citep{banimelhem2026pv}, a fault-signature table
+fixed before training on MAFAULDA and CWRU \citep{yin2026prereg}, the energy
+in fault resonance bands \citep{chen2026ecr}, and four others. Five check
+fidelity to the model by deletion or masking, and one, in a federated setting,
+checks agreement between clients \citep{rahmati2026xfl}. None checks the
+explanation against a recorded fault location with a control, and a review of
+133 studies names insufficient validation of explanations as an open problem
+\citep{bhusare2026review}. The screen is limited to one index and to
+abstracts, and 127 of the records have none.
+
+Closest to the test used in this thesis, \citet{harinarayanan2026bilateral}
+injects left, right and dual engine fires in a simulated two-engine aircraft
+and applies the same normalised left--right ratio to the attention-derived
+attributions of a Transformer, which point at the healthy engine. There the
+ratio describes the model. Here it is used as a test of the explanation, with
+a control fault, a random-weight reference and recorded robot data.
+
 \section{Research Gap}
 \label{sec:lit-gap}
 
@@ -384,7 +407,9 @@ structure and failure physics, is untested.
 
 \emph{Evaluation.} Attribution for time series is judged mostly by perturbation
 proxies whose circularity gets acknowledged and rarely avoided. Physically
-induced faults allow a stronger standard that nobody has used systematically.
+induced faults allow a stronger standard that nobody has used systematically:
+54 of 312 screened papers use SHAP to name a fault location, and none checks
+that location against a recorded one.
 
 \emph{Comparison under controlled conditions.} Published comparisons usually
 evaluate methods on different models, datasets or preprocessing pipelines, which

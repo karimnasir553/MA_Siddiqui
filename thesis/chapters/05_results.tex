@@ -893,7 +893,10 @@ is what the contrast below rests on.
   \caption[Lateralization differences]{$\Delta\mathrm{LI}$ with a Welch
            $t$-test over the per-window values. Flat \kernelshap{} reaches
            significance on no fault; the three structure-preserving methods
-           reach it on exactly the two faults that have a side.}
+           reach it on exactly the two faults that have a side. The test here
+           is against zero; Section~\ref{sec:results-scramble} tests the same
+           values against random-weight models, and only \timeshap{} and the
+           perturbation method pass.}
   \label{tab:lateral}
   \begin{tabular}{lrrrr}
     \toprule
@@ -929,7 +932,10 @@ precision@$k$, because \texttt{pwm\_right} lies in all three declared domains.
 \timeshap{} shows the largest index, naming
 \texttt{current\_ma\_left} on left-damaged windows of both lateral faults
 and \texttt{current\_ma\_right} on right-damaged ones. Windowed SHAP and the
-perturbation method also reach significance on both.
+perturbation method also reach significance on both. Against zero, then, three
+methods find the side. Section~\ref{sec:results-scramble} shows that this
+reference is too weak, and that windowed SHAP's signal is what an untrained
+model of the same architecture also produces.
 
 The ordering those indices imply should not be trusted, and the reason is a
 property of the index rather than of the methods. $\Delta\mathrm{LI}$ weights the
@@ -971,6 +977,8 @@ the one to take, because it cannot be inflated by concentration. The index is
 retained because it is continuous and supports a $t$-test on twenty values a
 side, where the top-1 score is a single proportion; it should be read as
 evidence that a method responds to the side, not as a ranking of how well.
+Neither score, however, says whether the response comes from the trained
+model, which is the question of the next section.
 
 \subsection{The Control Is Verified, Not Assumed}
 
@@ -1052,6 +1060,167 @@ sides and to write the side into the session name. The test is free here, but
 it is not available on a dataset whose protocol did not preserve that
 distinction.
 
+\section{Is the Side Signal the Model's?}
+\label{sec:results-scramble}
+
+The side test asks whether an attribution follows the damaged wheel. It does
+not ask why. An attribution can track the input without tracking the model
+\citep{adebayo2018sanity}: if the damaged wheel's current lies far from the
+baseline, replacing it moves the output of almost any function of the window,
+trained or not. Table~\ref{tab:side-signal} shows that it does lie far from
+the baseline, at about one standard deviation. Four checks separate what the
+model contributes from what the data contributes, and they are reported here
+before the side test is used for anything else.
+
+\subsection{Random-Weight Models}
+
+The same windows were explained on LSTMs of the same architecture with fresh
+random weights, five initialisations in all (seeds 123, 1, 2, 3 and 4). A
+random model still produces a side signal: about $+0.3$ on both lateral faults
+for every structure-preserving method, and none on the thumbtack. The fair
+reference for $\Delta\mathrm{LI}$ is therefore this level, not zero.
+Table~\ref{tab:scramble} reports the trained value minus the mean of the five
+random ones, with a bootstrap interval obtained by resampling windows within
+each group of the trained model and of every random one.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Side signal against random-weight models]{$\Delta\mathrm{LI}$ of the
+           trained model minus the mean over five random-weight LSTMs, with
+           95\,\% bootstrap intervals. Bold: the interval excludes zero.}
+  \label{tab:scramble}
+  \begin{tabular}{lrrr}
+    \toprule
+    Method & Added load & Drive wheel cable & Thumbtack \emph{(control)} \\
+    \midrule
+    Windowed SHAP & $-0.03$ {\footnotesize $[-0.16, +0.09]$}
+      & $\mathbf{-0.14}$ {\footnotesize $[-0.26, -0.03]$}
+      & $-0.02$ {\footnotesize $[-0.13, +0.10]$} \\
+    \timeshap{} & $\mathbf{+0.74}$ {\footnotesize $[+0.48, +0.99]$}
+      & $\mathbf{+0.50}$ {\footnotesize $[+0.19, +0.79]$}
+      & $-0.12$ {\footnotesize $[-0.28, +0.03]$} \\
+    Perturbation & $\mathbf{+0.49}$ {\footnotesize $[+0.23, +0.73]$}
+      & $\mathbf{+0.25}$ {\footnotesize $[+0.04, +0.46]$}
+      & $-0.03$ {\footnotesize $[-0.18, +0.13]$} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\timeshap{} and the perturbation method exceed the random reference on both
+lateral faults and stay at it on the control. Windowed SHAP does not exceed it
+on either fault; on the cable it falls below. Its side signal in
+Table~\ref{tab:lateral} is what the input alone produces, and it is not
+evidence about the trained model. This changes the reading of
+Section~\ref{sec:results-lateral}: two methods find the side, not three.
+It does not change the reading of Section~\ref{sec:results-windowed}, which
+concerns whether a method distinguishes the fault classes at all.
+
+\subsection{Deletion Test}
+
+The side test checks the explanation against the data; a deletion test checks
+it against the model. For each fault class a method's channel ranking was
+taken, its top-$k$ channels were replaced by their training mean in every test
+window of that class, and the mean drop in the predicted probability of the
+true class was measured. The reference is the same drop for $k$ channels drawn
+at random, averaged over 200 draws.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Deletion test]{Mean drop in the true-class probability when a
+           method's top-$k$ channels are replaced by their training mean,
+           averaged over the four faults (314 to 348 test windows per fault).
+           Before deletion the mean probability is $0.95$ to $0.98$.}
+  \label{tab:deletion}
+  \begin{tabular}{lrrr}
+    \toprule
+    Channels removed & $k=1$ & $k=3$ & $k=5$ \\
+    \midrule
+    Random (200 draws) & $0.058$ & $0.164$ & $0.232$ \\
+    Flat \kernelshap{} & $0.444$ & $0.436$ & $0.410$ \\
+    Windowed SHAP      & $0.449$ & $0.628$ & $0.622$ \\
+    Perturbation       & $0.100$ & $0.516$ & $0.655$ \\
+    \timeshap{}        & $\mathbf{0.502}$ & $\mathbf{0.721}$ & $\mathbf{0.747}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Every method beats random on average, and \timeshap{}'s five top channels
+lower the model's confidence about three times as much as five random ones.
+The per-fault results follow the side test: flat \kernelshap{}'s top five are
+worse than random on the added load ($0.032$ against $0.112$) and close to
+random on the cable ($0.250$ against $0.291$), the two faults on which it found
+no side. Deletion uses the same mean-value replacement as windowed SHAP, which
+may favour that method.
+
+\subsection{A Planted Fault}
+
+For a ground truth with no room for doubt, one was planted. Copies of the
+normal training and test windows received a bump of $+1.5$ standard deviations
+on one channel (IMU angular velocity $x$, used by none of the real faults)
+during one second (timesteps 20 to 29 of 60) and formed a sixth class; the
+originals stayed normal, so the bump is the only difference between the two.
+An LSTM with the same architecture and settings reaches \SI{97.8}{\percent}
+accuracy and recognises \SI{99.7}{\percent} of the planted windows. Blanking
+the planted channel removes its confidence almost entirely (drop $0.997$),
+against at most $0.037$ for any other channel.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Planted fault]{Planted fault at four bump sizes, twenty correctly
+           classified planted windows each. Recall: share of planted test
+           windows the LSTM recognises. Deletion: confidence drop when the
+           planted channel is blanked, against the largest drop for any other
+           channel. W, T, P, F: windows in which windowed SHAP, \timeshap{},
+           the perturbation method and flat \kernelshap{} rank the planted
+           channel first.}
+  \label{tab:planted}
+  \begin{tabular}{lcccccc}
+    \toprule
+    Bump (sd) & Recall & Deletion & W & T & P & F \\
+    \midrule
+    1.5  & $0.997$ & $0.997$ / $0.037$ & 20 & 20 & 20 & 0 \\
+    1.0  & $0.974$ & $0.973$ / $0.072$ & 20 & 20 & 20 & 0 \\
+    0.5  & $0.886$ & $0.756$ / $0.140$ & 20 & 20 & 19 & 0 \\
+    0.25 & $0.907^{*}$ & $-0.001$ / $0.081$ & 1 & 0 & 1 & 0 \\
+    \midrule
+    1.5, random weights & -- & $0.000$ / $0.000$ & 0 & 0 & 0 & 0 \\
+    \bottomrule
+    \multicolumn{7}{l}{\footnotesize $^{*}$Normal windows only $0.082$: the
+      model calls almost every window planted.}
+  \end{tabular}
+\end{table}
+
+Down to $0.5$ standard deviations the three structure-preserving methods rank
+the planted channel first in 59 or 60 of 60 windows, and the two that report
+time place their top block or step inside the planted second in 59 of 60 or
+better. Flat \kernelshap{} never ranks it first and again names the right-wheel
+PWM and velocity. At $0.25$ the LSTM no longer separates planted from normal
+windows, and the methods find nothing either, which is the correct answer for
+that model. On random weights no method finds the bump in any window: a bump
+of this size does not dominate an untrained model's output.
+
+\subsection{A Planted Side}
+
+The last check tests the side test itself. Copies of normal windows received
+the same bump on the left wheel current in one half and on the right wheel
+current in the other, at timesteps 20 to 29, and both halves formed one extra
+class, so the label carries no side. The LSTM classifies \SI{99.0}{\percent}
+of planted and \SI{96.2}{\percent} of normal test windows correctly. Over
+twenty windows per side, the perturbation method gives $\Delta\mathrm{LI} =
++1.56$ with the correct sign on every window, \timeshap{} $+1.47$
+(\SI{95}{\percent} of windows) and windowed SHAP $+1.43$ (\SI{93}{\percent}),
+all at $p < 10^{-11}$. Flat \kernelshap{} gives $-0.04$ (\SI{53}{\percent}).
+On the five random-weight models every method stays within $\pm 0.06$, with
+the correct sign on 45 to \SI{55}{\percent} of windows.
+
+The index therefore recovers a side the label does not carry, whenever the
+model uses one, and gives chance on a model that does not. Windowed SHAP passes
+this check and fails the random-weight check on the real faults. A planted
+fault alone is not enough to validate a method; it validates the test.
+
 \section{What the Side Signal Depends On}
 \label{sec:results-fleet}
 
@@ -1064,9 +1233,14 @@ all. Accuracy is reported beside every comparison, because an explanation
 difference that merely follows an accuracy difference says nothing about
 explanation.
 
-Only windowed SHAP and \timeshap{} are carried through. Flat \kernelshap{}
-reaches significance on no fault in Table~\ref{tab:lateral} and has no side
-signal to vary.
+Only windowed SHAP and \timeshap{} were carried through when these models
+were trained. Flat \kernelshap{} reaches significance on no fault in
+Table~\ref{tab:lateral} and has no side signal to vary. Windowed SHAP is
+reported below for completeness, but after Section~\ref{sec:results-scramble}
+its values cannot be read as evidence about the trained model. The fleet-size
+federations were therefore re-explained afterwards with \timeshap{} and the
+perturbation method on five random-weight models each, and those results carry
+the conclusions of this section.
 
 \subsection{Fleet Size}
 
@@ -1126,7 +1300,49 @@ $0.974$ against $0.953$ for the federation.
 The pattern is the same one the rest of the chapter shows. The fault with the
 weakest measured response is the one whose explanation is sensitive to the
 training arrangement; the fault with the strongest response is found by a
-single robot and gains nothing from the fleet.
+single robot and gains nothing from the fleet. In this isolated-robot arm,
+however, the \timeshap{} control was not null ($p = 2\times10^{-5}$), and
+windowed SHAP fails the random-weight check, so that comparison does not
+support a conclusion on its own.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Fleet size against random-weight models]{$\Delta\mathrm{LI}$ above
+           the mean of five random-weight models, averaged over the
+           federations at each size, and the number of federations whose 95\,\%
+           bootstrap interval excludes zero.}
+  \label{tab:fleet-scramble}
+  \begin{tabular}{llrrrr}
+    \toprule
+    & & 1 robot & 2 robots & 3 robots & 4 robots \\
+    \midrule
+    \timeshap{} & Added load & $+0.31$ (2/4) & $+0.68$ (3/3) & $+0.66$ (3/3)
+      & $+0.69$ (1/1) \\
+                & Cable      & $+0.88$ (4/4) & $+0.61$ (3/3) & $+0.69$ (3/3)
+      & $+0.85$ (1/1) \\
+                & Thumbtack  & $+0.03$ & $+0.05$ & $-0.19$ & $-0.01$ \\
+    \addlinespace
+    Perturbation & Added load & $+0.29$ (1/4) & $+0.22$ (1/3) & $+0.50$ (3/3)
+      & $+0.31$ (1/1) \\
+                 & Cable      & $+0.49$ (4/4) & $+0.48$ (3/3) & $+0.33$ (2/3)
+      & $+0.48$ (1/1) \\
+                 & Thumbtack  & $+0.04$ & $+0.10$ & $+0.02$ & $+0.04$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:fleet-scramble} gives the re-check. Measured above the random
+reference, \timeshap{} on the added load rises from $+0.31$ with one robot to
+$+0.66$ to $+0.69$ with two to four, and every federation of two or more robots
+clears the reference on both lateral faults. The fleet-size effect therefore
+survives the check for \timeshap{}. The perturbation method clears the
+reference on the cable in 10 of 11 federations and on the added load in 6 of
+11, but shows no trend with fleet size, so the effect is a \timeshap{} result.
+With fifteen windows per side the thumbtack control is noisy: for \timeshap{}
+4 of the 11 federations differ from the reference, in both directions, and for
+the perturbation method 2, while the means at each size stay between $-0.19$
+and $+0.10$.
 
 \subsection{Participating and Non-Participating Robots}
 
@@ -1185,7 +1401,9 @@ sixteen individual cells on the two real faults stay significant in the
 expected direction, including every one computed on a robot the federation
 never saw. The control remains null on both populations.
 
-What the model points at is therefore a property of the fault, while how well
+The \timeshap{} rows carry this result; the windowed rows are at the level
+a random-weight model gives (Section~\ref{sec:results-scramble}). What the
+model points at is therefore a property of the fault, while how well
 it decides is in part a property of the machine it was trained on. In fleet
 terms, a robot joining a deployed federation can be explained before it can be
 classified. Bold entries in Table~\ref{tab:participation} mark significance at
@@ -1215,10 +1433,192 @@ in this section all stop at fifty rounds, which removes the variation but does
 not make the measure independent of the choice. No work in this area reports
 the round at which explanations were computed.
 
+The fleet-size effect was also repeated on the Paderborn bearing set
+\citep{lessmeier2016paderborn}, with four clients of one bearing per class and
+the rank correlation between the outer- and inner-ring explanations as the
+readout, since that data has no side. It did not repeat: the separation fell
+with fleet size, together with accuracy (from $1.000$ to $0.840$), so on that
+data an effect of fleet size on the explanation cannot be told apart from an
+effect of a worse model. The fleet-size result is a property of this fleet.
+
 Finally, the held-out robot is not an unrelated machine. All four are the same
 product, recorded in the same sessions under the same protocol, so the
 participation gap measured here is the mildest form of the question. A fleet of
 mixed hardware or mixed duty cycles would test it properly.
+
+\section{The Test on Other Machines}
+\label{sec:results-other}
+
+The side test needs a fault whose location is recorded and absent from the
+label. Two bearing rigs have one: the damaged bearing was fitted at one of two
+ends, and the class gives the damage type only. A motor dataset with a faulted
+phase and a chemical process with a known point of entry were also tried. The
+LSTM, its training settings and the four methods are unchanged throughout, and
+every result is compared with the mean of five random-weight models.
+
+\subsection{Two Bearing Rigs}
+
+On CWRU \citep{cwru}, drive-end (DE) and fan-end (FE) accelerometers are
+sampled at \SI{12}{\kilo\hertz}. Seventy-six recordings were used: normal, and
+inner-race, ball and outer-race damage at either end. Frames of 64 samples give
+eight log band energies per sensor, and a window is 32 frames, so
+$32\times16$ inputs; the first \SI{80}{\percent} of each recording in time is
+used for training. On MAFAULDA \citep{mafaulda}, triaxial accelerometers on the
+underhang (UH) and overhang (OH) bearings are sampled at \SI{50}{\kilo\hertz}.
+A window is 8192 samples in 32 frames of 256, with four log band energies per
+axis, so $32\times24$ inputs; of the 1120 recordings, \SI{20}{\percent} of each
+class, end and imbalance mass form the test set. Test accuracy is $0.999$ on
+CWRU and $1.000$ on MAFAULDA. The index is computed over all channels of the
+two ends, and the control splits normal windows by motor load (CWRU) or by
+rotation speed (MAFAULDA). A planted check adds $+1.5$ to one band of one
+end's sensor during six frames, at either end, as one extra class.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Bearing rigs against random-weight models]{Bearing rigs. Trained
+           $\Delta\mathrm{LI}$ minus the mean of five random-weight models.
+           Positive: the explanation moves to the damaged end more than a
+           random model's does. Planted rows: trained $\Delta\mathrm{LI}$ and
+           the share of windows on the correct end. Bold: the 95\,\% bootstrap
+           interval excludes zero.}
+  \label{tab:bearing}
+  \begin{tabular}{lrrr}
+    \toprule
+    & Windowed SHAP & \timeshap{} & Perturbation \\
+    \midrule
+    \multicolumn{4}{l}{\emph{CWRU, drive end against fan end}} \\
+    Inner race       & $-0.04$ & $+0.05$ & $+0.12$ \\
+    Ball             & $-0.06$ & $+0.17$ & $\mathbf{+0.25}$ \\
+    Outer race       & $\mathbf{-0.15}$ & $-0.02$ & $-0.03$ \\
+    Normal \emph{(control)} & $-0.02$ & $\mathbf{+0.21}$ & $-0.01$ \\
+    Planted          & $-0.06$, \SI{38}{\percent} & $+0.01$, \SI{38}{\percent}
+      & $-0.03$, \SI{47}{\percent} \\
+    \addlinespace
+    \multicolumn{4}{l}{\emph{MAFAULDA, underhang against overhang}} \\
+    Cage             & $+0.02$ & $+0.07$ & $-0.06$ \\
+    Outer race       & $\mathbf{-0.19}$ & $\mathbf{-0.82}$ & $\mathbf{-0.87}$ \\
+    Ball             & $\mathbf{+0.18}$ & $\mathbf{+0.19}$ & $-0.10$ \\
+    Normal \emph{(control)} & $\mathbf{-0.39}$ & $\mathbf{-0.34}$ & $-0.02$ \\
+    Planted          & $+0.14$, \SI{70}{\percent} & $+0.53$, \SI{90}{\percent}
+      & $+0.13$, \SI{62}{\percent} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On CWRU, against zero, the perturbation method finds the damaged end for all
+three damage types ($+0.24$ to $+0.33$, $p \le 0.003$), and \timeshap{} for
+ball and outer race; \timeshap{} also finds an end in the normal control
+($+0.21$, $p < 10^{-7}$). Against the random reference only the perturbation
+method on ball damage remains, and the outer-race signal is what a random model
+gives. The planted check does not rescue the result. With the bump in frames
+11 to 16 the model did not learn it; with the bump in frames 25 to 30 it
+learned it perfectly, yet no method found the end. On CWRU the test fails its
+own check, and the CWRU side results are inconclusive.
+
+On MAFAULDA the planted check passes, most clearly for \timeshap{} ($+0.53$,
+$p = 10^{-8}$, \SI{90}{\percent} of windows on the correct end), against
+$+0.01$ to $+0.05$ on random weights. On real outer-race damage, \timeshap{}
+and the perturbation method point firmly at the opposite bearing. The raw data
+do the same: the mean UH-minus-OH band energy is $-0.43$ with the damage in the
+underhang bearing and $+0.14$ with it in the overhang bearing, so the vibration
+is larger at the other end. The model relies on that sensor and the
+explanation reports it. The explanation is faithful to the model and wrong as
+a fault location. On ball damage \timeshap{} and windowed SHAP exceed the
+random reference, but the trained index is still negative ($-0.08$); cage
+damage gives nothing. In the control the random models lean $+0.46$ to one end
+with no damage at all, a lean the trained model removes for windowed SHAP and
+\timeshap{} but not for the perturbation method.
+
+\subsection{A Motor With a Faulted Phase}
+
+The ITSC dataset \citep{itsc} records a three-phase motor with inter-turn short
+circuits in one phase at several severities. With raw current waves the LSTM
+reached \SI{27}{\percent} on five classes, against \SI{20}{\percent} by chance;
+with per-frame RMS and harmonic features, \SI{52}{\percent}. Even then it
+placed the faulted phase at chance, one in three, and in the raw data the
+faulted phase carries only 31 to \SI{37}{\percent} of the RMS. With no model
+that uses the phase, the test could not be applied.
+
+\subsection{A Chemical Process With a Known Root Cause}
+
+The Tennessee Eastman Process \citep{downs1993tep} is a simulated chemical
+plant with 52 variables (41 measurements, XMEAS, and 11 manipulated variables,
+XMV) sampled every three minutes; the Braatz data set \citep{chiang2001fdd} was
+used. For five faults the variable through which the disturbance enters is
+clear from the process: IDV4, a step in the reactor cooling water inlet
+temperature (XMEAS9, XMV10); IDV5, the same at the condenser (XMEAS22, XMV11);
+IDV6, loss of the A feed (XMEAS1, XMV3); IDV7, loss of C header pressure
+(XMEAS4, XMV4); and IDV14, a sticking reactor cooling water valve (XMEAS9,
+XMEAS21, XMV10). These sets were assigned from the process description and
+should be read as such. There is no side here; the test asks how much of the
+attribution falls on the root set and whether a root variable is ranked first.
+An LSTM trained on normal operation and the five faults, on windows of twenty
+samples, reaches \SI{93.1}{\percent} test accuracy (\SI{65}{\percent} on IDV6,
+98 to \SI{100}{\percent} on the others).
+
+The baseline that replaces a removed input had to be the normal-operation mean.
+With the mean over all classes, which includes IDV6 values about ninety
+standard deviations out, removing an input made it look faulty, and every
+method missed almost every root cause. The choice of baseline alone decided
+the result.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[TEP root cause against random-weight models]{Tennessee Eastman
+           Process. Share of attribution on the root-cause variables, trained
+           model against the mean of five random-weight models, over twenty
+           correctly classified windows per fault. In brackets: share of
+           windows with a root variable ranked first, trained / random. Bold:
+           the 95\,\% bootstrap interval of the difference lies above zero.}
+  \label{tab:tep}
+  \begin{tabular}{lrrr}
+    \toprule
+    Fault & Windowed SHAP & \timeshap{} & Perturbation \\
+    \midrule
+    IDV4  & $\mathbf{0.23}$ / $0.17$ {\footnotesize (1.00 / 0.77)}
+          & $\mathbf{1.00}$ / $0.22$ {\footnotesize (1.00 / 0.73)}
+          & $\mathbf{0.94}$ / $0.16$ {\footnotesize (1.00 / 0.72)} \\
+    IDV5  & $\mathbf{0.14}$ / $0.05$ {\footnotesize (0.95 / 0.00)}
+          & $\mathbf{0.44}$ / $0.04$ {\footnotesize (0.75 / 0.01)}
+          & $\mathbf{0.30}$ / $0.04$ {\footnotesize (0.75 / 0.05)} \\
+    IDV6  & $0.05$ / $0.04$ {\footnotesize (0.10 / 0.08)}
+          & $0.08$ / $0.05$ {\footnotesize (0.20 / 0.18)}
+          & $0.07$ / $0.08$ {\footnotesize (0.00 / 0.18)} \\
+    IDV7  & $\mathbf{0.36}$ / $0.16$ {\footnotesize (1.00 / 0.74)}
+          & $\mathbf{0.96}$ / $0.22$ {\footnotesize (1.00 / 0.65)}
+          & $\mathbf{0.60}$ / $0.16$ {\footnotesize (0.85 / 0.74)} \\
+    IDV14 & $0.15$ / $0.21$ {\footnotesize (0.85 / 0.80)}
+          & $\mathbf{0.77}$ / $0.35$ {\footnotesize (0.95 / 0.82)}
+          & $\mathbf{0.73}$ / $0.43$ {\footnotesize (1.00 / 1.00)} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:tep} shows that a top-1 hit says little on its own. On IDV4,
+IDV7 and IDV14 the root variable is also the one that moves most in the raw
+data, and random-weight models rank it first in 65 to \SI{100}{\percent} of
+windows. The share of attribution separates the trained model from the
+random ones: \timeshap{} and the perturbation method put $0.30$ to $1.00$ of
+their attribution on the root set where random models put $0.04$ to $0.43$,
+on every fault except IDV6. IDV5 is the clearest case. The control loop hides
+the disturbance, the two root variables rank 11th and 35th by raw deviation,
+random models rank one of them first in 0 to \SI{5}{\percent} of windows, and
+the trained model's explanations in 75 to \SI{95}{\percent}. IDV6 sends the
+whole plant off, every method names the variables that move most, and none
+finds the root. Windowed SHAP exceeds the random reference by less and falls
+below it on IDV14, and flat \kernelshap{} never exceeds it.
+
+A second ground truth was tried on the same data. The fault starts at sample
+160 of every test file, so a window spanning that sample holds a known number
+of normal and faulted steps. That test does not work: the model recognises
+only \SI{12}{\percent} of these windows as faulty, and random-weight LSTMs put
+more of their attribution on the later steps than the trained model does
+(\timeshap{}: $+0.42$ against $+0.17$ above the time-blind level), because the
+last steps of a window dominate any LSTM's output and the faulted steps here
+are always the last. A fault-start test needs faults that do not always sit at
+the end of the window.
 
 \section{Agreement Between Methods}
 \label{sec:results-agreement}
@@ -1368,6 +1768,26 @@ episode, before explanations are interpreted.
     three sequence-aware methods tracking the damaged side on both lateral
     faults under both training regimes, and every method correctly silent on
     the fault whose signature is not lateral (RQ3).
+  \item Against five random-weight models, which also produce a side signal of
+    about $+0.3$, only \timeshap{} ($+0.74$ and $+0.50$) and the perturbation
+    method ($+0.49$ and $+0.25$) clear the reference on both lateral faults.
+    Windowed SHAP does not: its side signal comes from the input.
+  \item A deletion test agrees: removing \timeshap{}'s five top channels lowers
+    the model's confidence by $0.75$ against $0.23$ for five random channels. A
+    planted fault is ranked first by the three structure-preserving methods in
+    59 or 60 of 60 windows down to a bump of $0.5$ standard deviations, and a
+    planted side is recovered in 93 to \SI{100}{\percent} of windows; random
+    models find neither.
+  \item Above the random reference, the \timeshap{} side signal on the added
+    load rises from $+0.31$ with one robot to about $+0.68$ with two to four,
+    and every federation of two or more robots clears it.
+  \item On other machines the result is mixed. On CWRU the test fails its own
+    planted check. On MAFAULDA the explanations of outer-race damage point at
+    the opposite bearing, where the vibration is larger. ITSC could not be
+    tested. On the Tennessee Eastman Process random models rank the known
+    root-cause variable first on three of five faults, so a top-1 hit says
+    little; measured by the share of attribution, \timeshap{} and the
+    perturbation method exceed the random reference on four of five.
   \item Grouping timesteps into blocks more than halves the cross-class
     correlation,
     from $\rho = 0.524 \pm 0.091$ to $0.202 \pm 0.077$ over five estimator seeds,
