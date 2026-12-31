@@ -631,7 +631,9 @@ phase at chance (one in three), so the test could not be applied.
 Process \cite{downs1993tep} (Braatz data \cite{chiang2001fdd}, 52 variables)
 has no side, but for five faults the variable the disturbance enters through
 is clear from the process: IDV4 (XMEAS9, XMV10), IDV5 (XMEAS22, XMV11), IDV6
-(XMEAS1, XMV3), IDV7 (XMEAS4, XMV4) and IDV14 (XMEAS9, XMEAS21, XMV10). The
+(XMEAS1, XMV3), IDV7 (XMEAS4, XMV4) and IDV14 (XMEAS9, XMEAS21, XMV10). The IDV4 and IDV6 sets match the causal-map
+diagnosis of \cite{chiang2003causal}, which also lists XMEAS21 for IDV4; the
+other three are assigned from the process description. The
 LSTM reaches 93.1\% on normal operation and these faults (windows of 20
 samples). The baseline for a removed input must be the normal-operation mean:
 with the all-class mean, which includes IDV6 values about 90 sd out, every

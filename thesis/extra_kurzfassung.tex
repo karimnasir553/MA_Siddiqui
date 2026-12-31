@@ -1,125 +1,37 @@
 \chapter*{Kurzfassung}
 
-Modelle des maschinellen Lernens zur Fehlererkennung in robotischen Systemen
-werden zunehmend genauer, ihre Entscheidungen bleiben jedoch undurchsichtig:
-Ein Klassifikator kann einen Fehler melden, ohne anzugeben, welcher Sensor den
-Alarm ausgelöst hat. Post-hoc-Attributionsverfahren auf Basis von
-Shapley-Werten versprechen, diese Lücke zu schließen. Sie werden allerdings
-fast ausschließlich auf medizinischen oder synthetischen Datensätzen evaluiert
-und dabei meist über Perturbationsmaße bewertet, bei denen das Modell seine
-eigene Erklärung beurteilt.
+SHAP wird häufig eingesetzt, um in Sensordaten anzugeben, wo ein Fehler liegt.
+In einer Sichtung von 312 Arbeiten, die SHAP auf Sensor- oder Zeitreihendaten
+anwenden, nutzen 54 das Verfahren, um einen Fehlerort zu benennen. Keine
+dieser Arbeiten prüft diesen Ort gegen einen im Experiment festgehaltenen. Die
+vorliegende Arbeit entwickelt diese Prüfung und wendet sie an.
 
-Die vorliegende Arbeit vergleicht SHAP-basierte Erklärungsverfahren für die
-Klassifikation multivariater Zeitreihen und bewertet sie anhand physikalischer
-Referenzinformation. Vier Verfahren werden auf einem identischen
-LSTM-Klassifikator implementiert: \kernelshap{}, das das Eingabefenster
-flachklopft und jede Kombination aus Sensor und Zeitschritt als unabhängiges
-Merkmal behandelt; eine fensterbasierte Variante, die Zeitschritte zu Blöcken
-zusammenfasst, bevor Shapley-Werte geschätzt werden; \timeshap{}, das die
-Sequenzstruktur erhält und sie vor der Koalitionsstichprobe beschneidet; sowie
-ein perturbationsbasiertes Verfahren nach \winit{}, das die
-Vorhersageänderung unter Maskierung misst, ohne Shapley-Werte zu berechnen. Die Bewertung nutzt die von den Experimentatoren des
-MoboFleet-Datensatzes deklarierten mechanischen Fehlerdomänen: Jedes Verfahren
-wird daran gemessen, ob die von ihm höchstbewerteten Sensoren innerhalb
-derjenigen Domäne liegen, die der injizierte Fehler physikalisch beeinflusst.
+Als Testfall dient MoboFleet: vier mobile Roboter und vier eingebrachte
+Fehlertypen, von denen drei entweder auf der linken oder auf der rechten Seite
+erzeugt wurden. Ein LSTM-Klassifikator erreicht \SI{97,4}{\percent} Genauigkeit
+bei einer Makro-AUROC von $0{,}999$, erfährt die Seite aber nie. Die Seite ist
+damit ein bekannter Ort, den die Erklärung selbst finden muss. Verglichen
+werden vier Verfahren: \kernelshap{} auf dem abgeflachten Fenster, eine
+gefensterte Variante, \timeshap{} und ein Perturbationsverfahren nach
+\winit{}. Jedes wird am Mittel aus fünf untrainierten LSTMs derselben
+Architektur gemessen.
 
-Auf einer Flotte von vier mobilen Robotern mit vier injizierten Fehlertypen
-erreicht der Klassifikator eine Genauigkeit von \SI{97,4}{\percent} bei einem
-makro-gemittelten AUROC von $0{,}999$. Damit ist ausgeschlossen, dass ein
-Versagen der Lokalisierung dem Modell und nicht dem Erklärungsverfahren
-anzulasten ist. Das zentrale Ergebnis betrifft \kernelshap{}: Es nennt für alle
-fünf Klassen denselben höchstbewerteten Sensor, einschließlich der fehlerfreien
-Klasse, und unterscheidet somit überhaupt nicht zwischen Fehlertypen. Dennoch
-erreicht es eine perfekte Top-1-Lokalisierungsgenauigkeit, weil der stets
-genannte Sensor zufällig in jeder deklarierten Fehlerdomäne enthalten ist.
-Die strukturerhaltenden Verfahren liefern je nach Klasse unterschiedliche
-führende Sensoren und erreichen eine Precision@5 zwischen $0{,}56$ und
-$0{,}65$ gegenüber $0{,}48 \pm 0{,}04$ für flaches \kernelshap{} und einer
-Zufallsreferenz von $0{,}31$.
+Flaches \kernelshap{} nennt für alle fünf Klassen denselben Sensor; eine
+Ablation führt das auf das Koalitionsbudget zurück. Schon ein untrainiertes
+LSTM folgt der Seite mit etwa $+0{,}3$, eine plausibel wirkende Karte beweist
+also wenig. Über dieser Referenz finden nur \timeshap{} ($+0{,}74$ bei der
+Zusatzlast) und das Perturbationsverfahren ($+0{,}49$) die Seite, gefenstertes
+SHAP nicht. Ein Löschtest bestätigt das. Werden ein Fehler und eine Seite so
+eingepflanzt, dass das Modell sie lernen muss, finden alle drei
+strukturerhaltenden Verfahren sie, untrainierte Modelle nicht. Im föderierten
+Training über die vier Roboter liegt \timeshap{} in jeder Föderation aus zwei
+oder mehr Robotern über der untrainierten Referenz.
 
-Anschließend wird die Ursache eingegrenzt. Die fensterbasierte Variante ist
-derselbe Algorithmus, angewandt auf dasselbe Modell, dieselben Testdaten und
-dieselben erklärten Fenster, wobei die sechzig Zeitschritte vor der Schätzung
-der Shapley-Werte zu sechs Blöcken zusammengefasst werden. Über fünf
-Schätzer-Startwerte hinweg sinkt die klassenübergreifende Rangkorrelation
-dadurch um mehr als die Hälfte, von $0{,}524 \pm 0{,}091$ auf
-$0{,}202 \pm 0{,}077$, und die Zahl der unterschiedlichen führenden Sensoren
-steigt von $1{,}0 \pm 0{,}0$ auf $2{,}4 \pm 0{,}8$, bei etwa
-fünfundzwanzigfach geringerem Rechenaufwand.
+Auf zwei Lagerprüfständen und dem Tennessee-Eastman-Prozess ist das Bild
+gemischt. Auf einem Prüfstand zeigen die Erklärungen auf das unbeschädigte
+Lager: treu zum Modell, falsch als Ort. Beim Tennessee-Eastman-Prozess finden
+\timeshap{} und das Perturbationsverfahren die Ursachenvariable bei vier von
+fünf Fehlern.
 
-Eine Ablationsstudie trennt anschließend die drei Faktoren, die sich in diesem
-Vergleich gleichzeitig ändern, und verschiebt die Erklärung. Hält man
-Koalitionsbudget und Referenzwert fest und variiert allein die Blockbildung, so
-unterscheiden feinere Partitionen \emph{besser} statt schlechter. Verursacht
-wird die Entartung vom Koalitionsbudget: Auf dem flachgeklopften Eingabefenster
-liefern 60 Koalitionen für jede Klasse denselben führenden Sensor, 512
-dagegen vier, während ein Wechsel des Referenzwerts bei 60 nichts ändert. Das
-Flachklopfen erhöht die Zahl der Unbekannten auf 1560 und schafft damit die
-Bedingungen für das Versagen, ist aber nicht dessen Mechanismus. Die
-Blockbildung bleibt dennoch die praktische Empfehlung, weil sie eine
-vergleichbare Schätzung etwa dreißigmal schneller erreicht und als Einzige
-eine zeitliche Attribution ermöglicht.
-
-Ein zweites Modell, das mittels föderierten Mittelns über die vier Roboter ohne
-Zusammenführung der Daten trainiert wurde, zeigt dasselbe Verhalten. Es verliert
-\SI{2,1}{\percent} an Genauigkeit, und flaches \kernelshap{} nennt erneut für
-alle fünf Klassen denselben Sensor. Über acht Schätzläufe in beiden
-Trainingsregimen gibt es keine Ausnahme. Für die Erklärung des föderierten
-Modells mussten sechsundzwanzig Kanalmittelwerte übertragen werden und zu
-keinem Zeitpunkt ein Rohdatenfenster.
-
-Daraus ergeben sich drei weitere Beiträge. Erstens erweist sich die
-Top-$k$-Lokalisierungsgenauigkeit als schwaches Maß, wenn die
-Referenz-Fehlerdomänen breit sind, da ein Verfahren, das stets einen häufig
-beteiligten Sensor nennt, perfekt abschneidet, ohne etwas zu erklären.
-
-Zweitens tritt dieselbe Blindheit innerhalb einer Klasse auf. Drei der vier
-Fehler wurden auf beiden Seiten des Roboters herbeigeführt und unter einer
-gemeinsamen Klassenbezeichnung zusammengefasst. Da die deklarierten Domänen
-jeweils sowohl den linken als auch den rechten Kanal eines Sensorpaars
-enthalten, kann kein Top-$k$-Maß erfassen, welche Seite ein Verfahren gefunden
-hat. Trennt man die Testfenster nach Seite, so nennt flaches \kernelshap{}
-denselben rechtsseitigen Sensor, unabhängig davon, ob das linke oder das rechte
-Rad beschädigt wurde, und erreicht bei keinem Fehler Signifikanz. Die drei
-strukturerhaltenden Verfahren wechseln dagegen bei genau den beiden mechanisch
-seitigen Fehlern die Seite mit dem Fehler. Beim Reißzweckenfehler bleibt das
-Ergebnis für alle vier Verfahren ohne Befund, was die richtige Antwort ist:
-sein seitliches Signal in den Rohdaten ist um zwei Größenordnungen kleiner als
-bei den übrigen Fehlern. Dieser Befund wurde unmittelbar in den Sensorwerten
-gemessen und nicht aus der Mechanik erschlossen. Ein untrainiertes LSTM
-derselben Architektur folgt der Seite allerdings ebenfalls, mit etwa $+0{,}3$.
-Gegenüber dem Mittel aus fünf solchen Modellen finden nur \timeshap{}
-($+0{,}74$ bei der Zusatzlast) und das Perturbationsverfahren ($+0{,}49$) die
-Seite noch, das fensterbasierte SHAP dagegen nicht. Ein Löschtest, ein
-eingepflanzter Fehler und eine eingepflanzte Seite bestätigen diese Trennung.
-Auf zwei Lagerprüfständen und einem Chemieprozess ist das Bild gemischt; auf
-einem Prüfstand zeigen die Erklärungen auf das unbeschädigte Lager: treu
-gegenüber dem Modell, aber falsch als Fehlerort. Im Tennessee-Eastman-Prozess setzen auch untrainierte Modelle die bekannte
-Ursachenvariable häufig an die erste Stelle; gemessen daran finden \timeshap{}
-und das Perturbationsverfahren die Ursache bei vier von fünf Fehlern.
-
-Ein Abgleich der deklarierten Fehlerdomänen mit den Aufzeichnungen, der bislang
-nicht vorlag, ergibt eine Übereinstimmung von etwa \SI{60}{\percent}. Bei drei
-der vier Fehler liegt der am stärksten reagierende Kanal außerhalb der
-deklarierten Domäne, sodass ein Verfahren, das ihn nennt, als falsch gewertet
-wird. Es handelt sich dabei um Odometrie-Kanäle, die der Roboter aus
-Radencodern berechnet statt misst, weshalb offenbleibt, ob dies ein Mangel der
-Referenz ist.
-
-Da der Klassifikator die Seite nie erhält, lässt sich mit ihr auch prüfen,
-wovon die physikalische Verankerung der Attribution abhängt. Gemessen über dem
-Niveau zufällig initialisierter Modelle steigt das \timeshap{}-Signal bei dem
-Fehler mit der schwächsten gemessenen Reaktion von $+0{,}31$ bei einem Roboter
-auf etwa $+0{,}68$ bei zwei bis vier Robotern, während die Genauigkeit von
-\SI{97,0}{\percent} auf \SI{95,3}{\percent} fällt; jede Föderation aus zwei
-oder mehr Robotern liegt über diesem Niveau. Nimmt man
-einen Roboter ganz aus dem Training heraus, kostet das auf diesem Roboter zwölf
-Prozentpunkte Genauigkeit, von $0{,}959$ auf $0{,}839$, und verschiebt das
-\timeshap{}-Seitensignal bei keinem der beiden seitigen Fehler. Die auf dem Risiko
-definierte Teilnahmelücke tritt in der Attribution nicht auf.
-
-Drittens zeigt ein vorbereitender Einzelroboter-Datensatz, dass kumulative
-Sensorkanäle wie Radencoder-Zählerstände als Stellvertreter für die
-verstrichene Zeit wirken und jede Attribution dominieren. Das Ergebnis sind
-zuversichtliche, aber bedeutungslose Erklärungen, die von keiner Trainingsmetrik
-aufgedeckt werden.
+Ein mit SHAP bestimmter Fehlerort sollte daher gegen einen bekannten Ort und
+gegen ein untrainiertes Modell geprüft werden, bevor man ihm vertraut.

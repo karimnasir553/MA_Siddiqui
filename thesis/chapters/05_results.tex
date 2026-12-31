@@ -1550,8 +1550,12 @@ clear from the process: IDV4, a step in the reactor cooling water inlet
 temperature (XMEAS9, XMV10); IDV5, the same at the condenser (XMEAS22, XMV11);
 IDV6, loss of the A feed (XMEAS1, XMV3); IDV7, loss of C header pressure
 (XMEAS4, XMV4); and IDV14, a sticking reactor cooling water valve (XMEAS9,
-XMEAS21, XMV10). These sets were assigned from the process description and
-should be read as such. There is no side here; the test asks how much of the
+XMEAS21, XMV10). These sets were assigned from the process description. Chiang
+and Braatz \citep{chiang2003causal} trace IDV6 to XMEAS1 and XMV3 and IDV4 to
+XMV10, the reactor temperature (XMEAS9) and the reactor cooling water outlet
+temperature (XMEAS21); the IDV4 set used here leaves out XMEAS21. IDV5, IDV7
+and IDV14 were not checked against a published diagnosis and should be read as
+assigned. There is no side here; the test asks how much of the
 attribution falls on the root set and whether a root variable is ranked first.
 An LSTM trained on normal operation and the five faults, on windows of twenty
 samples, reaches \SI{93.1}{\percent} test accuracy (\SI{65}{\percent} on IDV6,
