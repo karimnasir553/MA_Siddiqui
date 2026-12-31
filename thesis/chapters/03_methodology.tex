@@ -447,29 +447,6 @@ Table~\ref{tab:implemented} separates them.
   \end{tabular}
 \end{table}
 
-Three of these deserve a word, because they are where the thesis makes a claim
-rather than runs a tool.
-
-\paragraph{The windowed masking function is the experiment.} Nothing in the
-\texttt{shap} library offers a $(\text{block}, \text{channel})$ coalition unit
-for a sequence. Supplying one, while holding the estimator, the solver, the
-model, the test data and the explained windows fixed, is what turns ``flat
-\kernelshap{} behaves badly on time series'' from an observation into a
-controlled comparison. The confound that remains, and the ablation that
-removes it, are in Sections~\ref{sec:method-windowed}
-and~\ref{sec:results-ablation}.
-
-\paragraph{The measures decide what the experiment can see.} Precision@$k$
-against a declared domain is the measure the literature on this dataset uses,
-and Section~\ref{sec:discussion-topk} argues it is insufficient here. The count
-of distinct leading channels, the cross-class rank correlation and the
-lateralization index were added because each detects a failure precision@$k$
-scores as a success. Proposing a measure is a smaller contribution than
-proposing a method, and a more portable one: the lateralization index needs no
-new annotation, only a subgroup split that a recording protocol already
-provides.
-
-
 \section{Federated Training}
 \label{sec:method-federated}
 

@@ -1,85 +1,27 @@
 \chapter{Results}
 \label{ch:results}
 
-This chapter reports the findings of the nine experiments set out in
-Section~\ref{sec:exp-protocol}. Section~\ref{sec:results-cmapss} establishes
-that the implementation behaves sensibly on an established benchmark.
-Sections~\ref{sec:results-detection} to~\ref{sec:results-temporal} present the
-substantive results on MoboFleet: detection performance, localization against
-declared fault domains, the discrimination failure that constitutes the central
-finding, the metric weakness it exposes, agreement between methods, and
-temporal attribution.
-
-Two sections carry results that the earlier draft of this work did not have,
-and both exist because the comparison as first run could not support the
-conclusion drawn from it. Section~\ref{sec:results-ablation} separates the
-three things the windowed configuration changed at once, and revises the
-attribution of the effect accordingly. Section~\ref{sec:results-lateral} uses
-the left/right subgroups of Section~\ref{sec:data-subgroups} to ask whether a
-method tracks the side of the robot the fault was on, which no top-$k$ measure
-on these domains can detect. Section~\ref{sec:results-leakage} reports the
-preprocessing findings obtained from the preliminary dataset.
-
-\section{Validation on CMAPSS}
-\label{sec:results-cmapss}
-
-Before applying the methods to robot data, the implementation was exercised on
-CMAPSS FD001, where the failure mechanism (high-pressure compressor
-degradation) is documented and the expected sensor signature therefore known
-qualitatively. A classifier on 30-cycle windows of the 15 active channels
-reaches \SI{99}{\percent} accuracy with recall above \SI{75}{\percent} on the
-failure class, consistent with published results.
-
-\begin{table}[htbp]
-  \centering
-  \caption[CMAPSS sensor rankings]{Highest-ranked CMAPSS sensors under two
-           methods. Three of five are shared.}
-  \label{tab:cmapss-ranking}
-  \begin{tabular}{clll}
-    \toprule
-    Rank & \kernelshap{} & \timeshap{} & Physical quantity \\
-    \midrule
-    1 & \texttt{sensor\_13} & \texttt{sensor\_13} & NRf, corrected fan speed \\
-    2 & \texttt{sensor\_11} & \texttt{sensor\_20} & Ps30 / W31 \\
-    3 & \texttt{sensor\_12} & \texttt{sensor\_8}  & phi / Nf \\
-    4 & \texttt{sensor\_2}  & \texttt{sensor\_12} & T24 / phi \\
-    5 & \texttt{sensor\_7}  & \texttt{sensor\_11} & P30 / Ps30 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Table~\ref{tab:cmapss-ranking} lists the five highest-ranked sensors under
-\kernelshap{} and \timeshap{}. Both methods place corrected fan speed first,
-and both include HPC outlet
-static pressure and the fuel-flow ratio among their leading channels, all
-plausible indicators of compressor degradation, which supports the correctness
-of the implementation. They disagree on two of five positions: \timeshap{}
-promotes HPT coolant bleed and physical fan speed, quantities whose diagnostic
-value lies in their trend across cycles rather than instantaneous magnitude.
-Attribution over the window itself concentrates in the most recent cycles, as
-Figure~\ref{fig:cmapss-temporal} shows.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.8\textwidth]{cmapss/lstm_temporal_importance.png}
-  \caption[CMAPSS temporal importance]{Attribution across the 30 cycles of a
-           CMAPSS window. Importance concentrates in the most recent cycles.}
-  \label{fig:cmapss-temporal}
-\end{figure}
-
-Two caveats limit what this establishes. CMAPSS provides no ground truth about
-which sensors a fault \emph{should} implicate, so agreement with expectation
-is a plausibility check, not a measurement. And with one degradation mode it
-cannot test what matters most on robot data, whether a method distinguishes
-between \emph{different} faults. That requires multi-class data with declared
-domains, which MoboFleet supplies.
+This chapter follows the argument of the thesis. Sections~\ref{sec:results-detection}
+to~\ref{sec:results-ablation} establish that the classifier is accurate, that
+the usual localization score cannot tell the methods apart, and why flat
+\kernelshap{} fails. Section~\ref{sec:results-lateral} introduces the main
+test: whether the attribution follows the side of the robot the fault was on,
+a location the model was never told. Section~\ref{sec:results-scramble} checks
+that test against untrained models, a deletion test and planted faults.
+Section~\ref{sec:results-fleet} repeats it under federated training, and
+Section~\ref{sec:results-other} on other machines.
+Section~\ref{sec:results-leakage} reports the preprocessing findings from the
+preliminary dataset.
 
 \section{Detection Performance on MoboFleet}
 \label{sec:results-detection}
 
-Table~\ref{tab:detection} reports per-class detection performance on the 1\,966
-held-out MoboFleet windows. Overall accuracy is \SI{97.4}{\percent}, macro $F_1$
-is $0.972$ and macro AUROC is $0.999$.
+On the 1\,966 held-out windows the classifier reaches \SI{97.4}{\percent}
+accuracy, a macro $F_1$ of $0.972$ and a macro AUROC of $0.999$
+(Table~\ref{tab:detection}). The weakest class, the drive wheel cable, still has
+$F_1 = 0.958$. Detection is therefore not the bottleneck: a failure to localize
+belongs to the explanation method, not to a model that never told the faults
+apart.
 
 \begin{table}[htbp]
   \centering
@@ -101,89 +43,29 @@ is $0.972$ and macro AUROC is $0.999$.
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.65\textwidth]{robo_fleet/confusion_matrix.png}
-  \caption[MoboFleet confusion matrix]{Confusion matrix on the held-out
-           MoboFleet split. Off-diagonal mass is small and distributed.}
-  \label{fig:confusion}
-\end{figure}
-
-All five classes are detected reliably. The weakest, \texttt{drive\_wheel\_cable}
-at $F_1 = 0.958$, remains well separated; the confusion matrix
-(Figure~\ref{fig:confusion}) shows no systematic confusion between any pair.
-AUROC exceeds $0.997$ for every class, indicating that the classifier's ranking
-of windows by class probability is near-perfect irrespective of the decision
-threshold.
-
-This answers RQ1 affirmatively. More consequentially for what follows, it
-establishes that the classifier has learned representations that separate the
-fault types. Any subsequent failure to localize a fault can therefore be
-attributed to the attribution method rather than to a model that never
-distinguished the faults in the first place.
-
-\section{Fault Localization}
+\section{Localization Against the Declared Domains}
 \label{sec:results-localization}
 
-Table~\ref{tab:localization} reports localization against the declared domains
-of Table~\ref{tab:domains}, with the hypergeometric baseline of
-Equation~\eqref{eq:random-baseline} stated for each fault.
+Table~\ref{tab:localization-summary} scores the four methods against the
+declared domains, with the chance level of
+Equation~\eqref{eq:random-baseline}. On top-1 and top-3, flat \kernelshap{},
+windowed SHAP and \timeshap{} are level at $1.00$. Only precision@5 separates
+them, and flat \kernelshap{} at $0.40$ is barely above chance ($0.31$).
 
 \begin{table}[htbp]
   \centering
-  \caption[Fault localization accuracy]{Localization against declared mechanical
-           domains. Top-$k$ is binary per fault; P@5 is the fraction of the five
-           highest-ranked channels lying inside the domain.}
-  \label{tab:localization}
-  \begin{tabular}{llrrrl}
-    \toprule
-    Fault & Method & Top-1 & Top-3 & P@5 & Highest-ranked channel \\
-    \midrule
-    \multirow{5}{*}{\texttt{caster\_wheel\_jam}}
-      & \kernelshap{}      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
-      & Windowed SHAP      & 1 & 1 & 0.60 & \texttt{pwm\_left} \\
-      & \timeshap{}        & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
-      & Following \winit{} & 0 & 0 & 0.20 & \texttt{velocity\_right} \\
-      & Random             & 0.27 & 0.63 & 0.27 & --- \\
-    \midrule
-    \multirow{5}{*}{\texttt{added\_load\_2.5kg}}
-      & \kernelshap{}      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
-      & Windowed SHAP      & 1 & 1 & 0.80 & \texttt{current\_ma\_left} \\
-      & \timeshap{}        & 1 & 1 & 0.60 & \texttt{current\_ma\_right} \\
-      & Following \winit{} & 0 & 1 & 0.80 & \texttt{odom\_orient\_x} \\
-      & Random             & 0.27 & 0.63 & 0.27 & --- \\
-    \midrule
-    \multirow{5}{*}{\texttt{drive\_wheel\_cable}}
-      & \kernelshap{}      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
-      & Windowed SHAP      & 1 & 1 & 0.60 & \texttt{current\_ma\_left} \\
-      & \timeshap{}        & 1 & 1 & 0.80 & \texttt{current\_ma\_left} \\
-      & Following \winit{} & 1 & 1 & 0.60 & \texttt{pwm\_right} \\
-      & Random             & 0.31 & 0.69 & 0.31 & --- \\
-    \midrule
-    \multirow{5}{*}{\texttt{thumbtack\_fault}}
-      & \kernelshap{}      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
-      & Windowed SHAP      & 1 & 1 & 0.40 & \texttt{pwm\_right} \\
-      & \timeshap{}        & 1 & 1 & 0.80 & \texttt{pwm\_right} \\
-      & Following \winit{} & 1 & 1 & 0.80 & \texttt{imu\_angvel\_x} \\
-      & Random             & 0.38 & 0.78 & 0.38 & --- \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{table}[htbp]
-  \centering
-  \caption[Localization summary]{Localization averaged over the four fault
-           types. The first three rows are SHAP methods; the fourth is the
-           non-Shapley perturbation baseline.}
+  \caption[Localization summary]{Localization against the declared domains,
+           averaged over the four faults. Single estimation runs; repeated over
+           five seeds, flat \kernelshap{} gives precision@5 of $0.48 \pm 0.04$
+           and windowed SHAP $0.56 \pm 0.02$.}
   \label{tab:localization-summary}
   \begin{tabular}{lrrr}
     \toprule
     Method & Top-1 & Top-3 & P@5 \\
     \midrule
-    \timeshap{}         & 1.00 & 1.00 & \textbf{0.65} \\
+    \timeshap{}         & 1.00 & 1.00 & 0.65 \\
     Windowed SHAP       & 1.00 & 1.00 & 0.60 \\
     \kernelshap{}       & 1.00 & 1.00 & 0.40 \\
-    \midrule
     Following \winit{}  & 0.50 & 0.75 & 0.60 \\
     \midrule
     Random baseline     & 0.31 & 0.68 & 0.31 \\
@@ -191,712 +73,219 @@ Equation~\eqref{eq:random-baseline} stated for each fault.
   \end{tabular}
 \end{table}
 
-The two measures disagree, as Table~\ref{tab:localization-summary} makes plain.
-On top-1 accuracy \kernelshap{}, windowed SHAP and
-\timeshap{} are indistinguishable at $1.00$, while the perturbation method
-reaches only $0.50$. On precision@5 the ordering changes: \timeshap{} leads at
-$0.65$, windowed SHAP and the perturbation method follow at $0.60$, and flat
-\kernelshap{} trails at $0.40$, barely above the random baseline of $0.31$.
-These per-fault figures are single estimation runs; the repeated measurements
-of Section~\ref{sec:results-windowed} place flat \kernelshap{} at $0.48 \pm
-0.04$ and windowed SHAP at $0.56 \pm 0.02$.
+\subsection{Top-$k$ Does Not Separate These Methods}
+\label{sec:results-metric}
 
-Note also how little room top-$k$ leaves for a method to demonstrate skill.
-Random selection already achieves $0.68$ at $k=3$; a method scoring $1.00$ has
-improved on chance by less than a third of the available range. Precision@5 is
-more discriminating because it rewards populating the ranking with domain
-channels rather than landing a single hit.
-Figure~\ref{fig:localization-precision} breaks precision@$k$ down by fault and
-method, and shows the same pattern within each class: the methods are
-indistinguishable at $k=1$ and separate only as $k$ grows.
+Flat \kernelshap{} names \texttt{wheel\_status\_pwm\_right} as the most
+important channel for every fault, and for the fault-free class too. It still
+scores a perfect top-1, because every fault loads the drivetrain and that
+channel lies in all four declared domains. A method that gives the same answer
+for every class is scored correct on every class. \citet{ren2026fedrlmem}
+already report a large top-1/top-3 gap on this dataset for faults that spread
+over several channels; the present result adds that a high top-1 does not show
+that a method localized anything. The same blindness appears one level down:
+the domains contain both members of every left/right pair, so top-$k$ cannot
+tell whether a method found the side (Section~\ref{sec:results-lateral}).
 
-\section{A Failure of Discrimination}
+\section{Why Flat \kernelshap{} Fails}
 \label{sec:results-discrimination}
 
-The final column of Table~\ref{tab:localization} reveals what the aggregate
-scores conceal. \kernelshap{} names \texttt{wheel\_status\_pwm\_right} as the
-most important channel for \emph{every} fault, and, extending the analysis to
-the fault-free class, for \texttt{normal} as well.
-
-Table~\ref{tab:discrimination} quantifies this using the diagnostics of
-Section~\ref{sec:method-discrimination}.
+Table~\ref{tab:discrimination} measures class discrimination. Flat
+\kernelshap{} has one leading channel for all five classes, in every one of
+five estimator seeds, and the highest cross-class correlation. The other
+methods give two to four leaders.
 
 \begin{table}[htbp]
   \centering
-  \caption[Class discrimination]{Class discrimination across the five classes. A
-           method insensitive to the class being explained yields one distinct
-           leader and high cross-class correlation. The two \kernelshap{}
-           variants are reported as mean and standard deviation over five
-           estimator seeds. Rows marked $^\dagger$ are single runs, since those
-           methods were not repeated.}
+  \caption[Class discrimination]{Class discrimination across the five classes.
+           The two \kernelshap{} variants are mean and standard deviation over
+           five estimator seeds; $^\dagger$ marks single runs.}
   \label{tab:discrimination}
   \begin{tabular}{lcc}
     \toprule
     Method & Distinct leading channels & Mean cross-class $\rho$ \\
     \midrule
-    Windowed SHAP        & $2.4 \pm 0.8$ & $\mathbf{0.202 \pm 0.077}$ \\
+    Windowed SHAP        & $2.4 \pm 0.8$ & $0.202 \pm 0.077$ \\
     Following \winit{}$^\dagger$ & 4 / 5 & 0.322 \\
     \timeshap{}$^\dagger$        & 3 / 5 & 0.285 \\
-    \kernelshap{}         & $\mathbf{1.0 \pm 0.0}$ & $0.524 \pm 0.091$ \\
+    \kernelshap{}         & $1.0 \pm 0.0$ & $0.524 \pm 0.091$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\kernelshap{} produces one distinct leading channel across five classes; every
-other method produces two to four. The Spearman correlation tells the same
-story from the other direction: \kernelshap{}'s per-class attribution vectors
-are the most mutually similar, roughly double the figure for any other method.
-
-The figures in Table~\ref{tab:discrimination} come from a single estimation run
-per method. \kernelshap{} is estimated here from 60 coalitions over 1560 units,
-an under-determined system that the solver closes with a pseudoinverse, so
-individual values carry appreciable sampling variance.
-Section~\ref{sec:results-windowed} therefore repeats the two \kernelshap{}
-variants over several estimator seeds and reports dispersion; the ordering
-between methods is stable, but the exact values are not.
-
-\subsection{Grouping Repairs the Failure}
+\subsection{Flat Against Windowed}
 \label{sec:results-windowed}
 
-The windowed SHAP row of Table~\ref{tab:discrimination} points to the cause.
-Windowed SHAP and flat \kernelshap{} are the same method from the same library,
-applied to the same model, the same test data and the same thirty explained
-windows, with the same solver and the same regularisation setting. They differ
-in three respects, listed in Table~\ref{tab:grouping}: the coalition unit, the
-number of coalitions sampled, and the background against which absent units are
-imputed. Only the first is the manipulation of interest, and this section closes
-by stating what the other two leave unresolved.
-
-Because flat estimation proved unstable, both variants were repeated over five
-estimator seeds with the model, the explained windows and the background held
-fixed, so that the only quantity varying within a column is \kernelshap{}'s own
-coalition sampling. Table~\ref{tab:grouping} reports mean and standard deviation
-over those repeats. Grouping lowers the cross-class correlation by roughly a
-factor of two and raises the count of distinct leading channels from one to
-between two and three; the separation in $\rho$ exceeds the spread of either
-column.
+Windowed SHAP is the same algorithm from the same library on the same model and
+windows. It differs from flat \kernelshap{} in three ways at once
+(Table~\ref{tab:grouping}): the coalition unit, the number of coalitions and
+the background. With these settings it halves the cross-class correlation and
+is at least 25 times faster.
 
 \begin{table}[htbp]
   \centering
-  \caption[Effect of grouping timesteps]{Flat against windowed \kernelshap{} on
-           an identical model, test set and set of thirty explained windows.
-           Results are mean and standard deviation over five estimator seeds.
-           Runtimes exclude repeats during which the machine was shared, so the
-           flat figure is a lower bound.}
+  \caption[Flat against windowed KernelSHAP]{Flat against windowed
+           \kernelshap{} on the same model and thirty windows, mean and
+           standard deviation over five estimator seeds.}
   \label{tab:grouping}
   \begin{tabular}{lcc}
     \toprule
                               & Flat \kernelshap{} & Windowed SHAP \\
     \midrule
-    \multicolumn{3}{l}{\emph{Configuration}} \\
     Coalition units           & 1560 & 156 \\
     Coalitions sampled        & 60 & 512 \\
     Background                & 40 training windows & one mean window \\
     \midrule
-    \multicolumn{3}{l}{\emph{Result, mean $\pm$ sd over five estimator seeds}} \\
-    Distinct leading channels & $1.0 \pm 0.0$ & $\mathbf{2.4 \pm 0.8}$ \\
-    Cross-class $\rho$        & $0.524 \pm 0.091$ & $\mathbf{0.202 \pm 0.077}$ \\
-    Precision@5               & $0.48 \pm 0.04$ & $\mathbf{0.56 \pm 0.02}$ \\
-    \midrule
-    \multicolumn{3}{l}{\emph{Cost and capability}} \\
-    Runtime, 30 windows       & $\geq \SI{263}{\second}$ & $\mathbf{\SI{10.4}{\second}}$ \\
-    Temporal attribution      & not possible & \textbf{yes}, at block resolution \\
+    Distinct leading channels & $1.0 \pm 0.0$ & $2.4 \pm 0.8$ \\
+    Cross-class $\rho$        & $0.524 \pm 0.091$ & $0.202 \pm 0.077$ \\
+    Precision@5               & $0.48 \pm 0.04$ & $0.56 \pm 0.02$ \\
+    Runtime, 30 windows       & $\geq \SI{263}{\second}$ & \SI{10.4}{\second} \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-This sharpens the observation of Section~\ref{sec:results-discrimination}. The
-failure of flat \kernelshap{} is not a property of Shapley attribution, nor of
-\kernelshap{} as an algorithm, since the windowed variant is the same algorithm
-from the same library and does not exhibit it. What distinguishes the two is how
-the input is presented to the method.
+\subsection{Separating Grouping, Budget and Baseline}
+\label{sec:results-ablation}
 
-Three mechanisms plausibly contribute, and the present experiment does not
-separate them. Grouping eliminates the recoverability problem identified by
-\citet{leung2023temporal}: masking a single cell leaves its neighbours intact,
-so the model recovers the withheld information and the cell appears
-unimportant, whereas masking a whole block removes it genuinely. Grouping also
-improves the estimation problem, since 512 coalitions over 156 units is a far
-better determined system than 60 over 1560, and the dispersion in
-Table~\ref{tab:grouping} shows that the flat estimate is indeed the noisier of
-the two. Finally, the two configurations impute absent units differently, the
-flat variant from forty training windows and the windowed variant from a
-single mean window, and a baseline is known to influence Shapley attributions
-in its own right \citep{aas2021explaining}.
-
-The conservative reading is therefore that the representation handed to the
-method governs the outcome, rather than that grouping alone does. Separating the
-three would require running the flat variant at a matched sample-to-unit ratio
-and a matched background, which is noted as further work in
-Section~\ref{sec:future}. What the repeats do establish is that the contrast
-itself is not an artefact of a single estimate: flat \kernelshap{} returned one
-leading channel for all five classes in every one of the five seeds, with zero
-variance.
-
-Figure~\ref{fig:partition-features} shows the per-class attributions from the
-windowed variant, which can be read against the flat ones in
-Figure~\ref{fig:kernelshap-features}. Grouping also makes temporal attribution
-available at block resolution, shown in
-Figure~\ref{fig:partition-temporal}, which the flat variant cannot produce at
-all.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{robo_fleet/partitionshap_feature_importance.png}
-  \caption[Windowed SHAP attributions per class]{Windowed SHAP attributions.
-           Compare with Figure~\ref{fig:kernelshap-features}: the same method
-           with timesteps grouped into blocks now produces a distinct leading
-           channel for four of the five classes.}
-  \label{fig:partition-features}
-\end{figure}
-
-\kernelshap{} therefore does not discriminate between fault types. It computes a
-single ranking and returns it regardless of which class it has been asked to
-explain. Figures~\ref{fig:kernelshap-features} and~\ref{fig:winit-features} show
-this directly: the leading bar is identical in all five panels for
-\kernelshap{}, whereas the panels differ for the perturbation method.
-Figure~\ref{fig:timeshap-features} adds \timeshap{} to the same comparison.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{robo_fleet/kernelshap_feature_importance.png}
-  \caption[KernelSHAP attributions per class]{\kernelshap{} attributions, one
-           panel per class. Green bars mark channels inside the declared fault
-           domain. The highest-ranked channel is \texttt{pwm\_right} in every
-           panel, including \texttt{normal}.}
-  \label{fig:kernelshap-features}
-\end{figure}
-
-\subsection{The Failure Persists Under Federated Training}
-\label{sec:results-federated}
-
-Section~\ref{sec:results-windowed} varies how the input is presented to the
-attribution method. This section varies how the model was obtained, leaving the
-attribution procedure untouched, and asks whether the failure is a property of
-the centralised training regime.
-
-The question is not incidental to the setting. A fleet of robots is the standard
-motivating case for federated learning: recordings sit on the machines that
-produced them, and the reason to train federated is that they need not be
-collected anywhere. The MoboFleet release is partitioned accordingly, with every
-window assigned to the robot that recorded it, and the analysis reported so far
-discards that partition and pools all \num{9828} windows. A model trained the way
-such a fleet would actually be deployed is therefore the more realistic object to
-explain, and if the attribution behaviour changed under that regime, the results
-of this chapter would not transfer to deployment.
-
-A second model was trained by federated averaging over the four robot clients as
-described in Section~\ref{sec:method-federated}, with the test set and the
-attribution settings held identical to those used throughout this chapter.
-Table~\ref{tab:federated} reports both.
-
-\begin{table}[htbp]
-  \centering
-  \caption[Centralised against federated training]{Detection and attribution
-           under centralised and federated training. Attribution figures are
-           mean and standard deviation over estimator seeds, five for the
-           centralised model and three for the federated one. The test set,
-           explained windows and attribution settings are identical throughout.}
-  \label{tab:federated}
-  \begin{tabular}{lcc}
-    \toprule
-                                   & Centralised & FedAvg \\
-    \midrule
-    \multicolumn{3}{l}{\emph{Detection}} \\
-    Accuracy                       & \textbf{0.974} & 0.953 \\
-    Macro AUROC                    & \textbf{0.999} & 0.998 \\
-    \midrule
-    \multicolumn{3}{l}{\emph{Flat \kernelshap{}}} \\
-    Distinct leading channels      & $1.0 \pm 0.0$ & $1.0 \pm 0.0$ \\
-    Cross-class $\rho$             & $0.524 \pm 0.091$ & $0.472 \pm 0.109$ \\
-    Precision@5                    & $0.48 \pm 0.04$ & $0.48 \pm 0.02$ \\
-    \midrule
-    \multicolumn{3}{l}{\emph{Windowed SHAP}} \\
-    Distinct leading channels      & $2.4 \pm 0.8$ & $2.3 \pm 0.5$ \\
-    Cross-class $\rho$             & $0.202 \pm 0.077$ & $0.143 \pm 0.034$ \\
-    Precision@5                    & $0.56 \pm 0.02$ & $0.57 \pm 0.09$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Federated averaging costs \SI{2.1}{\percent} of accuracy and \num{0.001} of
-macro AUROC. The attribution behaviour is unchanged. Flat \kernelshap{}
-returned \texttt{wheel\_status\_pwm\_right} as the leading channel for all
-five classes, including \texttt{normal}, in every one of the eight estimation
-runs across both training regimes, five centralised and three federated, with
-no exceptions and zero variance in the count of distinct leaders. Windowed
-SHAP lowers the cross-class correlation by a comparable factor under both
-regimes.
-
-The failure therefore does not depend on having pooled the data. It follows the
-representation handed to the attribution method, and it would appear in a
-deployed fleet exactly as it appears here.
-
-\subsection{The Other Methods Under Federated Training}
-
-The comparison above covers the two \kernelshap{} configurations, because they
-carry the claim being tested. \timeshap{} and the perturbation method were
-initially left out: neither had been repeated, so a single federated run could
-not have been set against a single centralised one. Repeating them over three
-draws of the explained windows removes that obstacle, and
-Table~\ref{tab:fed-all} reports all three sequence-aware methods under both
-regimes at the same draws.
+The ablation varies the three differences one at a time
+(Table~\ref{tab:ablation-budget}). The result is that the coalition budget, not
+the grouping, causes the failure.
 
 \begin{table}[htbp]
   \centering
   \small
-  \caption[All methods under both training regimes]{Mean and standard
-           deviation over three draws of the explained windows. No method
-           differs between regimes by more than about one standard deviation.}
-  \label{tab:fed-all}
-  \begin{tabular}{llrrr}
+  \caption[Ablation]{Block count $B$, units $M$, coalition budget
+           $n_{\text{s}}$ and baseline, varied one at a time. $B = 60$ is the
+           flat partition; the bold row is the flat configuration used above.}
+  \label{tab:ablation-budget}
+  \begin{tabular}{rrrlrr}
     \toprule
-    Method & Model & Distinct & $\rho$ & P@5 \\
+    $B$ & $M$ & $n_{\text{s}}$ & Baseline & Distinct & $\rho$ \\
     \midrule
-    Windowed SHAP & centralised & $3.3 \pm 0.5$ & $+0.224 \pm 0.014$
-      & $0.60 \pm 0.04$ \\
-                  & federated   & $2.7 \pm 0.5$ & $+0.198 \pm 0.045$
-      & $0.58 \pm 0.02$ \\
+     1 &   26 &  512 & mean window & 3 & $+0.359$ \\
+     6 &  156 &  512 & mean window & 4 & $+0.184$ \\
+    60 & 1560 &  512 & mean window & 4 & $-0.029$ \\
     \addlinespace
-    \timeshap{}   & centralised & $3.7 \pm 0.5$ & $+0.301 \pm 0.095$
-      & $0.63 \pm 0.05$ \\
-                  & federated   & $3.7 \pm 0.5$ & $+0.231 \pm 0.011$
-      & $0.55 \pm 0.08$ \\
+     6 &  156 &   60 & mean window & 3 & $+0.091$ \\
+    \textbf{60} & \textbf{1560} & \textbf{60} & \textbf{mean window} &
+      $\mathbf{1}$ & $\mathbf{+0.214}$ \\
+    60 & 1560 & 2048 & mean window & 5 & $-0.036$ \\
     \addlinespace
-    Following \winit{} & centralised & $4.0 \pm 0.8$ & $+0.308 \pm 0.023$
-      & $0.62 \pm 0.06$ \\
-                     & federated   & $2.7 \pm 0.5$ & $+0.247 \pm 0.094$
-      & $0.63 \pm 0.10$ \\
+     6 &  156 &  512 & 40 samples  & 2 & $+0.340$ \\
+    60 & 1560 &  60 & 40 samples  & 1 & $+0.242$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\timeshap{} is unchanged on the distinct-leader count, at $3.7$ under both
-regimes. Every other difference also sits inside one standard deviation. The
-classifier gives up \SI{2.1}{\percent} of accuracy under federated averaging and
-the attributions stay where they were.
+\paragraph{Grouping alone does not help.} At a fixed budget of 512 and a fixed
+baseline, the cross-class correlation \emph{falls} as the partition gets finer,
+from $+0.359$ at $B = 1$ to $-0.029$ at $B = 60$.
 
-The lateralization test of Section~\ref{sec:results-lateral} was repeated on the
-federated model as well, and all three methods reach significance on both
-lateral faults there, against two of three centrally. The thumbtack control
-remains null in all six cells, although less cleanly: \timeshap{}'s left-wins
-difference reaches $p = 0.068$ federated against $p = 0.81$ centrally.
+\paragraph{The budget is the mechanism.} On the flat partition with 60
+coalitions the method returns one leader for all five classes. On the same
+partition with 512 it returns four. At 60 coalitions for 1560 unknowns the
+pseudoinverse returns the minimum-norm solution, which is dominated by the
+direction with the most variance, here the right-wheel PWM, whatever the class.
+Flattening makes $M = 1560$ and so creates the conditions, but it is not the
+cause. Swapping the baseline at that budget changes nothing.
 
-What the comparison cannot do is resolve a small change. Three draws leave a
-standard deviation of $0.5$ to $0.8$ on the distinct count, so a shift of less
-than about one channel would not be visible, and the perturbation method's
-nominal fall from $4.0$ to $2.7$ sits inside that. Section~\ref{sec:conclusion-limitations}
-records it.
+\paragraph{Grouping is still the practical choice.} The flat partition at 512
+coalitions takes \SI{47}{\second} against \SI{10.4}{\second} for $B = 6$, and
+at 2048 coalitions \SI{1648}{\second}. Grouping fixes the ratio from the
+denominator and is about thirty times cheaper.
 
-\subsection{Cost and Disclosure}
+\paragraph{More distinct answers are not better answers.} The most
+discriminating cell, $B = 60$ at 2048 coalitions, has a precision@5 of $0.20$,
+below chance, and $B = 1$ has the best precision@5 ($0.75$) while naming the
+actuation channels that sit in every domain. Discrimination rewards variety and
+localization rewards hitting a broad domain; neither shows that a method found
+the fault. That needs a location known independently of both, which the next
+section supplies.
+
+\subsection{Federated Training and Cost}
+\label{sec:results-federated}
 \label{sec:results-fedcost}
 
-Two practical quantities follow from the federated setting, and
-Table~\ref{tab:fedcost} records both.
+A second model was trained by federated averaging over the four robots
+(Section~\ref{sec:method-federated}). It gives up \SI{2.1}{\percent} of
+accuracy (0.953 against 0.974) and the attribution behaviour does not change:
+flat \kernelshap{} returned the same single leader for all five classes in all
+eight estimation runs across both regimes, and windowed SHAP, \timeshap{} and
+the perturbation method differ between regimes by no more than about one
+standard deviation over three draws of the explained windows.
+
+Explaining the federated model needs no raw data from any client
+(Table~\ref{tab:fedcost}). The only extra quantity is the background, here the
+per-channel training mean: 26 numbers, against \SI{324}{\mega\byte} of weights
+exchanged during training. This follows from the choice of baseline; a
+background of real samples from other clients would not be private. Of
+\timeshap{}'s \SI{12.3}{\second} for thirty windows, \SI{10.0}{\second} is
+pruning.
 
 \begin{table}[htbp]
   \centering
-  \caption[Communication and attribution cost]{What would cross the network
-           during federated training and subsequent explanation, and what each
-           attribution method costs to compute. Runtimes are for thirty
-           explained windows on one CPU and exclude repeats during which the
-           machine was shared.}
+  \small
+  \caption[Communication and attribution cost]{What would cross the network,
+           and attribution runtime for thirty windows on one CPU.}
   \label{tab:fedcost}
   \begin{tabular}{lr}
     \toprule
     Quantity & Amount \\
     \midrule
-    \multicolumn{2}{l}{\emph{Shared during training}} \\
     Model parameters                         & \num{212613} \\
-    Weights per round, four clients, up and down & \SI{6.49}{\mega\byte} \\
-    Weights over 50 rounds                   & \SI{324.42}{\mega\byte} \\
+    Weights over 50 rounds, four clients     & \SI{324.42}{\mega\byte} \\
     Class counts, once                       & 20 values \\
-    \midrule
-    \multicolumn{2}{l}{\emph{Shared for explanation}} \\
     Background channel means                 & 26 values \\
-    Per-class attribution vectors, if pooled & 26 values each \\
+    Raw sensor windows shared                & none \\
     \midrule
-    \multicolumn{2}{l}{\emph{Never shared}} \\
-    Raw sensor windows                       & \textbf{none} \\
-    \midrule
-    \multicolumn{2}{l}{\emph{Attribution runtime, 30 windows}} \\
     Flat \kernelshap{}                       & $\geq \SI{263}{\second}$ \\
-    Windowed SHAP                            & $\mathbf{\SI{10.4}{\second}}$ \\
-    \timeshap{}                              & \SI{12.3}{\second} \\
-    \quad of which pruning                   & \SI{10.0}{\second} \\
+    Windowed SHAP                            & \SI{10.4}{\second} \\
+    \timeshap{} (of which pruning)           & \SI{12.3}{\second} (\SI{10.0}{\second}) \\
     \bottomrule
   \end{tabular}
 \end{table}
-
-The disclosure question has a narrow answer. Beyond the model itself, the only
-quantity explanation requires is the background against which absent coalition
-members are imputed, and the implementation here uses the per-channel training
-mean: twenty-six numbers, an aggregate of the kind federated averaging already
-computes. Against \SI{324}{\mega\byte} of model weights exchanged during
-training, the statistics that make explanation possible amount to \SI{184}{\byte}.
-No raw window leaves a client at any point, during training or during
-explanation. This is a property of the baseline chosen rather than of SHAP in
-general: a method requiring a background drawn from real samples of other
-clients would not share it.
-
-The cost comparison points the same way as
-Section~\ref{sec:results-windowed}. Flat \kernelshap{} is at least
-\num{25} times slower than the windowed variant on the same model and the same
-windows. Two factors compound: the flat configuration imputes from forty
-background windows rather than one, requiring forty model evaluations per
-coalition instead of one; and it solves a $60 \times 1560$ system by
-pseudoinverse per instance and class, against a well-determined
-$512 \times 156$ system. Grouping is not a trade of accuracy against cost. On
-this data it improves both.
-
-\timeshap{} sits with the windowed variant at \SI{12.3}{\second} for the same
-thirty windows, and its cost divides unevenly. Pruning accounts for
-\SI{10.0}{\second} of that and the Shapley estimation for \SI{2.4}{\second},
-because pruning retains only 21.1 of the 60 timesteps on average and the
-coalition game is then played on the remainder. Searching for the cut-off costs
-more than the attribution it enables. The pruning routine also reported failure
-to reduce the sequence on five of the thirty windows, which were explained at
-full length.
-
-\section{Top-$k$ Does Not Separate These Methods}
-\label{sec:results-metric}
-
-\kernelshap{} attains perfect top-1 localization while discriminating nothing.
-The arithmetic behind that is short. 	exttt{pwm\_right} belongs to all four
-declared domains, because every one of these faults loads the drivetrain and
-therefore implicates motor actuation, so a method naming that channel
-unconditionally is scored correct on every fault. With $|\mathcal{D}_c|$
-between 7 and 10 of 26 channels, random selection already scores $0.31$ at
-$k=1$ and $0.68$ at $k=3$.
-
-The same blindness appears one level down. Section~\ref{sec:results-lateral}
-shows that top-$k$ also cannot tell whether a method found the side of the
-robot the fault was on, because the declared domains are laterally symmetric.
-
-What this means for the measure, and what to report instead, is taken up in
-Section~\ref{sec:discussion-topk}.
-
-\subsection{Relation to Published Results on the Same Dataset}
-\label{sec:results-vs-published}
-
-This weakness is not news to the dataset's authors.
-\citet{ren2026fedrlmem} report the localization figures reproduced in
-Table~\ref{tab:fedrlmem}, and already observe a pronounced Top-1/Top-3 gap for
-the subtler faults, attributing it to faults that affect several measurements
-at once. They also report a hypergeometric random baseline, the same
-construction used in Equation~\eqref{eq:random-baseline}.
-
-\begin{table}[htbp]
-  \centering
-  \caption[Published localization on MoboFleet]{Localization reported by
-           \citet{ren2026fedrlmem} on MoboFleet. FedPRO and FedCPG are
-           supervised references and their precision is reported; the
-           remaining columns are Top-$k$ hit accuracy (\si{\percent}).}
-  \label{tab:fedrlmem}
-  \begin{tabular}{lrrrr}
-    \toprule
-    Fault & \multicolumn{2}{c}{FedRLMem (FD+PD)} & FedPRO & FedCPG \\
-    \cmidrule(lr){2-3}
-          & Top-1 & Top-3 & (Prec.) & (Prec.) \\
-    \midrule
-    Caster-wheel jam     & 76.2 & 96.4 & 87.0 & 92.4 \\
-    Drag load (\SI{2.5}{\kilo\gram}) & 97.0 & 99.9 & 99.2 & 98.4 \\
-    Drive-wheel jam      & 85.4 & 94.7 & 95.8 & 96.1 \\
-    Thumbtack on wheel   & 46.0 & 97.8 & 92.5 & 93.8 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Two points follow. First, their Top-1 varies from $97.0$ down to $46.0$,
-precisely for the faults whose signatures are distributed across several
-channels. The present results extend that observation rather than contradict
-it: where their unsupervised method scores \emph{poorly} on Top-1 for
-distributed faults, \kernelshap{} here scores \emph{perfectly} while being
-entirely insensitive to the fault class. Low Top-1 can indicate a distributed
-signature; high Top-1 does not establish that a method localized anything.
-
-Second, the two sets of numbers are not directly comparable, and no comparison
-should be drawn from them without three qualifications. Their scores are
-per-window hit rates expressed as percentages, whereas those in
-Table~\ref{tab:localization} are binary per fault class. Their method is
-unsupervised and trained on fault-free data only, whereas the classifier here
-is supervised with full labels. And their localization is produced by the
-detection mechanism itself, whereas this thesis applies post-hoc attribution to
-a separately trained model. Adopting their per-window scoring procedure, so
-that the two can be tabulated together, is identified as immediate further work
-in Section~\ref{sec:future}.
-
-\section{Separating Grouping, Budget and Baseline}
-\label{sec:results-ablation}
-
-Section~\ref{sec:results-windowed} compared two configurations that differ in
-three respects at once: the partition, the coalition budget and the baseline.
-This section varies them one at a time. It revises the explanation given there,
-and the revision is the more interesting result.
-
-Because the block length is $T/B$, setting $B = 60$ reproduces the flat
-partition exactly. The sweep is therefore continuous between the two
-configurations rather than a comparison of two points.
-
-\subsection{Grouping Alone}
-
-Table~\ref{tab:ablation-blocks} and Figure~\ref{fig:ablation-blocks} vary $B$
-at a fixed budget of $n_{\text{s}} = 512$ and a fixed mean-window baseline.
-
-\begin{table}[htbp]
-  \centering
-  \small
-  \caption[Block sweep]{Grouping at fixed budget and fixed baseline. $B = 60$
-           is the flat partition. Discrimination improves as the partition gets
-           finer; precision@5 against the declared domains gets worse.}
-  \label{tab:ablation-blocks}
-  \begin{tabular}{rrrrrr}
-    \toprule
-    $B$ & $M$ & $n_{\text{s}}/M$ & Distinct & $\rho$ & P@5 \\
-    \midrule
-     1 &   26 & 19.69 & 3 & $+0.359$ & $0.75$ \\
-     2 &   52 &  9.85 & 2 & $+0.345$ & $0.70$ \\
-     3 &   78 &  6.56 & 2 & $+0.252$ & $0.65$ \\
-     6 &  156 &  3.28 & 4 & $+0.184$ & $0.55$ \\
-    10 &  260 &  1.97 & 4 & $+0.029$ & $0.35$ \\
-    20 &  520 &  0.98 & 4 & $+0.137$ & $0.40$ \\
-    30 &  780 &  0.66 & 5 & $+0.031$ & $0.35$ \\
-    60 & 1560 &  0.33 & 4 & $-0.029$ & $0.45$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{robo_fleet/ablation_blocks.png}
-  \caption[Block sweep]{Grouping at fixed coalition budget and fixed baseline.
-           The two criteria move in opposite directions across the sweep.}
-  \label{fig:ablation-blocks}
-\end{figure}
-
-Grouping alone does not behave as Section~\ref{sec:results-windowed} supposed.
-Holding the budget and the baseline fixed, the cross-class correlation
-\emph{falls} as the partition gets finer, from $+0.359$ at $B = 1$ to $-0.029$
-at $B = 60$, and the flat partition is the best cell in the sweep on that
-measure. Coarsening the window does not repair discrimination. It degrades it.
-
-Precision@5 runs the other way, from $0.75$ at $B = 1$ down to $0.35$ at
-$B = 10$. The two criteria disagree systematically, and
-Section~\ref{sec:discussion-topk} returns to why.
-
-\subsection{The Coalition Budget}
-
-Table~\ref{tab:ablation-budget} holds the partition and the baseline fixed and
-varies $n_{\text{s}}$.
-
-\begin{table}[htbp]
-  \centering
-  \small
-  \caption[Budget sweep]{Coalition budget at a fixed partition and a fixed
-           mean-window baseline. The row in bold is the flat configuration used
-           throughout Sections~\ref{sec:results-localization}
-           to~\ref{sec:results-federated}.}
-  \label{tab:ablation-budget}
-  \begin{tabular}{rrrrrr}
-    \toprule
-    $B$ & $M$ & $n_{\text{s}}$ & $n_{\text{s}}/M$ & Distinct & $\rho$ \\
-    \midrule
-     6 &  156 &   60 & 0.38 & 3 & $+0.091$ \\
-     6 &  156 &  512 & 3.28 & 4 & $+0.184$ \\
-     6 &  156 & 2048 & 13.13 & 2 & $+0.245$ \\
-    \addlinespace
-    \textbf{60} & \textbf{1560} & \textbf{60} & \textbf{0.04} &
-      $\mathbf{1}$ & $\mathbf{+0.214}$ \\
-    60 & 1560 &  512 & 0.33 & 4 & $-0.029$ \\
-    60 & 1560 & 2048 & 1.31 & 5 & $-0.036$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-This is the decisive comparison. On the flat partition, at the budget of 60
-that the thesis used throughout, the method returns a single leading channel
-for all five classes. On the same partition, the same model, the same data and
-the same explained windows, raising the budget to 512 returns four distinct
-channels and drives $\rho$ to $-0.029$.
-
-The degeneracy reported in Section~\ref{sec:results-discrimination} is
-therefore a consequence of the sample-to-unit ratio, not of flattening. At
-$n_{\text{s}}/M = 0.04$ the weighted regression of
-Equation~\ref{eq:kernelshap} is solving for 1560 unknowns from 60 equations,
-and the pseudoinverse closes the system by returning the minimum-norm
-solution. That solution is dominated by whichever direction carries the most
-variance, which on this fleet is the right-wheel PWM, and it is nearly the same
-whatever class is being explained. Flattening is what makes $M = 1560$, so it
-creates the conditions for the failure, but it is not itself the mechanism.
-
-\subsection{The Baseline}
-
-Table~\ref{tab:ablation-baseline} swaps the mean window for the 40-window
-sampled background at two fixed partitions and budgets.
-
-\begin{table}[htbp]
-  \centering
-  \small
-  \caption[Baseline swap]{Baseline at a fixed partition and a fixed budget.
-           The baseline matters where the system is well determined and makes
-           no difference where it is not.}
-  \label{tab:ablation-baseline}
-  \begin{tabular}{rrlrrr}
-    \toprule
-    $B$ & $n_{\text{s}}$ & Baseline & Distinct & $\rho$ & P@5 \\
-    \midrule
-     6 &  512 & mean window & 4 & $+0.184$ & $0.55$ \\
-     6 &  512 & 40 samples  & 2 & $+0.340$ & $0.75$ \\
-    \addlinespace
-    60 &   60 & mean window & 1 & $+0.214$ & $0.45$ \\
-    60 &   60 & 40 samples  & 1 & $+0.242$ & $0.40$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-The baseline has a real effect, and it is not the one that explains the
-headline result. At $B = 6$ with an adequate budget, moving from the mean
-window to the sampled background halves the distinct-leader count and nearly
-doubles $\rho$. At $B = 60$ with the original budget of 60 it changes nothing:
-both baselines return one leading channel for every class. Where the system is
-underdetermined, the baseline cannot rescue it.
-
-\subsection{What the Ablation Changes}
-
-Three claims from Section~\ref{sec:results-windowed} have to be restated.
-
-\paragraph{The mechanism is conditioning, not representation.}
-Section~\ref{sec:results-windowed} offered three candidate mechanisms and said
-the experiment separated none of them. It does now, and the answer is the
-second: the sample-to-unit ratio. The failure is reproduced at $B = 60$
-regardless of baseline and removed at $B = 60$ by budget alone. The sentence
-that grouping repairs a failure caused by flattening is not supported.
-
-\paragraph{Grouping is still the right practical recommendation, for a
-different reason.} The flat partition reaches four distinct leaders at
-$n_{\text{s}} = 512$, but Table~\ref{tab:fedcost} puts that run at
-\SI{47}{\second} against \SI{10.4}{\second} for $B = 6$, and the
-$n_{\text{s}} = 2048$ run at \SI{1648}{\second}. Grouping attacks the ratio
-from the denominator and is roughly thirty times cheaper than attacking it from
-the numerator. A practitioner who wants a well-conditioned estimate on a
-sequence should group, not because flattening is wrong in principle, but
-because fixing the budget instead is expensive. The temporal attribution of
-Section~\ref{sec:results-temporal} remains available only under grouping, and
-that is unaffected.
-
-\paragraph{More distinct answers is not the same as better answers.} The
-highest discrimination in the sweep, five distinct leaders at $B = 60$ and
-$n_{\text{s}} = 2048$, comes with a precision@5 of $0.20$, below the random
-baseline of $0.31$. Its five leading channels are odometry and inertial
-orientation quantities that the declared domains do not implicate. At the other
-end, $B = 1$ scores precision@5 of $0.75$, the best in the sweep, while
-returning only three distinct leaders drawn from the actuation channels that
-sit in every domain, which is the degenerate strategy of
-Section~\ref{sec:results-metric} in milder form.
-
-Neither family of measure is sufficient alone, and this is the strongest
-evidence in the thesis for that claim. Discrimination measures reward variety
-and cannot tell a class-sensitive attribution from a noisy one. Localization
-measures reward hitting a broad domain and cannot tell a correct attribution
-from a constant one. The configuration that scores reasonably on both,
-$B = 6$ at $n_{\text{s}} = 512$, with four distinct leaders, $\rho = 0.184$ and
-precision@5 of $0.55$, is the one a reader should prefer, and it can only be
-identified by reading the two together.
 
 
 \section{Does the Attribution Follow the Side?}
 \label{sec:results-lateral}
 
-Three of the four faults were induced on both the left and the right of the
-robot and pooled under one class label
-(Section~\ref{sec:data-subgroups}). That pooling is correct for the
-classifier, which is asked to name the fault and not the side. It also creates
-a test the declared domains cannot provide, because those domains are laterally
-symmetric: each contains \texttt{pwm\_left} alongside \texttt{pwm\_right}, and
-both current channels. A method naming either member of a pair scores a hit on
-either side, so precision@$k$ is blind to side by construction. This is the
-same blindness appearing one level below the class label.
+Three of the four faults were induced on the left or the right of the robot
+and pooled under one label (Section~\ref{sec:data-subgroups}). The classifier
+is never told the side, and the declared domains cannot see it. The side is
+therefore a fault location that is known, recorded and independent of both the
+label and the domains.
 
 \subsection{The Lateralization Index}
 
-The held-out windows of those three classes were split by side and explained
-separately, twenty windows per group, 120 in all, by each of the four methods.
+The held-out windows of the three lateral classes were split by side and
+explained separately, twenty windows per group, by each of the four methods.
 Over the three left/right channel pairs (wheel velocity, motor current, PWM)
-define
-
 \begin{equation}
   \mathrm{LI} =
   \frac{\sum_{j \in R} \lvert \phi_j \rvert - \sum_{j \in L} \lvert \phi_j
   \rvert}{\sum_{j \in R \cup L} \lvert \phi_j \rvert},
   \label{eq:li}
 \end{equation}
-
-which is $+1$ if all of the paired attribution falls on right-hand channels and
-$-1$ if all of it falls on left-hand ones. A method that tracks the side should
-give $\mathrm{LI} < 0$ on left-side windows and $\mathrm{LI} > 0$ on right-side
-windows, so the quantity of interest is the difference
-
+which is $+1$ if all paired attribution falls on right-hand channels and $-1$
+if all of it falls on left-hand ones. The quantity of interest is
 \begin{equation}
   \Delta\mathrm{LI} = \mathrm{LI}(\text{right-side}) -
                       \mathrm{LI}(\text{left-side}),
   \label{eq:dli}
 \end{equation}
-
 positive for a method that moves with the fault and zero for one that does not.
-The index requires no new annotation: the side is recorded in the session name
-of every window.
-
-Each window is explained on its own and $\mathrm{LI}$ computed per window, so
-every group yields a distribution rather than a point estimate. This matters.
-An earlier version of this experiment pooled six windows into a single
-attribution per group, and the resulting $\Delta\mathrm{LI}$ for windowed SHAP
-on the added load moved from $+0.386$ to $+0.059$ when the six windows were
-redrawn. Twenty windows per group with a Welch test on the per-window values
-is what the contrast below rests on.
+$\mathrm{LI}$ is computed per window, and the two sides are compared with a
+Welch test. The thumbtack serves as a control.
 
 \subsection{Result}
 
 \begin{table}[htbp]
   \centering
   \small
-  \caption[Lateralization per group]{Lateralization index per group, mean and
-           standard error over twenty explained windows. A method that tracks
-           the side should be negative in the left rows and positive in the
-           right rows.}
-  \label{tab:lateral-groups}
-  \begin{tabular}{llrrrr}
-    \toprule
-    Fault & Side & Flat \kernelshap{} & Windowed SHAP & \timeshap{}
-      & Perturbation \\
-    \midrule
-    Added load & left  & $+0.383 \pm 0.054$ & $-0.085 \pm 0.031$
-      & $-0.467 \pm 0.102$ & $-0.419 \pm 0.084$ \\
-               & right & $+0.375 \pm 0.064$ & $+0.161 \pm 0.028$
-      & $+0.592 \pm 0.069$ & $+0.442 \pm 0.086$ \\
-    \addlinespace
-    Drive wheel cable & left  & $+0.335 \pm 0.050$ & $-0.088 \pm 0.039$
-      & $-0.449 \pm 0.066$ & $-0.099 \pm 0.076$ \\
-                      & right & $+0.378 \pm 0.061$ & $+0.159 \pm 0.024$
-      & $+0.477 \pm 0.136$ & $+0.589 \pm 0.067$ \\
-    \addlinespace
-    Thumbtack & left  & $+0.333 \pm 0.059$ & $+0.073 \pm 0.036$
-      & $+0.141 \pm 0.043$ & $+0.171 \pm 0.046$ \\
-              & right & $+0.383 \pm 0.057$ & $+0.121 \pm 0.033$
-      & $+0.093 \pm 0.057$ & $+0.245 \pm 0.053$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{table}[htbp]
-  \centering
-  \small
   \caption[Lateralization differences]{$\Delta\mathrm{LI}$ with a Welch
-           $t$-test over the per-window values. Flat \kernelshap{} reaches
-           significance on no fault; the three structure-preserving methods
-           reach it on exactly the two faults that have a side. The test here
-           is against zero; Section~\ref{sec:results-scramble} tests the same
-           values against random-weight models, and only \timeshap{} and the
-           perturbation method pass.}
+           $t$-test over the per-window values, tested against zero.
+           Section~\ref{sec:results-scramble} tests the same values against
+           random-weight models.}
   \label{tab:lateral}
   \begin{tabular}{lrrrr}
     \toprule
@@ -919,108 +308,23 @@ is what the contrast below rests on.
   \end{tabular}
 \end{table}
 
-Table~\ref{tab:lateral-groups} gives the per-group indices and
-Table~\ref{tab:lateral} the differences between sides;
-Figures~\ref{fig:side-flat} and~\ref{fig:side-timeshap} show them.
+Flat \kernelshap{} returns \texttt{wheel\_status\_pwm\_right} first in all six
+groups and reaches significance on no fault, yet every one of those answers is
+scored correct by precision@$k$. \timeshap{} names \texttt{current\_ma\_left} on
+left-damaged windows of both lateral faults and \texttt{current\_ma\_right} on
+right-damaged ones (Figures~\ref{fig:side-flat} and~\ref{fig:side-timeshap}).
+Windowed SHAP and the perturbation method also reach significance on both
+lateral faults. Against zero, three methods find the side.
+Section~\ref{sec:results-scramble} shows that zero is too weak a reference.
 
-Flat \kernelshap{} returns \texttt{wheel\_status\_pwm\_right} as the leading
-channel in all six groups, with \texttt{velocity\_right} second in all six, and
-its $\mathrm{LI}$ sits between $+0.33$ and $+0.38$ throughout. It reaches
-significance on no fault. Every one of those six answers is scored correct by
-precision@$k$, because \texttt{pwm\_right} lies in all three declared domains.
-
-\timeshap{} shows the largest index, naming
-\texttt{current\_ma\_left} on left-damaged windows of both lateral faults
-and \texttt{current\_ma\_right} on right-damaged ones. Windowed SHAP and the
-perturbation method also reach significance on both. Against zero, then, three
-methods find the side. Section~\ref{sec:results-scramble} shows that this
-reference is too weak, and that windowed SHAP's signal is what an untrained
-model of the same architecture also produces.
-
-The ordering those indices imply should not be trusted, and the reason is a
-property of the index rather than of the methods. $\Delta\mathrm{LI}$ weights the
-three channel pairs by magnitude, so a method concentrating its attribution on
-one pair scores higher than one spreading it across several, whether or not
-either is more correct. Rescoring the same windows by two quantities that
-ignore magnitude settles it, and Table~\ref{tab:side-rank} reports them.
-The first asks only whether the single highest-ranked channel is a left-side
-sensor, the second in how many of the three pairs the left member outranks
-the right; both are compared between the left-damaged and right-damaged
-groups over the same twenty windows.
-
-\begin{table}[htbp]
-  \centering
-  \small
-  \caption[Magnitude-free rescoring]{The same windows scored without
-           magnitude, on the two lateral faults. A cell counts the faults on
-           which the difference between sides is significant at $p < 0.05$ in
-           the expected direction. The index column is the mean
-           $\Delta\mathrm{LI}$ over those two faults, for comparison.}
-  \label{tab:side-rank}
-  \begin{tabular}{lrrr}
-    \toprule
-    Method & Top-1 side & Left-wins & Mean $\Delta\mathrm{LI}$ \\
-    \midrule
-    Windowed SHAP      & 2 of 2 & 2 of 2 & $0.25$ \\
-    \timeshap{}        & 2 of 2 & 2 of 2 & $0.99$ \\
-    Following \winit{} & 1 of 2 & 2 of 2 & $0.77$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Windowed SHAP and \timeshap{} place a left-side channel at the top of the
-ranking on both lateral faults; the perturbation method does so on one. The
-index puts the perturbation method three times above windowed SHAP, and the
-magnitude-free scores put windowed SHAP level with \timeshap{} and the
-perturbation method last. Where the two disagree the magnitude-free reading is
-the one to take, because it cannot be inflated by concentration. The index is
-retained because it is continuous and supports a $t$-test on twenty values a
-side, where the top-1 score is a single proportion; it should be read as
-evidence that a method responds to the side, not as a ranking of how well.
-Neither score, however, says whether the response comes from the trained
-model, which is the question of the next section.
-
-\subsection{The Control Is Verified, Not Assumed}
-
-The thumbtack row is null for all four methods, which is the expected result:
-the disturbance is once-per-revolution and vibrational, spanning the inertial
-axes rather than loading one wheel, so there is no lateral signature to find.
-
-Rather than rest on that argument, the premise was measured directly in the
-raw sensors, with no model involved. Table~\ref{tab:side-signal} reports the
-difference between right-channel and left-channel mean magnitude over the
-held-out windows of each group.
-
-\begin{table}[htbp]
-  \centering
-  \small
-  \caption[Side signal in the raw sensors]{Motor current asymmetry, computed as
-           right-channel minus left-channel mean magnitude in standardised
-           units, directly from the held-out windows. The side is physically
-           present for the two lateral faults and absent for the thumbtack.}
-  \label{tab:side-signal}
-  \begin{tabular}{lrrl}
-    \toprule
-    Fault & Damaged left & Damaged right & Sign flips? \\
-    \midrule
-    Added load        & $-1.104$ & $+1.320$ & yes \\
-    Drive wheel cable & $-1.027$ & $+1.027$ & yes \\
-    Thumbtack         & $-0.005$ & $+0.021$ & negligible \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-For the two lateral faults the asymmetry flips sign with the damaged side at
-about one standard deviation. For the thumbtack it is smaller by two orders of
-magnitude, and the velocity and PWM pairs do not flip sign at all. The null
-result in Table~\ref{tab:lateral} is therefore correct rather than a failure of
-the methods, and the control is established from the data rather than from the
-physical argument alone.
-
-This also settles a question the attribution results raise on their own. The
-classifier was never told which side was damaged; it outputs a fault class. The
-side information that \timeshap{} recovers is present in the sensor values, and
-Table~\ref{tab:side-signal} measures it.
+$\Delta\mathrm{LI}$ weights the channel pairs by magnitude, so a method that
+concentrates its attribution on one pair scores higher than one that spreads
+it. Scored without magnitude (whether the top channel is on the damaged side,
+and in how many pairs the damaged member wins), all three structure-preserving
+methods still separate the sides on both lateral faults, except that the
+perturbation method's top channel does so on one of the two. The index is
+therefore read as evidence that a method responds to the side, not as a
+ranking of how well.
 
 \begin{figure}[htbp]
   \centering
@@ -1041,47 +345,55 @@ Table~\ref{tab:side-signal} measures it.
   \label{fig:side-timeshap}
 \end{figure}
 
-\subsection{Limitations}
+\subsection{The Control Is Measured}
 
-Three, and they bound what the section claims.
+The thumbtack is null for all four methods. That is the correct answer only if
+the side is absent from its data, so this was measured directly in the raw
+sensors (Table~\ref{tab:side-signal}). For the two lateral faults the motor
+current asymmetry flips sign with the damaged side at about one standard
+deviation; for the thumbtack it is two orders of magnitude smaller.
 
-The test varies the explained windows but not the background draw or the
-estimator seed, so the intervals are dispersion over windows alone. The
-decomposition in Section~\ref{sec:results-ablation} indicates that is the
-larger of the available axes for these measures, but the intervals are not
-total uncertainty.
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Side signal in the raw sensors]{Motor current asymmetry, right
+           minus left mean magnitude in standardised units, from the held-out
+           windows.}
+  \label{tab:side-signal}
+  \begin{tabular}{lrrl}
+    \toprule
+    Fault & Damaged left & Damaged right & Sign flips? \\
+    \midrule
+    Added load        & $-1.104$ & $+1.320$ & yes \\
+    Drive wheel cable & $-1.027$ & $+1.027$ & yes \\
+    Thumbtack         & $-0.005$ & $+0.021$ & negligible \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-The index is defined over three channel pairs out of twenty-six, so it is
-silent about the remaining twenty channels and cannot be applied to a fault
-whose signature lies entirely outside the paired set.
-
-Finally, the contrast exists only because MoboFleet happened to record both
-sides and to write the side into the session name. The test is free here, but
-it is not available on a dataset whose protocol did not preserve that
-distinction.
+The test has limits. Its intervals cover dispersion over windows, not over
+background draws or estimator seeds. The index uses three channel pairs of 26
+and says nothing about the rest. And it exists only because MoboFleet recorded
+both sides and wrote the side into the session name.
 
 \section{Is the Side Signal the Model's?}
 \label{sec:results-scramble}
 
-The side test asks whether an attribution follows the damaged wheel. It does
-not ask why. An attribution can track the input without tracking the model
-\citep{adebayo2018sanity}: if the damaged wheel's current lies far from the
-baseline, replacing it moves the output of almost any function of the window,
-trained or not. Table~\ref{tab:side-signal} shows that it does lie far from
-the baseline, at about one standard deviation. Four checks separate what the
-model contributes from what the data contributes, and they are reported here
-before the side test is used for anything else.
+An attribution can follow the input without following the model
+\citep{adebayo2018sanity}. The damaged wheel's current lies about one standard
+deviation from the baseline (Table~\ref{tab:side-signal}), so replacing it
+moves the output of almost any function of the window, trained or not. Four
+checks separate what the model contributes from what the data contributes.
 
 \subsection{Random-Weight Models}
 
-The same windows were explained on LSTMs of the same architecture with fresh
-random weights, five initialisations in all (seeds 123, 1, 2, 3 and 4). A
-random model still produces a side signal: about $+0.3$ on both lateral faults
-for every structure-preserving method, and none on the thumbtack. The fair
-reference for $\Delta\mathrm{LI}$ is therefore this level, not zero.
-Table~\ref{tab:scramble} reports the trained value minus the mean of the five
-random ones, with a bootstrap interval obtained by resampling windows within
-each group of the trained model and of every random one.
+The same windows were explained on five LSTMs of the same architecture with
+random weights (seeds 123, 1, 2, 3 and 4). A random model still produces a side
+signal of about $+0.3$ on both lateral faults for every structure-preserving
+method, and none on the thumbtack. The fair reference is therefore this level,
+not zero. Table~\ref{tab:scramble} gives the trained value minus the mean of the
+five random ones, with a bootstrap interval from resampling windows within each
+group.
 
 \begin{table}[htbp]
   \centering
@@ -1109,29 +421,24 @@ each group of the trained model and of every random one.
 
 \timeshap{} and the perturbation method exceed the random reference on both
 lateral faults and stay at it on the control. Windowed SHAP does not exceed it
-on either fault; on the cable it falls below. Its side signal in
-Table~\ref{tab:lateral} is what the input alone produces, and it is not
-evidence about the trained model. This changes the reading of
-Section~\ref{sec:results-lateral}: two methods find the side, not three.
-It does not change the reading of Section~\ref{sec:results-windowed}, which
-concerns whether a method distinguishes the fault classes at all.
+on either fault, and on the cable it falls below. Its side signal is what the
+input alone produces. Two methods find the side, not three.
 
 \subsection{Deletion Test}
 
 The side test checks the explanation against the data; a deletion test checks
-it against the model. For each fault class a method's channel ranking was
-taken, its top-$k$ channels were replaced by their training mean in every test
-window of that class, and the mean drop in the predicted probability of the
-true class was measured. The reference is the same drop for $k$ channels drawn
-at random, averaged over 200 draws.
+it against the model. For each fault class, a method's top-$k$ channels were
+replaced by their training mean in every test window of that class, and the
+drop in the true-class probability was compared with the drop for $k$ random
+channels (200 draws).
 
 \begin{table}[htbp]
   \centering
   \small
   \caption[Deletion test]{Mean drop in the true-class probability when a
            method's top-$k$ channels are replaced by their training mean,
-           averaged over the four faults (314 to 348 test windows per fault).
-           Before deletion the mean probability is $0.95$ to $0.98$.}
+           averaged over the four faults. Before deletion the mean probability
+           is $0.95$ to $0.98$.}
   \label{tab:deletion}
   \begin{tabular}{lrrr}
     \toprule
@@ -1146,177 +453,99 @@ at random, averaged over 200 draws.
   \end{tabular}
 \end{table}
 
-Every method beats random on average, and \timeshap{}'s five top channels
-lower the model's confidence about three times as much as five random ones.
-The per-fault results follow the side test: flat \kernelshap{}'s top five are
-worse than random on the added load ($0.032$ against $0.112$) and close to
-random on the cable ($0.250$ against $0.291$), the two faults on which it found
-no side. Deletion uses the same mean-value replacement as windowed SHAP, which
-may favour that method.
+Every method beats random on average; \timeshap{}'s top five lower the
+confidence about three times as much as five random channels. Per fault, flat
+\kernelshap{}'s top five are worse than random on the added load ($0.032$
+against $0.112$), one of the faults on which it found no side. Deletion uses
+the same mean replacement as windowed SHAP, which may favour that method.
 
 \subsection{A Planted Fault}
 
-For a ground truth with no room for doubt, one was planted. Copies of the
-normal training and test windows received a bump of $+1.5$ standard deviations
-on one channel (IMU angular velocity $x$, used by none of the real faults)
-during one second (timesteps 20 to 29 of 60) and formed a sixth class; the
-originals stayed normal, so the bump is the only difference between the two.
-An LSTM with the same architecture and settings reaches \SI{97.8}{\percent}
-accuracy and recognises \SI{99.7}{\percent} of the planted windows. Blanking
-the planted channel removes its confidence almost entirely (drop $0.997$),
-against at most $0.037$ for any other channel.
+Copies of normal windows received a bump of $+1.5$ standard deviations on one
+channel (IMU angular velocity $x$, used by none of the real faults) at
+timesteps 20 to 29 and formed a sixth class. An LSTM with the same settings
+reaches \SI{97.8}{\percent} accuracy and recognises \SI{99.7}{\percent} of the
+planted windows; blanking the planted channel removes its confidence almost
+entirely (drop $0.997$, against at most $0.037$ for any other channel).
 
 \begin{table}[htbp]
   \centering
   \small
   \caption[Planted fault]{Planted fault at four bump sizes, twenty correctly
            classified planted windows each. Recall: share of planted test
-           windows the LSTM recognises. Deletion: confidence drop when the
-           planted channel is blanked, against the largest drop for any other
-           channel. W, T, P, F: windows in which windowed SHAP, \timeshap{},
-           the perturbation method and flat \kernelshap{} rank the planted
-           channel first.}
+           windows recognised. W, T, P, F: windows in which windowed SHAP,
+           \timeshap{}, the perturbation method and flat \kernelshap{} rank the
+           planted channel first.}
   \label{tab:planted}
-  \begin{tabular}{lcccccc}
+  \begin{tabular}{lccccc}
     \toprule
-    Bump (sd) & Recall & Deletion & W & T & P & F \\
+    Bump (sd) & Recall & W & T & P & F \\
     \midrule
-    1.5  & $0.997$ & $0.997$ / $0.037$ & 20 & 20 & 20 & 0 \\
-    1.0  & $0.974$ & $0.973$ / $0.072$ & 20 & 20 & 20 & 0 \\
-    0.5  & $0.886$ & $0.756$ / $0.140$ & 20 & 20 & 19 & 0 \\
-    0.25 & $0.907^{*}$ & $-0.001$ / $0.081$ & 1 & 0 & 1 & 0 \\
+    1.5  & $0.997$ & 20 & 20 & 20 & 0 \\
+    1.0  & $0.974$ & 20 & 20 & 20 & 0 \\
+    0.5  & $0.886$ & 20 & 20 & 19 & 0 \\
+    0.25 & $0.907^{*}$ & 1 & 0 & 1 & 0 \\
     \midrule
-    1.5, random weights & -- & $0.000$ / $0.000$ & 0 & 0 & 0 & 0 \\
+    1.5, random weights & -- & 0 & 0 & 0 & 0 \\
     \bottomrule
-    \multicolumn{7}{l}{\footnotesize $^{*}$Normal windows only $0.082$: the
+    \multicolumn{6}{l}{\footnotesize $^{*}$Normal windows only $0.082$: the
       model calls almost every window planted.}
   \end{tabular}
 \end{table}
 
 Down to $0.5$ standard deviations the three structure-preserving methods rank
-the planted channel first in 59 or 60 of 60 windows, and the two that report
-time place their top block or step inside the planted second in 59 of 60 or
-better. Flat \kernelshap{} never ranks it first and again names the right-wheel
-PWM and velocity. At $0.25$ the LSTM no longer separates planted from normal
-windows, and the methods find nothing either, which is the correct answer for
-that model. On random weights no method finds the bump in any window: a bump
-of this size does not dominate an untrained model's output.
+the planted channel first in 59 or 60 of 60 windows. Flat \kernelshap{} never
+does. At $0.25$ the model no longer separates planted from normal windows and
+the methods find nothing, which is correct for that model. On random weights
+no method finds the bump.
 
 \subsection{A Planted Side}
 
-The last check tests the side test itself. Copies of normal windows received
-the same bump on the left wheel current in one half and on the right wheel
-current in the other, at timesteps 20 to 29, and both halves formed one extra
-class, so the label carries no side. The LSTM classifies \SI{99.0}{\percent}
-of planted and \SI{96.2}{\percent} of normal test windows correctly. Over
-twenty windows per side, the perturbation method gives $\Delta\mathrm{LI} =
-+1.56$ with the correct sign on every window, \timeshap{} $+1.47$
-(\SI{95}{\percent} of windows) and windowed SHAP $+1.43$ (\SI{93}{\percent}),
-all at $p < 10^{-11}$. Flat \kernelshap{} gives $-0.04$ (\SI{53}{\percent}).
-On the five random-weight models every method stays within $\pm 0.06$, with
-the correct sign on 45 to \SI{55}{\percent} of windows.
+Copies of normal windows received the same bump on the left wheel current in
+one half and on the right in the other, and both halves formed one extra class,
+so the label carries no side. The LSTM classifies \SI{99.0}{\percent} of planted
+and \SI{96.2}{\percent} of normal test windows correctly. Over twenty windows
+per side the perturbation method gives $\Delta\mathrm{LI} = +1.56$ with the
+correct sign on every window, \timeshap{} $+1.47$ (\SI{95}{\percent}) and
+windowed SHAP $+1.43$ (\SI{93}{\percent}), all at $p < 10^{-11}$. Flat
+\kernelshap{} gives $-0.04$ (\SI{53}{\percent}). On the random-weight models
+every method stays within $\pm 0.06$.
 
-The index therefore recovers a side the label does not carry, whenever the
-model uses one, and gives chance on a model that does not. Windowed SHAP passes
-this check and fails the random-weight check on the real faults. A planted
-fault alone is not enough to validate a method; it validates the test.
+The index recovers a side the label does not carry whenever the model uses one,
+and gives chance on a model that does not. Windowed SHAP passes this check and
+fails the random-weight check on the real faults. A planted fault validates the
+test; on its own it does not validate a method.
 
 \section{What the Side Signal Depends On}
 \label{sec:results-fleet}
 
-Section~\ref{sec:results-lateral} measured the side on one centrally trained
-model. Because the side is a ground truth the classifier never receives, it can
-also be turned on the training arrangement itself and asked what the
-attribution's grounding depends on. Two things are varied here: how many robots
-contributed to the model, and whether the robot being explained contributed at
-all. Accuracy is reported beside every comparison, because an explanation
-difference that merely follows an accuracy difference says nothing about
-explanation.
-
-Only windowed SHAP and \timeshap{} were carried through when these models
-were trained. Flat \kernelshap{} reaches significance on no fault in
-Table~\ref{tab:lateral} and has no side signal to vary. Windowed SHAP is
-reported below for completeness, but after Section~\ref{sec:results-scramble}
-its values cannot be read as evidence about the trained model. The fleet-size
-federations were therefore re-explained afterwards with \timeshap{} and the
-perturbation method on five random-weight models each, and those results carry
-the conclusions of this section.
+The side can also be used to ask what the attribution depends on: how many
+robots trained the model, and whether the explained robot took part. These
+results use \timeshap{} and the perturbation method measured above the
+random-weight reference; windowed SHAP fails that reference and is not used.
 
 \subsection{Fleet Size}
 
-Federations of one, two, three and four robots were trained, several robot
-combinations at each size: the four single robots, three pairs, three triples
-and the full fleet. Every federation received the same per-client budget of
-fifty rounds at two local epochs, and all were trained at the same seed. The
-number of explained windows is held at fifteen per side at every size, drawn
-from the pooled held-out windows of the robots in that federation, so a small
-federation is not penalised for having less data to be tested on.
-
-\begin{table}[htbp]
-  \centering
-  \small
-  \caption[Side signal against fleet size]{$\Delta\mathrm{LI}$ against the
-           number of robots in the federation, averaged over the combinations
-           tested at each size. Accuracy is on the pooled held-out windows of
-           the contributing robots.}
-  \label{tab:fleet}
-  \begin{tabular}{lrrrr}
-    \toprule
-    & 1 robot & 2 robots & 3 robots & 4 robots \\
-    \midrule
-    Accuracy & $0.970$ & $0.970$ & $0.961$ & $0.953$ \\
-    \addlinespace
-    \multicolumn{5}{l}{\emph{Windowed SHAP}} \\
-    Added load        & $+0.090$ & $+0.248$ & $+0.258$ & $+0.314$ \\
-    Drive wheel cable & $+0.529$ & $+0.464$ & $+0.433$ & $+0.504$ \\
-    Thumbtack \emph{(control)} & $-0.022$ & $+0.035$ & $+0.030$ & $+0.006$ \\
-    \addlinespace
-    \multicolumn{5}{l}{\emph{\timeshap{}}} \\
-    Added load        & $+0.827$ & $+1.194$ & $+1.144$ & $+1.200$ \\
-    Drive wheel cable & $+1.290$ & $+0.973$ & $+1.081$ & $+1.209$ \\
-    Thumbtack \emph{(control)} & $+0.052$ & $+0.045$ & $-0.103$ & $+0.057$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-One fault moves. On the added load, windowed SHAP rises at every step and
-\timeshap{} rises sharply from one robot to two and then holds. The drive wheel
-cable is flat across the whole range, and the thumbtack stays at zero at every
-size. Taken individually, two of the four lone robots do not reach significance
-on the added load at all, at $p = 0.89$ and $p = 0.16$, while every federation
-of two or more does, most below $p = 10^{-5}$.
-
-Accuracy moves the other way, from $0.970$ at one robot to $0.953$ at four, so
-the gain in grounding is not a by-product of a better classifier. It is the
-reverse: the single robots are the more accurate ones on their own windows.
-
-The single-robot end was checked separately with three seeds per robot, twelve
-models in all, against the four-robot federation. A one-sample test of the
-twelve isolated values gives $p = 0.001$ for windowed SHAP and $p = 0.0004$ for
-\timeshap{} on the added load, and no difference on the cable, at $p = 0.75$
-and $p = 0.46$. Across those twelve models the isolated accuracy averages
-$0.974$ against $0.953$ for the federation.
-
-The pattern is the same one the rest of the chapter shows. The fault with the
-weakest measured response is the one whose explanation is sensitive to the
-training arrangement; the fault with the strongest response is found by a
-single robot and gains nothing from the fleet. In this isolated-robot arm,
-however, the \timeshap{} control was not null ($p = 2\times10^{-5}$), and
-windowed SHAP fails the random-weight check, so that comparison does not
-support a conclusion on its own.
+Federations of one, two, three and four robots were trained (four single robots,
+three pairs, three triples and the full fleet), each with fifty rounds at two
+local epochs, and explained on fifteen windows per side.
 
 \begin{table}[htbp]
   \centering
   \small
   \caption[Fleet size against random-weight models]{$\Delta\mathrm{LI}$ above
            the mean of five random-weight models, averaged over the
-           federations at each size, and the number of federations whose 95\,\%
-           bootstrap interval excludes zero.}
+           federations at each size, with the number of federations whose
+           95\,\% bootstrap interval excludes zero. Accuracy is on the pooled
+           held-out windows of the contributing robots.}
   \label{tab:fleet-scramble}
+  \label{tab:fleet}
   \begin{tabular}{llrrrr}
     \toprule
     & & 1 robot & 2 robots & 3 robots & 4 robots \\
     \midrule
+    \multicolumn{2}{l}{Accuracy} & $0.970$ & $0.970$ & $0.961$ & $0.953$ \\
+    \addlinespace
     \timeshap{} & Added load & $+0.31$ (2/4) & $+0.68$ (3/3) & $+0.66$ (3/3)
       & $+0.69$ (1/1) \\
                 & Cable      & $+0.88$ (4/4) & $+0.61$ (3/3) & $+0.69$ (3/3)
@@ -1332,40 +561,30 @@ support a conclusion on its own.
   \end{tabular}
 \end{table}
 
-Table~\ref{tab:fleet-scramble} gives the re-check. Measured above the random
-reference, \timeshap{} on the added load rises from $+0.31$ with one robot to
-$+0.66$ to $+0.69$ with two to four, and every federation of two or more robots
-clears the reference on both lateral faults. The fleet-size effect therefore
-survives the check for \timeshap{}. The perturbation method clears the
-reference on the cable in 10 of 11 federations and on the added load in 6 of
-11, but shows no trend with fleet size, so the effect is a \timeshap{} result.
-With fifteen windows per side the thumbtack control is noisy: for \timeshap{}
-4 of the 11 federations differ from the reference, in both directions, and for
-the perturbation method 2, while the means at each size stay between $-0.19$
-and $+0.10$.
+\timeshap{} on the added load rises from $+0.31$ with one robot to $+0.66$ to
+$+0.69$ with two to four, and every federation of two or more robots clears
+the reference on both lateral faults. Accuracy moves the other way, from
+$0.970$ to $0.953$, so the gain is not a by-product of a better classifier.
+The cable, the fault with the stronger raw signal, is found by single robots
+and gains nothing from the fleet. The perturbation method clears the reference
+on the cable in 10 of 11 federations and on the added load in 6 of 11, with no
+trend, so the fleet-size effect is a \timeshap{} result. With fifteen windows
+per side the control is noisy: \timeshap{} differs from the reference in 4 of
+11 federations, in both directions, and the perturbation method in 2.
 
 \subsection{Participating and Non-Participating Robots}
 
-A model is normally explained on hardware it was trained on, which is not the
-deployment case: a fleet in service gains a robot the model never saw.
-\citet{yuan2022generalization} name the difference in expected risk between
-participating and non-participating clients the \emph{participation gap}, and
-it is measured throughout the federated generalization literature on accuracy.
-The side provides a ground truth with which to ask the same question of the
-attribution.
-
-Four leave-one-robot-out federations were trained on three clients each and
-then explained twice with the same model, the same measure and matched window
-counts: once on held-out windows of the three contributing robots, once on
-held-out windows of the robot that did not contribute.
+\citet{yuan2022generalization} call the difference in risk between clients
+that trained a model and clients that did not the \emph{participation gap}.
+Four federations were trained on three robots each and explained on held-out
+windows of the three contributing robots and of the one left out.
 
 \begin{table}[htbp]
   \centering
   \small
   \caption[Participation gap in accuracy and in attribution]{Leave-one-robot-out,
-           averaged over the four held-out robots. Accuracy falls on the
-           non-participating robot; $\Delta\mathrm{LI}$ does not. The
-           $p$-values are paired across the four federations.}
+           averaged over the four held-out robots. $p$-values are paired across
+           the four federations. Not re-checked against random-weight models.}
   \label{tab:participation}
   \begin{tabular}{llrrr}
     \toprule
@@ -1373,78 +592,32 @@ held-out windows of the robot that did not contribute.
     \midrule
     \multicolumn{2}{l}{Accuracy} & $0.959$ & $0.839$ & \\
     \addlinespace
-    Windowed SHAP & Added load & $\mathbf{+0.206}$ & $\mathbf{+0.212}$
-      & $0.59$ \\
-                  & Cable      & $\mathbf{+0.405}$ & $\mathbf{+0.419}$
-      & $0.55$ \\
-                  & Thumbtack \emph{(control)} & $+0.017$ & $-0.024$
-      & $0.15$ \\
-    \addlinespace
-    \timeshap{}   & Added load & $\mathbf{+1.035}$ & $\mathbf{+0.880}$
-      & $0.23$ \\
-                  & Cable      & $\mathbf{+1.134}$ & $\mathbf{+1.123}$
-      & $0.92$ \\
-                  & Thumbtack \emph{(control)} & $-0.053$ & $+0.040$
-      & $0.16$ \\
+    \timeshap{}   & Added load & $+1.035$ & $+0.880$ & $0.23$ \\
+                  & Cable      & $+1.134$ & $+1.123$ & $0.92$ \\
+                  & Thumbtack \emph{(control)} & $-0.053$ & $+0.040$ & $0.16$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-The accuracy participation gap is large. It averages twelve points, from
-$0.959$ to $0.839$, and on the worst robot it runs from $0.954$ to $0.737$. The
-four robots are therefore not interchangeable, and the held-out machine is
-genuinely unfamiliar to the model.
-
-The attribution shows no such gap. None of the four fault-and-method cells
-differs between the two populations, two of them move slightly upward, and all
-sixteen individual cells on the two real faults stay significant in the
-expected direction, including every one computed on a robot the federation
-never saw. The control remains null on both populations.
-
-The \timeshap{} rows carry this result; the windowed rows are at the level
-a random-weight model gives (Section~\ref{sec:results-scramble}). What the
-model points at is therefore a property of the fault, while how well
-it decides is in part a property of the machine it was trained on. In fleet
-terms, a robot joining a deployed federation can be explained before it can be
-classified. Bold entries in Table~\ref{tab:participation} mark significance at
-$p < 0.05$ within the group, not between the two populations.
+Accuracy drops by twelve points on the robot that did not take part, and on the
+worst robot from $0.954$ to $0.737$. The \timeshap{} side signal does not drop
+significantly, and every cell on the two real faults stays significant on both
+populations. What the model points at is a property of the fault; how well it
+decides depends partly on the machine.
 
 \subsection{Limitations}
 
-Four, and the first is the binding one.
-
-The fleet has four robots. The paired tests in
-Table~\ref{tab:participation} are over four values, so an absent difference
-there is weak evidence of no gap rather than evidence of none, and the curve in
-Table~\ref{tab:fleet} averages three combinations at the middle sizes. Neither
-supports a confidence interval worth printing.
-
-The largest single movement in Table~\ref{tab:participation} is \timeshap{} on
-the added load, down fifteen per cent and driven mostly by one held-out robot,
-where the index falls from $+1.289$ to $+0.841$. It does not reach significance
-at this sample size and it is not nothing.
-
-$\Delta\mathrm{LI}$ depends on the round at which training is stopped. Measured
-every five rounds along a fifty-round federation, windowed SHAP on the added
-load ranges from $+0.144$ to $+0.304$ while accuracy climbs monotonically from
-$0.757$ to $0.953$, so the stopping round moves this measure by an amount
-comparable to the fleet-size effect in Table~\ref{tab:fleet}. The comparisons
-in this section all stop at fifty rounds, which removes the variation but does
-not make the measure independent of the choice. No work in this area reports
-the round at which explanations were computed.
-
-The fleet-size effect was also repeated on the Paderborn bearing set
-\citep{lessmeier2016paderborn}, with four clients of one bearing per class and
-the rank correlation between the outer- and inner-ring explanations as the
-readout, since that data has no side. It did not repeat: the separation fell
-with fleet size, together with accuracy (from $1.000$ to $0.840$), so on that
-data an effect of fleet size on the explanation cannot be told apart from an
-effect of a worse model. The fleet-size result is a property of this fleet.
-
-Finally, the held-out robot is not an unrelated machine. All four are the same
-product, recorded in the same sessions under the same protocol, so the
-participation gap measured here is the mildest form of the question. A fleet of
-mixed hardware or mixed duty cycles would test it properly.
+The fleet has four robots, so the paired tests run over four values and an
+absent difference is weak evidence. The largest movement, \timeshap{} on the
+added load, falls by fifteen per cent, mostly on one robot, and is not
+significant at this sample size. $\Delta\mathrm{LI}$ also depends on when
+training stops: along one fifty-round federation, windowed SHAP on the added
+load ranges from $+0.144$ to $+0.304$, comparable to the fleet-size effect; all
+comparisons here stop at fifty rounds. The fleet-size effect did not repeat on
+the Paderborn bearing set \citep{lessmeier2016paderborn}, where the separation
+fell with fleet size together with accuracy, so it is a property of this
+fleet. Finally, the four robots are the same product under the same protocol,
+so the participation gap measured here is its mildest form.
 
 \section{The Test on Other Machines}
 \label{sec:results-other}
@@ -1550,13 +723,11 @@ clear from the process: IDV4, a step in the reactor cooling water inlet
 temperature (XMEAS9, XMV10); IDV5, the same at the condenser (XMEAS22, XMV11);
 IDV6, loss of the A feed (XMEAS1, XMV3); IDV7, loss of C header pressure
 (XMEAS4, XMV4); and IDV14, a sticking reactor cooling water valve (XMEAS9,
-XMEAS21, XMV10). These sets were assigned from the process description. Chiang
-and Braatz \citep{chiang2003causal} trace IDV6 to XMEAS1 and XMV3 and IDV4 to
-XMV10, the reactor temperature (XMEAS9) and the reactor cooling water outlet
-temperature (XMEAS21); the IDV4 set used here leaves out XMEAS21. IDV5, IDV7
-and IDV14 were not checked against a published diagnosis and should be read as
-assigned. There is no side here; the test asks how much of the
-attribution falls on the root set and whether a root variable is ranked first.
+XMEAS21, XMV10). \citet{chiang2003causal} trace IDV6 to XMEAS1 and XMV3 and
+IDV4 to XMV10, XMEAS9 and XMEAS21; the IDV4 set used here leaves out XMEAS21.
+IDV5, IDV7 and IDV14 were assigned from the process description. There is no
+side here; the test asks how much of the attribution falls on the root set and
+whether a root variable is ranked first.
 An LSTM trained on normal operation and the five faults, on windows of twenty
 samples, reaches \SI{93.1}{\percent} test accuracy (\SI{65}{\percent} on IDV6,
 98 to \SI{100}{\percent} on the others).
@@ -1624,103 +795,35 @@ last steps of a window dominate any LSTM's output and the faulted steps here
 are always the last. A fault-start test needs faults that do not always sit at
 the end of the window.
 
-\section{Agreement Between Methods}
+\section{Agreement and Temporal Attribution}
 \label{sec:results-agreement}
-
-Table~\ref{tab:agreement} reports the mean Jaccard index between the top-10
-channel sets of each method pair.
-
-\begin{table}[htbp]
-  \centering
-  \caption[Inter-method agreement]{Mean Jaccard index between top-10 channel
-           sets, averaged over the five classes.}
-  \label{tab:agreement}
-  \begin{tabular}{lc}
-    \toprule
-    Method pair & Mean $J$ \\
-    \midrule
-    \timeshap{} vs.\ following \winit{}      & \textbf{0.523} \\
-    Windowed SHAP vs.\ following \winit{}    & 0.418 \\
-    Windowed SHAP vs.\ \timeshap{}           & 0.362 \\
-    \kernelshap{} vs.\ \timeshap{}           & 0.319 \\
-    \kernelshap{} vs.\ Windowed SHAP         & 0.300 \\
-    \kernelshap{} vs.\ following \winit{}    & 0.275 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-The ordering is consistent: every pair of methods that retains temporal
-structure agrees more closely than any pair involving flat \kernelshap{}. The
-three structure-preserving methods agree with one another at $J$ between
-$0.362$ and $0.523$, while flat \kernelshap{} agrees with each of them at
-between $0.275$ and $0.319$.
-
-This matters because the three are not variants of a single algorithm.
-\timeshap{} estimates Shapley values by coalition sampling over a pruned
-sequence; windowed SHAP estimates them over grouped coalition units; the
-perturbation method computes no Shapley values at all. Nothing in their
-construction compels agreement, and no tuning was performed to encourage it.
-That they converge, and that the one method discarding temporal structure
-diverges from all three, is the principal reason to treat the divergence as a
-property of the flattened representation rather than as noise in a single
-estimate.
-
-\section{Temporal Attribution}
 \label{sec:results-temporal}
 
-Methods that preserve the sequence can additionally report \emph{when} within a
-window the evidence for a class lies. Figure~\ref{fig:winit-temporal} shows the
-attribution profile across the 60 timesteps for each class, and
-Figure~\ref{fig:winit-heatmap} resolves it jointly over channels and timesteps.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{robo_fleet/heatmap_perturbation.png}
-  \caption[Channel--timestep attribution]{Joint attribution over channels and
-           timesteps for the perturbation method, on the same six explained
-           windows per class as every other figure in this chapter. Rows are
-           the ten highest-ranked channels, columns timesteps; asterisks mark
-           channels inside the declared domain. Colour scales differ between
-           panels, so intensity is comparable within a panel and not across
-           them.}
-  \label{fig:winit-heatmap}
-\end{figure}
-
-No equivalent figure can be produced for \kernelshap{}. Once the window is
-flattened the method retains no representation of ordering: its attributions can
-be reshaped to $(60, 26)$ and summed over channels, but the resulting profile
-reflects the index assigned to each cell rather than any temporal relationship
-the method modelled. This is a limitation of the representation, not of the
-implementation, and it cannot be remedied by increasing the coalition budget.
+The three structure-preserving methods agree with one another more than any of
+them agrees with flat \kernelshap{}: the mean Jaccard index between top-10
+channel sets is $0.362$ to $0.523$ among the three, against $0.275$ to $0.319$
+with flat \kernelshap{}. They are built on different principles, and the
+perturbation method computes no Shapley values at all, so nothing in their
+construction forces that agreement. These methods can also report \emph{when}
+in a window the evidence lies (Appendix~\ref{app:figures}). Flat \kernelshap{}
+cannot: once the window is flattened it keeps no representation of order.
 
 \section{Preprocessing Effects on the Preliminary Dataset}
 \label{sec:results-leakage}
 
-The preliminary single-robot dataset yielded a methodological result worth
-recording, because the failure it exhibits is invisible to ordinary model
-diagnostics.
-
-In an initial configuration the classifier reached \SI{91}{\percent} accuracy
-on training data but only \SI{23}{\percent} on the held-out split, below the
-majority-class rate. Two causes were identified. Twelve of the 62 channels
-were cumulative quantities (encoder counts, integrated odometry, absolute
-position) which increase monotonically through a recording and therefore
-encode \emph{when} a window was captured; since fault episodes were unevenly
-distributed, this alone sufficed to classify them. Separately, the split held
-out the final portion of the recording, and because battery charge drains
-monotonically, late fault-free windows resembled no training example, while
-one fault class, occurring only early, was absent from the held-out portion
-entirely.
-
-Removing the cumulative channels and replacing the temporal split with a
-stratified one raised held-out accuracy to \SI{96}{\percent}, with no change to
-architecture, optimiser or training schedule. Table~\ref{tab:leakage} sets the
-two configurations side by side.
+In a first configuration on the preliminary dataset the classifier reached
+\SI{91}{\percent} training accuracy but \SI{23}{\percent} on the held-out
+split. Twelve of the 62 channels were cumulative (encoder counts, integrated
+odometry, position) and so encoded \emph{when} a window was recorded, and the
+temporal split held out the end of the recording, where the battery had
+drained. Removing the cumulative channels and switching to a stratified split
+raised held-out accuracy to \SI{96}{\percent} with no other change
+(Table~\ref{tab:leakage}).
 
 \begin{table}[htbp]
   \centering
-  \caption[Preprocessing effect]{Effect of preprocessing corrections on the
-           preliminary dataset. The model is unchanged between rows.}
+  \caption[Preprocessing effect]{Preprocessing on the preliminary dataset. The
+           model is unchanged between rows.}
   \label{tab:leakage}
   \begin{tabular}{lrrl}
     \toprule
@@ -1732,84 +835,38 @@ two configurations side by side.
   \end{tabular}
 \end{table}
 
-The attribution result is the more important half. Before the correction,
-every method ranked the same cumulative channels highest for every class:
-\texttt{ticks\_left}, \texttt{ticks\_right}, \texttt{integrated\_x} and
-\texttt{integrated\_y} dominated all four. The explanations were stable across
-runs and confident in magnitude, yet entirely an artefact of time leakage. No
-loss curve or accuracy figure indicated a problem (\SI{91}{\percent} training
-accuracy looked healthy) and the fault was detectable only by inspecting what
-the attributions pointed at. Here the explanation \emph{was} the diagnostic.
-
-After correction the inferred domains of Equation~\eqref{eq:cohens-d} became
-interpretable and the methods separated, the perturbation method reaching
-top-1 of $1.00$ against $0.00$ for \kernelshap{} with a random baseline of
-$0.07$. These figures are not comparable with the MoboFleet ones: the ground
-truth here is inferred rather than declared, and the domains are far narrower,
-one to five channels of 50 against seven to ten of 26, which is why the random
-baselines differ by a factor of four. They are reported for completeness, not
-as confirmation.
-
-MoboFleet's channels are kinematic and actuation only, so this failure mode
-does not arise there. The recommendation generalises nonetheless: for robot
-telemetry, any channel that accumulates over a recording is a candidate proxy
-for elapsed time and should be excluded from attribution analysis, or reset per
-episode, before explanations are interpreted.
+Before the correction every method ranked the same cumulative channels highest
+for every class. The explanations were stable and confident, and entirely an
+artefact of time leakage, and no loss curve showed it. After the correction the
+methods separated against the inferred domains of
+Equation~\eqref{eq:cohens-d}, though those domains are inferred and much
+narrower than MoboFleet's, so the figures are not comparable. For robot
+telemetry, any channel that accumulates over a recording should be removed or
+reset per episode before explanations are read.
 
 \section{Summary of Findings}
 
 \begin{itemize}
-  \item A two-layer LSTM separates four physically induced faults and
-    fault-free operation at \SI{97.4}{\percent} accuracy, macro AUROC $0.999$
-    (RQ1).
-  \item Scored against declared domains by precision@5, \timeshap{} reaches
-    $0.65$, windowed SHAP and the perturbation method $0.60$ each, against
-    $0.40$ for flat \kernelshap{} and $0.31$ for random selection (RQ2).
-  \item Top-1 localization assigns $1.00$ to three of the four methods and
-    $0.50$ to the perturbation method, so it barely separates them; precision@5 and class sensitivity order them differently,
-    and the two move in opposite directions across the ablation sweep. The
-    left/right contrast separates them where those measures cannot, with the
-    three sequence-aware methods tracking the damaged side on both lateral
-    faults under both training regimes, and every method correctly silent on
-    the fault whose signature is not lateral (RQ3).
-  \item Against five random-weight models, which also produce a side signal of
-    about $+0.3$, only \timeshap{} ($+0.74$ and $+0.50$) and the perturbation
-    method ($+0.49$ and $+0.25$) clear the reference on both lateral faults.
-    Windowed SHAP does not: its side signal comes from the input.
-  \item A deletion test agrees: removing \timeshap{}'s five top channels lowers
-    the model's confidence by $0.75$ against $0.23$ for five random channels. A
-    planted fault is ranked first by the three structure-preserving methods in
-    59 or 60 of 60 windows down to a bump of $0.5$ standard deviations, and a
-    planted side is recovered in 93 to \SI{100}{\percent} of windows; random
-    models find neither.
-  \item Above the random reference, the \timeshap{} side signal on the added
-    load rises from $+0.31$ with one robot to about $+0.68$ with two to four,
-    and every federation of two or more robots clears it.
-  \item On other machines the result is mixed. On CWRU the test fails its own
-    planted check. On MAFAULDA the explanations of outer-race damage point at
-    the opposite bearing, where the vibration is larger. ITSC could not be
-    tested. On the Tennessee Eastman Process random models rank the known
-    root-cause variable first on three of five faults, so a top-1 hit says
-    little; measured by the share of attribution, \timeshap{} and the
-    perturbation method exceed the random reference on four of five.
-  \item Grouping timesteps into blocks more than halves the cross-class
-    correlation,
-    from $\rho = 0.524 \pm 0.091$ to $0.202 \pm 0.077$ over five estimator seeds,
-    and raises distinct leaders from $1.0 \pm 0.0$ to $2.4 \pm 0.8$. Three
-    differences between the two configurations remain uncontrolled, so the
-    finding is attributed to the representation rather than to grouping alone.
-  \item Training by federated averaging over the four robot clients costs
-    \SI{2.1}{\percent} of accuracy and leaves the attribution behaviour
-    unchanged, so the failure does not depend on having pooled the data.
-  \item Beyond the model, explanation required twenty-six channel means to
-    leave the clients and no raw sensor window at any point. Windowed SHAP is
-    at least \num{25} times faster than the flat variant.
-  \item Top-$k$ localization is shown to be weak for broad, overlapping
-    domains: a method ignoring the class entirely achieves perfect top-1
-    accuracy.
-  \item The three structure-preserving methods, built on different
-    principles, agree with one another at $J$ between $0.362$ and $0.523$,
-    against $0.275$--$0.319$ with flat \kernelshap{}.
-  \item On a preliminary dataset, cumulative channels produced confident but
+  \item The LSTM separates the five MoboFleet classes at \SI{97.4}{\percent}
+    accuracy (macro AUROC $0.999$), yet top-$k$ scores against the declared
+    domains cannot tell the methods apart: flat \kernelshap{} names one channel
+    for every class and still scores a perfect top-1.
+  \item Flat \kernelshap{}'s failure comes from its coalition budget (60
+    coalitions for 1560 units), not from flattening.
+  \item On the fault side, a location the model was never told, three methods
+    beat zero, but an untrained LSTM already gives about $+0.3$. Above that
+    reference only \timeshap{} ($+0.74$ and $+0.50$) and the perturbation method
+    ($+0.49$ and $+0.25$) find the side; windowed SHAP does not.
+  \item A deletion test, a planted fault and a planted side agree that the three
+    structure-preserving methods find what the model uses; random models find
+    nothing. A planted fault validates the test, not a method.
+  \item In federated training, \timeshap{} clears the random reference in every
+    federation of two or more robots, and its side signal survives on a robot
+    left out of training although accuracy drops by twelve points.
+  \item On other machines the result is mixed: CWRU fails its own planted
+    check, MAFAULDA outer-race explanations point at the undamaged bearing, and
+    on the Tennessee Eastman Process \timeshap{} and the perturbation method
+    find the root cause on four of five faults.
+  \item On the preliminary dataset, cumulative channels produced confident and
     meaningless attributions that no training metric revealed.
 \end{itemize}

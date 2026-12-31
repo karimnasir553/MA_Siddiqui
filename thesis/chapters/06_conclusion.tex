@@ -3,383 +3,159 @@
 
 \section{Summary of Findings}
 
-This thesis compared four post-hoc attribution methods for multivariate
-time-series fault classification. The yardstick was physical: the sensor
-domains of faults induced by hand on a fleet of four mobile robots.
+This thesis asked whether SHAP explanations of a time-series fault classifier
+find where a fault is, and how that can be checked.
 
-On RQ1, a two-layer LSTM tells apart four physically induced fault types and
-fault-free operation at \SI{97.4}{\percent} accuracy, macro AUROC $0.999$. On
-this data, detection is solved.
+On RQ1, a two-layer LSTM separates four physically induced faults and
+fault-free operation at \SI{97.4}{\percent} accuracy, macro AUROC $0.999$.
+Detection is not the problem.
 
-On RQ2, the four methods come apart once they are scored against declared
-fault domains. Measured by precision@5, windowed SHAP reaches
-$0.56 \pm 0.02$ against $0.48 \pm 0.04$ for flat \kernelshap{} over five
-estimator seeds, with \timeshap{} and the perturbation method at $0.65$ and
-$0.60$ from single runs, and $0.31$ for random selection. Measured by top-1
-accuracy, however, \kernelshap{}, windowed SHAP and \timeshap{} are
-indistinguishable at $1.00$. The divergence between these two
-measures is itself a result, and is addressed below.
+On RQ2, the methods cannot be told apart by the usual score. Against the
+declared domains, flat \kernelshap{}, windowed SHAP and \timeshap{} all reach a
+top-1 of $1.00$, although flat \kernelshap{} names the same channel for every
+class. The ablation traces that failure to the coalition budget (60
+coalitions for 1560 units), not to flattening.
 
-On RQ3, the measures in current use cannot tell these methods apart, and a
-physically grounded contrast can.
+On RQ3, a fault location the model was never told separates them. The side of
+the robot the fault was on is recorded but not in the label. Against zero,
+three methods follow it. Against five untrained LSTMs, which already give
+about $+0.3$, only \timeshap{} ($+0.74$ and $+0.50$) and the perturbation method
+($+0.49$ and $+0.25$) do; windowed SHAP's side signal comes from the input. A
+deletion test agrees, and a planted fault and a planted side are found by the
+three structure-preserving methods and never on random weights. Under federated
+training, \timeshap{} clears the random reference in every federation of two
+or more robots, and its side signal holds on a robot left out of training.
 
-Scored by top-1 localization against the declared domains, three of the four
-methods reach $1.00$ and the perturbation method $0.50$, so the measure has
-almost no resolving power. Scored by
-precision@5 they separate, but the ordering disagrees with the one class
-sensitivity gives, and the ablation shows the two criteria moving in opposite
-directions across a sweep of configurations. The three structure-preserving
-methods do agree with one another more closely ($J$ between $0.362$ and
-$0.523$) than any agrees with the flattened configuration ($J$ between $0.275$
-and $0.319$), despite sharing no algorithm, which suggests they are converging
-on something; but nothing in the standard measures establishes what.
-
-The left and right versions of three faults settle it. Because the declared
-domains contain both members of every lateral channel pair, no top-$k$ score
-registers which side a method found, and a method naming the same channel
-throughout is scored correct on both. Asked instead whether the attribution
-moves when the damage moves, the three sequence-aware methods separate from the
-flattened one on both lateral faults, under both training regimes, and all four
-correctly find nothing on the fault whose signature is not lateral. That last
-result is the one that makes the rest credible, and it was verified in the raw
-sensor values rather than argued from the mechanics. A random-weight model,
-however, also moves with the damage, because the damaged wheel's channels lie
-far from the baseline. Against that reference two methods remain,
-\timeshap{} and the perturbation method, and windowed SHAP's side signal turns
-out to be the input's rather than the model's.
-
-The ablation of Section~\ref{sec:results-ablation} locates the cause, and not
-where the first reading of RQ3 put it. The degeneracy is produced by the
-coalition budget rather than by flattening: on the flat partition,
-$n_{\text{s}} = 60$ gives one distinct leader and $n_{\text{s}} = 512$ gives
-four, while swapping the baseline at the original budget changes nothing. With
-budget and baseline held fixed, finer partitions discriminate better, not
-worse. Grouping remains the recommendation because it reaches a comparable
-estimate about thirty times faster and is the only route to temporal
-attribution, not because flattening violates an assumption.
-
-A further result concerns the measures themselves. Across the ablation
-sweep, discrimination and precision@5 move in opposite directions, and the
-setting with the most distinct leaders scores $0.20$ on precision@5, below the
-random baseline of $0.31$. Neither family is sufficient alone. The
-lateralization test of Section~\ref{sec:results-lateral} adds a third view that
-neither provides: flat
-\kernelshap{} names the same right-side channel whether the fault was induced
-on the left wheel or the right, reaching significance on no fault, while the
-three structure-preserving methods separate the sides on exactly the two faults
-that have one ($p < 0.001$ in all six cases). The thumbtack is null for every
-method, and its lateral signal in the raw sensors is two orders of magnitude
-smaller than the other faults', so the control is measured rather than assumed.
-
-The test was then checked from four sides. Against the mean of five
-random-weight models, \timeshap{} exceeds the reference by $+0.74$ and $+0.50$
-on the two lateral faults and the perturbation method by $+0.49$ and $+0.25$;
-windowed SHAP does not exceed it. A deletion test agrees with this ordering. A
-planted fault is found by the three structure-preserving methods in 59 or 60 of
-60 windows and by no method on random weights, and a planted side is recovered
-in 93 to \SI{100}{\percent} of windows and at chance on random weights. Under
-federated training the \timeshap{} signal clears the random reference in every
-federation of two or more robots.
-
-On other machines the picture is mixed. On CWRU the test fails its own planted
-check and is inconclusive. On MAFAULDA it passes the planted check, and on
-outer-race damage the explanations point firmly at the opposite bearing, where
-the raw vibration is also larger: faithful to the model, wrong as a location.
-ITSC could not be tested because the model never learned the faulted phase.
-On the Tennessee Eastman Process, random models rank the known root-cause
-variable first in 65 to \SI{100}{\percent} of windows on three of five faults,
-so a top-1 hit there says little; measured by the share of attribution on the
-root variable against the random reference, \timeshap{} and the perturbation
-method pass on four of five faults, and every method fails on the loss of the
-A feed, which moves the whole plant. A fault-start test on the same data could
-not separate the trained model from random ones.
+On other machines the result is mixed. CWRU fails its own planted check.
+MAFAULDA passes it, but on outer-race damage the explanations point at the
+undamaged bearing, where the vibration is larger. ITSC could not be tested. On
+the Tennessee Eastman Process, \timeshap{} and the perturbation method put more
+attribution on the root cause than random models on four of five faults,
+although random models alone rank the root variable first on three.
 
 \section{Interpretation}
 
-\subsection{Conditioning, Not Representation}
+\subsection{Plausible Is Not the Same as Correct}
 
-The obvious reading of the central result is the one
-\citet{leung2023temporal} suggest and \citet{aas2021explaining} make for static
-data. Flattening a window claims that every (sensor, timestep) cell is an
-independent player. At \SI{10}{\hertz} that claim is plainly wrong: a channel's
-value at one timestep all but determines its neighbours, so masking one cell
-withholds almost nothing and the attribution slides toward whichever channel
-carries the most signal overall. On this fleet that is the right-wheel PWM,
-since every fault loads the drivetrain.
+Most papers that use SHAP to locate a fault support the location in one of
+three ways: it looks sensible, the model is accurate, or removing the top
+inputs hurts accuracy. None of these is a location check. A random model can
+land on a sensible channel; windowed SHAP does on the fleet. An accurate model
+can rely on the wrong sensor; on MAFAULDA it does, and the explanation reports
+it faithfully. And a deletion test shows what the model uses, not where the
+fault is. The literature screen of Chapter~\ref{ch:literature} found 54 papers
+that name a fault location with SHAP and none that checks it against a
+recorded one. The test used here needs two things: a location known
+independently of the label, and the same explanation of an untrained model as
+the reference.
 
-That reading is wrong here, and the ablation of
-Section~\ref{sec:results-ablation} is what shows it. Holding the coalition
-budget and the baseline fixed and varying only the partition, discrimination
-gets \emph{better} as the partition gets finer: the cross-class correlation
-falls from $+0.359$ at $B = 1$ to $-0.029$ at $B = 60$, which is the flat
-partition. Coarsening the window does not repair discrimination.
+\subsection{Faithful to the Model, Wrong as a Location}
 
-What does repair it is the coalition budget. On the flat partition, with
-everything else held fixed, $n_{\text{s}} = 60$ returns one leading channel for
-all five classes and $n_{\text{s}} = 512$ returns four. Swapping the baseline
-at that same budget changes nothing: both backgrounds give a single leader.
-The degeneracy is a property of the sample-to-unit ratio, which at
-$60/1560 = 0.04$ leaves the weighted regression of
-Equation~\ref{eq:kernelshap} solving 1560 unknowns from 60 equations. The
-pseudoinverse closes that system with the minimum-norm solution, which is
-dominated by the highest-variance direction and barely moves with the class
-being explained.
-
-Flattening is still what makes $M = 1560$, so it creates the conditions for the
-failure. But the failure is not caused by the independence assumption, and the
-thesis cannot claim that it is. Masking a block does withhold information that
-masking a cell does not, and that effect is presumably real; it is simply not
-what produced these numbers.
-
-The practical recommendation survives the correction, with a different
-justification. A well-conditioned estimate on the flat partition is available,
-and it costs \SI{47}{\second} at $n_{\text{s}} = 512$ and
-\SI{1648}{\second} at $n_{\text{s}} = 2048$, against \SI{10.4}{\second} for
-$B = 6$. Grouping attacks the ratio from the denominator rather than the
-numerator and is roughly thirty times cheaper for a comparable result. It also
-yields the temporal attribution of Section~\ref{sec:results-temporal}, which no
-budget on the flat partition can produce. So: group, not because flattening
-violates an assumption, but because it is the cheap way to make the regression
-solvable and the only way to get a time axis.
-
-What the repeats do settle is that the degeneracy itself is not an artefact of
-one estimate. The flat configuration returned a single leading channel for all
-five classes in every one of eight runs, across two training regimes, with zero
-variance in that count.
-
-\subsection{Independence of the Training Regime}
-
-A second control points the same way. Train the classifier by federated
-averaging over the four robot clients, never pooling their data, and it reaches
-\SI{95.3}{\percent} accuracy against \SI{97.4}{\percent} centralised. The
-attributions behave exactly as before: flat \kernelshap{} returns one leading
-channel for every class, windowed SHAP again cuts the cross-class correlation
-by more than half. Whatever causes the failure survives a change in how the model was
-trained.
-
-The point is about deployment, not theory. A fleet is where these methods would
-actually be used, and it is also where the data cannot be centralised, so a
-result that only held for a pooled model would not be much use. The disclosure
-cost turns out to be small. Beyond the model weights already exchanged during
-training, explanation needed twenty-six channel means to leave the clients and
-no raw sensor window at any point. That comes from the mean-vector baseline, so
-a method whose background has to be drawn from real samples would not get it
-for free.
+The MAFAULDA outer-race result is not a failure of the explanation. The model
+listens to the bearing whose sensor carries the larger vibration, and the
+explanation says so. It is a failure to read an explanation as a statement
+about the machine. An attribution describes the model; it locates the fault
+only when the model has learned the fault's location, which has to be tested.
 
 \subsection{The Weakness of Top-$k$ Localization}
 \label{sec:discussion-topk}
 
-The most portable finding in this thesis is that \kernelshap{} scores perfect
-top-1 accuracy while telling the faults apart not at all. The mechanism is
-simple. The channel it always names sits in every declared domain, because all
-four faults load the drivetrain. Top-$k$ localization asks whether a method's
-leading channels land inside a domain. It never asks whether the method
-reacted to the fault.
+Flat \kernelshap{} scores a perfect top-1 while telling the faults apart not at
+all, because the channel it always names lies in every declared domain. Two
+ordinary conditions make the measure weak: the domains are broad (7 to 10 of 26
+channels, so random selection scores $0.31$ at $k = 1$) and they overlap.
+\citet{ren2026fedrlmem} already report a hypergeometric baseline and a low
+top-1 for distributed faults; the present result is the other side of that: a
+high top-1 does not show that a method localized anything. Report the random
+baseline, prefer precision@$k$, report a measure of class sensitivity such as
+the distinct leaders of Table~\ref{tab:discrimination}, and where the data
+carries a within-class location, as MoboFleet does with the side, use it.
 
-Two conditions make the measure weak here, and both are ordinary rather than
-contrived. The domains are \emph{broad}: with $|\mathcal{D}_c|$ between 7 and
-10 of 26 channels, random selection already scores $0.31$ at $k=1$ and $0.68$
-at $k=3$. And they \emph{overlap}: a channel in the intersection of all four
-domains is a correct answer for every fault at once. Under those two
-conditions a degenerate strategy, always naming the most commonly implicated
-channel, attains a perfect score. That flat \kernelshap{} arrives at that
-strategy by accident rather than by design makes the point sharper, not
-weaker.
+\subsection{Grouping Is a Matter of Cost}
 
-Section~\ref{sec:results-lateral} shows the same blindness one level down.
-Because the declared domains are laterally symmetric, containing both the left
-and the right channel of every pair, top-$k$ cannot register whether a method
-found the side of the robot the fault was actually on. Flat \kernelshap{}
-names \texttt{pwm\_right} for a left-wheel fault and scores full marks for it.
-
-This is not a criticism of any published result. \citet{ren2026fedrlmem}
-already report a hypergeometric random baseline alongside their localization
-scores, and already observe that Top-1 degrades for faults whose signatures
-are distributed across several channels, their thumbtack fault scores $46.0$
-on Top-1 against $97.8$ on Top-3. The present finding is the mirror image of
-theirs and sharpens it: a low Top-1 score may indicate a distributed
-signature, but a high one does not establish that a method localized anything,
-because a constant answer suffices when domains overlap.
-
-The recommendation is narrow, and three parts of it are adopted here. Report
-the random baseline alongside every score. Prefer precision@$k$ over top-$k$
-accuracy, since it rewards filling the ranking rather than landing one hit.
-And report a measure of class sensitivity, such as the count of distinct
-leading channels in Table~\ref{tab:discrimination}, because that is the only
-one of the three that directly detects a method ignoring the class. Where a
-dataset carries subgroups within a class, as MoboFleet does with the side of
-the robot, a within-class contrast of the kind used in
-Section~\ref{sec:results-lateral} is stronger still: it needs no extra
-annotation, only a split that the recording protocol already provides. Leave
-all of this out and a method ignoring the class entirely looks the same as one
-that localizes correctly.
+Grouping timesteps remains the practical recommendation, but for cost, not
+principle. The flat partition reaches a well-conditioned estimate at 512
+coalitions in \SI{47}{\second}; six blocks do it in \SI{10.4}{\second}, and
+grouping is the only route to attribution over time. That ratio is specific to
+this model and window length.
 
 \subsection{Preprocessing as a Confounder}
 
 On the preliminary dataset, cumulative channels stood in for elapsed time and
-swamped every attribution while the training metrics looked ordinary. For robot
-telemetry that means channel selection has to come before explanation. It also
-means the attributions are sometimes the only thing that catches the problem.
+swamped every attribution while the training metrics looked normal. Channel
+selection has to come before explanation, and the attributions were the only
+thing that caught the problem.
 
 \section{Limitations}
 \label{sec:conclusion-limitations}
 
-Several limitations constrain the strength of these conclusions.
+\paragraph{The fourth method is a simplification.} The perturbation method
+reproduces the overlapping-interval structure of \winit{} but not its
+per-feature temporal dependency (Section~\ref{sec:method-winit}). Results
+attributed to it describe suffix-masking perturbation, not the published
+method.
 
-\paragraph{The fourth method is a simplification.} As stated in
-Section~\ref{sec:method-winit}, the perturbation method reproduces the
-overlapping-interval structure of \winit{} but not the per-feature temporal
-dependency that is the substantive contribution of
-\citet{leung2023temporal}. Results attributed to it characterise suffix-masking
-perturbation, not the published method.
+\paragraph{Single training runs.} Each model comes from one training run, except
+the single robots in the fleet-size experiment. \timeshap{} and the
+perturbation method were not repeated over estimator seeds, and the ablation is
+one estimate per cell.
 
-\paragraph{Single training runs, repeated estimation.} Each model derives from
-one training run with one fixed seed, so no confidence interval covers the
-training process itself. Attribution for the two \kernelshap{} variants was
-repeated over estimator seeds and is reported with dispersion, but
-\timeshap{} and the perturbation method were not repeated. Their precision@5
-figures of $0.65$ and $0.60$ are single draws and should not be ordered against
-windowed SHAP at $0.56 \pm 0.02$, since the difference is within the spread
-observed for a method that was repeated. The contrast that survives is between
-flat \kernelshap{} and everything else.
+\paragraph{One robot dataset, one architecture.} The main result rests on
+MoboFleet and an LSTM. Whether a convolutional or transformer classifier
+behaves the same is untested.
 
-\paragraph{The federated comparison rests on three window draws.} All
-three sequence-aware methods were run under both training regimes and none
-differs by more than about one standard deviation
-(Section~\ref{sec:results-federated}), but each cell is a mean over three
-draws of the explained windows, which gives a standard deviation of $0.5$ to
-$0.8$ on the distinct-leader count. The experiment cannot resolve a change
-smaller than roughly one channel, so ``unchanged'' means unchanged at that
-resolution. The perturbation method falls furthest in nominal terms, from
-$4.0$ to $2.7$ distinct leaders, about $1.6$ standard deviations, and that one
-cell would need more draws before it could be described as unaffected.
+\paragraph{The random reference is not everywhere.} The leave-one-robot-out
+comparison has not been re-checked against random-weight models.
 
-\paragraph{The ablation is a single run per cell.} Section~\ref{sec:results-ablation}
-varies the partition, the budget and the baseline one at a time, but each cell
-is one estimate rather than a mean over estimator seeds. The contrast it rests
-on is large and reproduces the eight-run behaviour of the original
-configuration at its own settings, so the direction of the finding is not in
-doubt. The smaller differences within the sweep, such as whether $\rho$ really
-rises again at $B = 20$, are not resolved, and repeating the sweep over seeds
-is the obvious next step.
+\paragraph{Ground truth.} The declared domains are coarse and were written from
+mechanics; they agree with the measured response about \SI{60}{\percent} of the
+time. Two are named for the right-side variant of a fault induced on both
+sides. The Tennessee Eastman root sets for IDV5, IDV7 and IDV14 were assigned
+from the process description.
 
-\paragraph{The remedy is justified by cost, not by principle.} Because the
-ablation attributes the degeneracy to conditioning rather than to the
-independence assumption, the case for grouping rests on it being about thirty
-times cheaper than the equivalent budget increase. That ratio is specific to
-this model and window length. On a shorter window, or a cheaper model, buying
-conditioning with coalitions could be the better trade, and nothing here
-establishes where the crossover lies.
+\paragraph{Coverage beyond the fleet.} On other machines the test gave one
+clear pass, failed its own check once and could not be applied once. It shows
+where the test works, not that SHAP locates faults in general.
 
-\paragraph{Ground truth and fault variants.} The declared domains are coarse,
-naming a mechanical subsystem rather than individual channels, and would not
-support finer per-sensor claims. Three faults were additionally induced on both
-sides of the robot under one class label while two domains are named for the
-right-side variant; the domains are largely symmetric so the mismatch is
-unlikely to be material, but this has not been verified.
-
-\paragraph{The side signal is partly the input's.} A random-weight model gives
-every structure-preserving method a $\Delta\mathrm{LI}$ of about $+0.3$ on the
-lateral faults. Results against zero overstate what the trained model
-contributes, and the federated comparisons of
-Section~\ref{sec:results-fleet} were first computed against zero; only their
-\timeshap{} and perturbation re-check, on the fleet-size federations, is made
-against the random reference. The leave-one-robot-out comparison has not been
-re-checked this way.
-
-\paragraph{Coverage beyond the fleet.} On the robots two faults carry a
-measurable side. On the other machines the test gave one clear pass, failed its
-own planted check once and could not be applied once. The results there show
-where the test works and where it does not; they do not establish that SHAP
-locates faults in general.
-
-\paragraph{Window overlap and setting.} A stride of 32 against a window of 60
-means adjacent windows share observations, so the stratified split is not
-strictly independent; a grouped split by session would be preferable. Finally,
-FedRLMem is unsupervised and trains on fault-free data only whereas the
-classifier here is supervised, so comparison between them is indicative rather
-than like-for-like.
+\paragraph{Window overlap.} A stride of 32 against a window of 60 means
+neighbouring windows share observations, so the stratified split is not
+strictly independent; a split grouped by session would be stricter.
 
 \section{Future Work}
 \label{sec:future}
 
-Five directions follow directly.
+\emph{Other architectures.} Repeating the side test on a convolutional and a
+transformer classifier would show whether the split between methods depends on
+the LSTM.
 
-\emph{Per-window scoring.} The localization measures used here are computed per
-fault class. The MoboFleet reference tooling scores per window and reports a hit
-rate, which would place these methods directly alongside the published results
-and is a modest implementation task.
+\emph{Repeated runs.} Repeating training and the single-run methods over seeds
+would show which of the smaller differences are robust.
 
-\emph{Repeated runs.} Attribution was repeated over estimator seeds for the two
-\kernelshap{} variants but not for \timeshap{} or the perturbation method, and
-each model still derives from a single training run. Repeating both the
-training and the remaining attribution methods would establish which of the
-smaller differences reported here are robust.
+\emph{Heterogeneous fleets.} The MoboFleet clients are close to identically
+distributed. Partitioning by floor surface or payload, or a fleet of mixed
+hardware, would test whether the side signal holds when clients differ.
 
-\emph{Where the crossover lies.} Section~\ref{sec:results-ablation} shows that
-grouping and coalition budget are two routes to the same conditioning, and that
-on this model grouping is about thirty times cheaper. Mapping that ratio across
-window lengths and model costs would turn a recommendation specific to this
-fleet into a rule, and it needs no new data.
-
-\emph{Federated explanation under heterogeneity.} The clients of MoboFleet are
-close to identically distributed, so federated averaging converged to a model
-that behaves like the centralised one. Whether attributions remain stable when
-clients differ systematically (different floor surfaces, payloads or wear
-states) is untested and is the question a deployed fleet would actually pose.
-Computing attributions locally per client and aggregating them, rather than
-explaining the global model centrally, is the natural next construction.
-
-\emph{Faults with purely temporal signatures.} All faults studied here perturb
-sensor distributions detectably at individual timesteps. A fault with gradual
-onset, whose every instantaneous reading lies within the normal operating range,
-would separate methods that model temporal structure from those that do not by
-construction rather than by observation.
+\emph{Faults away from the window end.} The fault-start test on the Tennessee
+Eastman Process failed because the faulted steps always sat at the end of the
+window, where any LSTM looks. Faults that start mid-window would make a
+temporal ground truth usable.
 
 \section{Conclusion}
 
-Explanation methods for time-series fault classification are not
-interchangeable. On a real robot fleet, scored against the physics of the
-induced faults instead of the model's own sensitivity, the standard practice of
-flattening a window before applying \kernelshap{} gives attributions that do
-not change with the fault being explained. They score perfectly on the
-localization metric most people use to report such results.
+SHAP is widely used to say where a fault is, and almost never checked. This
+thesis built a check from a fault location the model was never told and an
+untrained model of the same architecture as the reference. On a fleet of four
+mobile robots it separates the methods where the usual scores cannot:
+\timeshap{} and the perturbation method follow the damaged side beyond what an
+untrained model produces; windowed SHAP looks just as convincing and does not;
+flat \kernelshap{} names one sensor for every class and still scores a perfect
+top-1. The same check holds under federated training and on a robot the model
+never saw. On other machines it shows the limit of reading an explanation as a
+location: an explanation can be faithful to the model and point at the wrong
+bearing.
 
-The remedy is cheap. Grouping timesteps into blocks more than halves the
-cross-class correlation, yields temporal attribution that the flattened method
-cannot produce, and runs at least twenty-five times faster. The problem was
-never Shapley attribution; the windowed variant is the same algorithm from the
-same library.
-
-Nor, the ablation shows, was the problem flattening as such. Give the flat
-configuration a larger coalition budget and it discriminates perfectly well;
-give the windowed one a budget of 60 and it degrades. What breaks the
-attribution is asking a weighted regression to solve for 1560 unknowns from 60
-equations, and flattening is simply what makes the count 1560. Grouping is the
-cheap way out of that, roughly thirty times cheaper than buying the same
-conditioning with coalitions, and it is the only route to a time axis. That is
-a narrower claim than the one this work set out to make, and it is the one the
-evidence supports.
-
-Neither finding depends on how the model was trained. A classifier obtained by
-federated averaging over the four robots, which never pooled their data,
-reproduced both: flat \kernelshap{} named one sensor for every class, and
-grouping repaired it to the same degree. Across eight estimation runs spanning
-both training regimes there was no exception.
-
-The left/right test sharpens the comparison. Two methods, \timeshap{} and the
-perturbation method, follow the damaged wheel beyond what an untrained model
-of the same architecture produces; windowed SHAP, which repairs the
-discrimination failure, does not. A planted side is recovered whenever the
-model uses one. On other machines the same test shows the limit of reading an
-explanation as a location: on MAFAULDA outer-race damage the explanation names
-the bearing the model listens to, which is not the damaged one.
-
-Three things follow for practice. The representation you hand an attribution
-method counts for at least as much as which method you pick, and here it
-counted for more. A localization metric means nothing on its own: report it
-against a random baseline and against some measure of class sensitivity, or a
-method that ignores the fault entirely will look like one that found it. And
-an attribution that agrees with the physics may still be the data talking:
-compare it with the same explanation of an untrained model before reading it
-as evidence about the trained one.
+Three things follow for practice. A localization score means little without a
+random baseline and a measure of class sensitivity. An explanation that agrees
+with the physics may still be the data talking, so compare it with the same
+explanation of an untrained model. And before reading an explanation as a fault
+location, test it on a location you already know.

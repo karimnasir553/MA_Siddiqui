@@ -81,124 +81,57 @@ This thesis addresses three questions.
     those measures cannot?
 \end{description}
 
-RQ3 is the central question, and it is a question about measurement rather
-than about any one method. Four methods are compared, differing in how much
-temporal structure survives to the point where attribution happens, and three
-of them preserve the sequence in different ways. A fourth configuration
-flattens the window entirely; it is included as a reference point rather than
-as a candidate, since treating sixty consecutive readings of one sensor as
-sixty unrelated quantities is not a setting anyone proposes for sequential
-data, and its behaviour here is informative mainly about the measures applied
-to it.
-
-The thesis arrives at the measurement question by running into it. Scored by
-the standard localization measure the methods are largely indistinguishable;
-scored by class sensitivity they order differently; and the two disagree
-systematically, as the ablation of Chapter~\ref{ch:results} shows across a
-sweep of configurations. What resolves the disagreement is a contrast the
-recording protocol already provides and nobody had used: three of the four
-faults were induced on both sides of the robot and filed under one label, so
-the attribution can be asked whether it follows the damage when the damage
-moves. That question has a known answer, it is verifiable in the raw sensor
-values independently of any model, and a method cannot satisfy it by naming a
-channel that happens to lie in every domain.
+RQ3 is the central question. In a screen of 312 papers that apply SHAP to
+sensor or time-series data, 54 use it to name a fault location and none checks
+that location against one recorded in the experiment
+(Chapter~\ref{ch:literature}). MoboFleet offers such a location. Three of its
+four faults were induced on either side of the robot and filed under one label,
+so the side is known, recorded, and never shown to the classifier. An
+explanation can be asked whether it follows the damage when the damage moves,
+and the answer can be compared with the same explanation of an untrained
+model.
 
 \section{Contributions}
 
 \begin{enumerate}
-  \item \textbf{An evaluation procedure grounded in physical fault domains.}
-    Attribution methods are scored by whether their highest-ranked sensors fall
-    within the mechanical domain that the injected fault perturbs, as declared
-    by the experimenters who induced it. A hypergeometric random baseline
-    accompanies every reported figure, since the domains are broad enough that
-    an uninformative method already achieves a substantial hit rate.
+  \item \textbf{A test for SHAP fault locations.} The attribution is scored on
+    a fault location the model was never told, here the damaged side, with the
+    same explanation of untrained models of the same architecture as the
+    reference. On MoboFleet only \timeshap{} and the perturbation method pass;
+    windowed SHAP looks as convincing and does not.
 
-  \item \textbf{A four-method comparison on a real robot fleet.} \kernelshap{},
-    a windowed (partition) variant of it,
-    \timeshap{} and a perturbation method following \winit{} are applied to one
-    identically trained classifier on the MoboFleet dataset, so that observed
-    differences are attributable to the explanation method alone. The first
-    three compute Shapley values; the fourth does not, and is included to
-    separate findings that follow from Shapley attribution specifically from
-    those that follow from perturbation in general.
+  \item \textbf{Checks on the test itself.} A deletion test, a planted fault
+    and a planted side show that the test recovers a location whenever the
+    model uses one and gives chance on a model that does not.
 
-  \item \textbf{A degenerate attribution that the standard metric rewards.}
-    At the settings a practitioner would use, flat \kernelshap{} returns the
-    same highest-ranked sensor for every class, including the fault-free class,
-    while attaining perfect top-1 localization accuracy. This simultaneously
-    demonstrates a failure mode of the method and a weakness of the metric most
-    often used to report localization performance.
+  \item \textbf{A failure the standard score rewards.} Flat \kernelshap{} names
+    the same sensor for every class, the fault-free class included, and still
+    scores a perfect top-1 against the declared domains. An ablation traces this
+    to the coalition budget, not to flattening.
 
-  \item \textbf{An ablation that locates the cause, and corrects the obvious
-    diagnosis.} Grouping the sixty timesteps into six blocks more than halves
-    the cross-class rank correlation, from $0.524 \pm 0.091$ to
-    $0.202 \pm 0.077$ over five estimator seeds, and raises the count of
-    distinct leading sensors from $1.0 \pm 0.0$ to $2.4 \pm 0.8$. The natural
-    reading, that flattening violates the independence assumption, turns out to
-    be wrong. Varying the partition, the coalition budget and the background
-    one at a time shows that finer partitions discriminate \emph{better} at a
-    fixed budget, and that the degeneracy is produced by the sample-to-unit
-    ratio alone: on the flattened input, 60 coalitions give one leading sensor
-    for every class and 512 give four, while the background makes no difference
-    at 60. Grouping remains the right practice because it reaches a comparable
-    estimate roughly thirty times faster, and because it is the only one of the
-    two routes that also yields attribution over time.
+  \item \textbf{The test under federated training.} \timeshap{} clears the
+    random reference in every federation of two or more robots, and its side
+    signal holds on a robot left out of training. Explaining the federated model
+    needs 26 channel means and no raw sensor window.
 
-  \item \textbf{A within-class test that top-$k$ cannot perform.} Three of the
-    four faults were induced on both sides of the robot and pooled under one
-    label, and the declared domains contain both members of every left/right
-    sensor pair, so no top-$k$ score registers which side a method found.
-    Scoring attribution by a lateralization index over those pairs separates
-    the methods where precision@5 cannot: flat \kernelshap{} names the same
-    right-side sensor whether the fault was on the left wheel or the right
-    and reaches significance on no fault, while the three structure-preserving
-    methods change sides with the fault on exactly the two faults that are
-    mechanically lateral ($p < 0.001$ in all six cases). The thumbtack, whose
-    signature is vibrational rather than lateral, is null for every method,
-    and that control is verified directly in the raw sensors.
-
-  \item \textbf{Checks on the test itself.} A random-weight LSTM also produces
-    a side signal, because the damaged wheel's channels lie far from the
-    baseline. Against the mean of five such models only \timeshap{} and the
-    perturbation method still find the side; windowed SHAP does not. A deletion
-    test, a planted fault and a planted side confirm that the methods that pass
-    follow what the model uses. The same test on two bearing rigs and a
-    chemical process gives a mixed picture, including a case where the
+  \item \textbf{The test on other machines.} On two bearing rigs and the
+    Tennessee Eastman Process the result is mixed, including a case where the
     explanation is faithful to the model and points at the undamaged bearing.
 
-  \item \textbf{A robustness check under federated training.} A second
-    classifier trained by federated averaging over the four robot clients,
-    without pooling their data, loses \SI{2.1}{\percent} of accuracy and
-    exhibits the same attribution behaviour. Above the random-weight
-    reference, the \timeshap{} side signal on the weaker lateral fault grows
-    from one robot to two and then holds. Across eight estimation runs
-    spanning both training regimes, flat \kernelshap{} named the same sensor
-    for all five classes every time, with zero variance. The disclosure cost of
-    explaining the federated model is also quantified: beyond the model itself,
-    twenty-six channel means and no raw sensor window.
-  \item \textbf{A documented preprocessing hazard.} On a preliminary dataset,
-    cumulative sensor channels such as wheel-encoder counts act as proxies for
-    elapsed time and dominate every attribution. The resulting explanations are
-    stable and confident but meaningless, and no training metric reveals the
-    problem.
+  \item \textbf{A preprocessing hazard.} On a preliminary dataset, cumulative
+    channels such as encoder counts stand in for elapsed time and dominate every
+    attribution, and no training metric shows it.
 \end{enumerate}
 
-These contributions are analytical. No data was collected for this thesis: all
-three datasets were either published benchmarks or provided by the chair, as
-set out in Section~\ref{sec:method-data}.
+No data was collected for this thesis; the datasets were published or provided
+by the chair (Section~\ref{sec:method-data}).
 
 \section{Structure of this Thesis}
 
-Chapter~\ref{ch:literature} reviews Shapley-value attribution, its extensions to
-sequential data, work on explaining federated models, and existing evaluation
-practice in explainable fault diagnosis. Chapter~\ref{ch:methodology} sets out
-the theory: the Shapley construction, the four attribution methods derived from
-it, and the federated setting. Chapter~\ref{ch:experimental} describes the
-datasets, the classifier, the experiments run and the measures used to score
-them. Chapter~\ref{ch:results} reports detection performance, localization
-accuracy, the ablation, the lateralization test and the checks made on it
-(random-weight models, deletion, planted faults), the behaviour of the
-attribution methods under federated training, the same test on other machines,
-and the agreement between methods.
-Chapter~\ref{ch:conclusion} summarises the
-findings, states the limitations of the study, and outlines further work.
+Chapter~\ref{ch:literature} reviews Shapley attribution, its time-series
+variants, explanation of federated models and how explanations of fault
+diagnosis are evaluated. Chapter~\ref{ch:methodology} sets out the four methods
+and the federated setting. Chapter~\ref{ch:experimental} gives the data, the
+classifier, the experiments and the measures. Chapter~\ref{ch:results} reports
+the results, and Chapter~\ref{ch:conclusion} discusses them, with the
+limitations and further work.
